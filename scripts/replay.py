@@ -2,13 +2,17 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Replay this repository's patch queue onto a kernel tree with deterministic commits.
 
-  scripts/replay.py <kernel-tree> [--branch <branch>] [--tag]
+  scripts/replay.py <kernel-tree> [--fetch <url>]... [--fetch-base-url]
+                    [--branch <branch>] [--tag]
 
-The kernel tree must be a clean git worktree containing BASE_COMMIT from
-base.conf. This tool checks out BASE_COMMIT (detached HEAD) and applies each
-patch in series sequentially using git am, without a three-way fallback: a
-three-way merge needs the blobs a patch was made against, which only some
-clones have, so every patch must apply cleanly on top of the previous ones.
+The kernel tree must be a clean git worktree. If it lacks BASE_COMMIT from
+base.conf, --fetch fetches BASE_TAG with --depth 1 from the first URL that has
+it (--fetch-base-url tries BASE_URL from base.conf last); a missing or empty
+directory is initialized first. The tool then checks out BASE_COMMIT
+(detached HEAD) and applies each patch in series sequentially using git am,
+without a three-way fallback: a three-way merge needs the blobs a patch was
+made against, which only some clones have, so every patch must apply cleanly
+on top of the previous ones.
 
 This repository must be a full clone: patch dates come from its history, and
 in a shallow clone every patch would get the date of the newest commit.
@@ -20,105 +24,137 @@ Replaying the same queue commit always yields identical commit hashes:
 - Each patch's author date and committer date are set to the timestamp of the
   last commit in this repository that modified that patch file, so editing a
   patch leaves all preceding commit hashes unchanged.
+- git runs without the system and global configuration and without hooks, and
+  every git am and git commit option that changes the result is given
+  explicitly, so settings such as am.threeWay, apply.whitespace,
+  commit.cleanup, commit.gpgSign or a commit-msg hook have no effect.
 A "Patch: <patch-path>" trailer is appended to each commit to record its source.
 
---branch: record the result on this branch in the kernel tree.
+--branch: point this branch of the kernel tree at the result, moving it if it
+  already exists.
 --tag: tag the result as q-<first-12-chars-of-queue-HEAD>.
 KernelSU is not kept in this repository and is integrated by the build flow.
-Uses only the Python standard library.
+Uses git and the Python standard library.
 """
 import argparse
 import os
-import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from common import ROOT, GitError, git, last_change, read_conf, read_series
 
 # The identity GitHub Actions commits with. It is part of every commit hash, so
 # it is fixed here instead of taken from the local git configuration.
 COMMITTER_NAME = "github-actions[bot]"
 COMMITTER_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
 
+# Settings that change checked-out or applied content or commit objects, pinned
+# against the kernel tree's own .git/config for every git command run there.
+PINNED = ["-c", f"core.hooksPath={os.devnull}", "-c", "i18n.commitEncoding=UTF-8",
+          "-c", "core.autocrlf=false", "-c", "core.safecrlf=false"]
+AM = ["am", "-q", "--no-3way", "--whitespace=nowarn", "--no-ignore-whitespace",
+      "--no-gpg-sign", "--no-keep-cr", "--no-message-id", "--no-scissors", "--no-verify",
+      "--ignore-date"]
+AMEND = ["-c", "trailer.where=end", "-c", "trailer.ifexists=addIfDifferentNeighbor",
+         "-c", "trailer.ifmissing=add", "-c", "trailer.separators=:",
+         "commit", "-q", "--amend", "--no-edit", "--no-verify", "--no-gpg-sign", "--cleanup=whitespace"]
+
 
 def die(msg):
     sys.exit(f"replay: error: {msg}")
 
 
-def run(cwd, *args, env=None, check=True):
-    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, env=env)
-    if check and r.returncode:
-        die(f"git {' '.join(args)} failed in {cwd}:\n{(r.stdout + r.stderr).strip()}")
-    return r
-
-
-def read_conf(path):
-    conf = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line and not line.startswith("#") and "=" in line:
-            k, v = line.split("=", 1)
-            conf[k.strip()] = v.strip()
-    return conf
-
-
-def last_change(path):
-    """Return the Unix timestamp of the last commit modifying path in this repo."""
-    ts = run(ROOT, "log", "-1", "--format=%ct", "--", str(path)).stdout.strip()
-    if not ts:
-        die(f"no commit history found for {path}")
-    return ts
+def fetch_base(tree, urls, base):
+    if not tree.exists() or (tree.is_dir() and not any(tree.iterdir())):
+        tree.mkdir(parents=True, exist_ok=True)
+        git(tree, "init", "-q")
+    elif git(tree, "rev-parse", "--is-inside-work-tree", check=False).stdout.strip() != "true":
+        die(f"{tree} is neither a git worktree nor an empty directory")
+    if not git(tree, "cat-file", "-e", f"{base['BASE_COMMIT']}^{{commit}}", check=False).returncode:
+        return
+    tag = base["BASE_TAG"]
+    for url in urls:
+        r = git(tree, "ls-remote", "--exit-code", url, f"refs/tags/{tag}", check=False, isolated=False,
+                env={"GIT_TERMINAL_PROMPT": "0"})
+        if r.returncode == 0:
+            print(f"Fetching {tag} from {url}")
+            git(tree, "fetch", "-q", "--depth", "1", "--no-tags", url, f"refs/tags/{tag}:refs/tags/{tag}",
+                isolated=False, env={"GIT_TERMINAL_PROMPT": "0"})
+            return
+        if r.returncode != 2:
+            print(f"replay: warning: cannot list {url}: {r.stderr.strip()}", file=sys.stderr)
+    die(f"none of {', '.join(urls)} has the tag {tag}")
 
 
 def main():
     ap = argparse.ArgumentParser(description="Replay the patch queue onto a kernel tree")
     ap.add_argument("tree")
+    ap.add_argument("--fetch", action="append", default=[], metavar="URL")
+    ap.add_argument("--fetch-base-url", action="store_true")
     ap.add_argument("--branch")
     ap.add_argument("--tag", action="store_true")
     a = ap.parse_args()
 
     tree = Path(a.tree).resolve()
-    if run(tree, "rev-parse", "--is-inside-work-tree", check=False).stdout.strip() != "true":
-        die(f"{tree} is not a git worktree")
-    if run(ROOT, "rev-parse", "--is-shallow-repository").stdout.strip() == "true":
+
+    def tgit(*args, **kw):
+        return git(tree, *PINNED, *args, **kw)
+
+    if git(ROOT, "rev-parse", "--is-shallow-repository").stdout.strip() == "true":
         die(f"{ROOT} is a shallow clone: patch dates come from its history, "
             "fetch it in full first ('git fetch --unshallow', or fetch-depth: 0 in GitHub Actions)")
-    if run(ROOT, "status", "--porcelain", "--", "series", "base.conf", "patches").stdout:
+    if git(ROOT, "status", "--porcelain", "--", "series", "base.conf", "patches").stdout:
         die("patch queue has uncommitted changes: commit timestamps are replay inputs, please commit first")
-    if run(tree, "status", "--porcelain").stdout:
+    base = read_conf()
+    series = [rel for _, rel in read_series()]
+    dates = {}
+    for rel in series:
+        dates[rel] = last_change(rel)
+        if not dates[rel]:
+            die(f"no commit history found for {rel}")
+
+    urls = a.fetch + ([base["BASE_URL"]] if a.fetch_base_url else [])
+    if urls:
+        fetch_base(tree, urls, base)
+    if tgit("rev-parse", "--is-inside-work-tree", check=False).stdout.strip() != "true":
+        die(f"{tree} is not a git worktree")
+    for state in ("rebase-apply", "rebase-merge"):
+        path = tgit("rev-parse", "--git-path", state).stdout.strip()
+        if (tree / path).exists():
+            die(f"{tree} has an unfinished git am or rebase ({path}); "
+                f"run 'git -C {tree} am --abort' or 'git -C {tree} rebase --abort' first")
+    if tgit("status", "--porcelain").stdout:
         die(f"{tree} has uncommitted changes")
-    base = read_conf(ROOT / "base.conf")
-    if run(tree, "cat-file", "-e", f"{base['BASE_COMMIT']}^{{commit}}", check=False).returncode:
+    if tgit("cat-file", "-e", f"{base['BASE_COMMIT']}^{{commit}}", check=False).returncode:
         die(f"{tree} does not contain baseline {base['BASE_TAG']} ({base['BASE_COMMIT']})")
 
-    env = dict(os.environ, GIT_COMMITTER_NAME=COMMITTER_NAME, GIT_COMMITTER_EMAIL=COMMITTER_EMAIL)
-
-    series = [l.strip() for l in (ROOT / "series").read_text().splitlines()
-              if l.strip() and not l.startswith("#")]
-    run(tree, "checkout", "-q", "--detach", base["BASE_COMMIT"])
+    tgit("checkout", "-q", "--detach", base["BASE_COMMIT"])
     for n, rel in enumerate(series, 1):
-        date = f"@{last_change(ROOT / rel)} +0000"
-        e = dict(env, GIT_COMMITTER_DATE=date, GIT_AUTHOR_DATE=date)
-        r = run(tree, "am", "-q", "--ignore-date", str(ROOT / rel), env=e, check=False)
+        date = f"@{dates[rel]} +0000"
+        env = {"GIT_COMMITTER_NAME": COMMITTER_NAME, "GIT_COMMITTER_EMAIL": COMMITTER_EMAIL,
+               "GIT_COMMITTER_DATE": date, "GIT_AUTHOR_DATE": date}
+        r = tgit(*AM, str(ROOT / rel), env=env, check=False)
         if r.returncode:
             die(f"failed to apply patch {n}/{len(series)}: {rel}\n{(r.stdout + r.stderr).strip()}\n"
                 f"Regenerate the patch against the tree the previous patches produce.\n"
                 f"Kernel tree left mid-am; run 'git -C {tree} am --abort' to abort")
         # --ignore-date sets the author date to the current time; override it with the deterministic date
-        run(tree, "commit", "-q", "--amend", "--no-edit", f"--date={date}",
-            "--trailer", f"Patch: {rel}", env=e)
+        tgit(*AMEND, f"--date={date}", "--trailer", f"Patch: {rel}", env=env)
 
-    head = run(tree, "rev-parse", "HEAD").stdout.strip()
-    queue = run(ROOT, "rev-parse", "HEAD").stdout.strip()
+    head = tgit("rev-parse", "HEAD").stdout.strip()
+    queue = git(ROOT, "rev-parse", "HEAD").stdout.strip()
     if a.branch:
-        run(tree, "branch", "-f", a.branch, head)
+        tgit("branch", "-f", a.branch, head)
     if a.tag:
-        run(tree, "tag", "-f", f"q-{queue[:12]}", head)
+        tgit("tag", "--no-sign", "-f", f"q-{queue[:12]}", head)
     print(f"Replay complete: {len(series)} patches")
     print(f"  queue {queue[:12]}, baseline {base['BASE_TAG']}")
     print(f"  HEAD  {head}")
-    print(f"  tree  {run(tree, 'rev-parse', 'HEAD^{tree}').stdout.strip()}")
+    print(f"  tree  {tgit('rev-parse', 'HEAD^{tree}').stdout.strip()}")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except GitError as e:
+        die(str(e))
