@@ -31,10 +31,10 @@ Upstream-Status: Pending
  create mode 100644 drivers/platform/arm64/huawei-gaokun3-camera-prober.c
 
 diff --git a/drivers/platform/arm64/Kconfig b/drivers/platform/arm64/Kconfig
-index e32e01b2a9..a382a5c07f 100644
+index 3f879410b31..5437fd9c29d 100644
 --- a/drivers/platform/arm64/Kconfig
 +++ b/drivers/platform/arm64/Kconfig
-@@ -54,6 +54,22 @@ config EC_HUAWEI_GAOKUN
+@@ -69,6 +69,22 @@ config EC_HUAWEI_GAOKUN
  
  	  Say M or Y here to include this support.
  
@@ -58,20 +58,20 @@ index e32e01b2a9..a382a5c07f 100644
  	tristate "Lenovo Yoga C630 Embedded Controller driver"
  	depends on ARCH_QCOM || COMPILE_TEST
 diff --git a/drivers/platform/arm64/Makefile b/drivers/platform/arm64/Makefile
-index 7681be4a46..a970ae6dc8 100644
+index 3bc3d4669c2..df75eecbcac 100644
 --- a/drivers/platform/arm64/Makefile
 +++ b/drivers/platform/arm64/Makefile
-@@ -7,6 +7,7 @@
- 
+@@ -8,6 +8,7 @@
  obj-$(CONFIG_EC_ACER_ASPIRE1)	+= acer-aspire1-ec.o
+ obj-$(CONFIG_EC_ASUS_GLYMUR) += asus-glymur-ec.o
  obj-$(CONFIG_EC_HUAWEI_GAOKUN)	+= huawei-gaokun-ec.o
 +obj-$(CONFIG_HUAWEI_GAOKUN3_CAMERA_PROBER) += huawei-gaokun3-camera-prober.o
  obj-$(CONFIG_EC_LENOVO_YOGA_C630) += lenovo-yoga-c630.o
  obj-$(CONFIG_EC_LENOVO_THINKPAD_T14S) += lenovo-thinkpad-t14s.o
- obj-$(CONFIG_EC_QCOM_HAMOA) += qcom-hamoa-ec.o
+ obj-$(CONFIG_EC_LENOVO_YOGA_SLIM7X_GEN11) += lenovo-yoga-slim7x-gen11-ec.o
 diff --git a/drivers/platform/arm64/huawei-gaokun3-camera-prober.c b/drivers/platform/arm64/huawei-gaokun3-camera-prober.c
 new file mode 100644
-index 0000000000..cf2db2015a
+index 00000000000..cf2db2015a5
 --- /dev/null
 +++ b/drivers/platform/arm64/huawei-gaokun3-camera-prober.c
 @@ -0,0 +1,363 @@

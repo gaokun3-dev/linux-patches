@@ -12,10 +12,10 @@ Upstream-Status: Pending
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/drivers/gpu/drm/panel/panel-himax-hx83121a.c b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
-index 15bbc1f91..f25a37881 100644
+index 89d65e507e1..7b4b05228d8 100644
 --- a/drivers/gpu/drm/panel/panel-himax-hx83121a.c
 +++ b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
-@@ -214,7 +214,7 @@ himax_create_backlight(struct mipi_dsi_device *dsi)
+@@ -236,7 +236,7 @@ himax_create_backlight(struct himax *ctx)
  		.type = BACKLIGHT_RAW,
  		.brightness = 512,
  		.max_brightness = 4095,
@@ -23,4 +23,4 @@ index 15bbc1f91..f25a37881 100644
 +		.scale = BACKLIGHT_SCALE_LINEAR,
  	};
  
- 	return devm_backlight_device_register(dev, dev_name(dev), dev, dsi,
+ 	return devm_backlight_device_register(dev, dev_name(dev), dev, ctx,

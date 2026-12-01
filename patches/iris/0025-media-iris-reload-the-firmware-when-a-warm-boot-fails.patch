@@ -31,10 +31,10 @@ Upstream-Status: Pending
  2 files changed, 29 insertions(+)
 
 diff --git a/drivers/media/platform/qcom/iris/iris_core.c b/drivers/media/platform/qcom/iris/iris_core.c
-index 41c1a2fd11..b9ad4864a5 100644
+index cfb69290387..d0e13c81d45 100644
 --- a/drivers/media/platform/qcom/iris/iris_core.c
 +++ b/drivers/media/platform/qcom/iris/iris_core.c
-@@ -16,6 +16,15 @@
+@@ -17,6 +17,15 @@
   */
  static void iris_core_teardown(struct iris_core *core)
  {
@@ -51,7 +51,7 @@ index 41c1a2fd11..b9ad4864a5 100644
  
  	if (core->hw_powered)
 diff --git a/drivers/media/platform/qcom/iris/iris_probe.c b/drivers/media/platform/qcom/iris/iris_probe.c
-index d6d729103f..66a28e5048 100644
+index 618825e8c2a..4447a27a9da 100644
 --- a/drivers/media/platform/qcom/iris/iris_probe.c
 +++ b/drivers/media/platform/qcom/iris/iris_probe.c
 @@ -14,6 +14,7 @@
@@ -62,8 +62,8 @@ index d6d729103f..66a28e5048 100644
  #include "iris_vidc.h"
  
  static int iris_init_icc(struct iris_core *core)
-@@ -208,6 +209,12 @@ static void iris_remove(struct platform_device *pdev)
- 		return;
+@@ -261,6 +262,12 @@ static void iris_remove(struct platform_device *pdev)
+ 	cancel_delayed_work_sync(&core->sys_error_handler);
  
  	iris_core_deinit(core);
 +	/*
@@ -75,7 +75,7 @@ index d6d729103f..66a28e5048 100644
  
  	video_unregister_device(core->vdev_dec);
  	video_unregister_device(core->vdev_enc);
-@@ -384,6 +391,7 @@ static int __maybe_unused iris_pm_suspend(struct device *dev)
+@@ -442,6 +449,7 @@ static int __maybe_unused iris_pm_suspend(struct device *dev)
  static int __maybe_unused iris_pm_resume(struct device *dev)
  {
  	struct iris_core *core;
@@ -83,7 +83,7 @@ index d6d729103f..66a28e5048 100644
  	int ret = 0;
  
  	core = dev_get_drvdata(dev);
-@@ -393,6 +401,18 @@ static int __maybe_unused iris_pm_resume(struct device *dev)
+@@ -451,6 +459,18 @@ static int __maybe_unused iris_pm_resume(struct device *dev)
  		goto exit;
  
  	ret = iris_hfi_pm_resume(core);

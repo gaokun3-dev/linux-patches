@@ -13,9 +13,14 @@ CMA pool is placed below 4 GiB and services 32-bit coherent DMA allocations.
 Origin: local
 Upstream-Status: Pending
 ---
+ arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
+index 68c6227d18c..bb7d6efc26e 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-@@ -215,6 +215,14 @@
+@@ -215,6 +215,14 @@ gpu_mem: gpu-mem@8bf00000 {
  		linux,cma {
  			compatible = "shared-dma-pool";
  			size = <0x0 0x8000000>;
@@ -30,5 +35,3 @@ Upstream-Status: Pending
  			reusable;
  			linux,cma-default;
  		};
--- 
-2.43.0

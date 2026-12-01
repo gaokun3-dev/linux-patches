@@ -60,7 +60,7 @@ Upstream-Status: Pending
  2 files changed, 268 insertions(+), 4 deletions(-)
 
 diff --git a/Documentation/devicetree/bindings/thermal/thermal-zones.yaml b/Documentation/devicetree/bindings/thermal/thermal-zones.yaml
-index 999ad40a20..cadd9281aa 100644
+index 999ad40a20d..cadd9281aa8 100644
 --- a/Documentation/devicetree/bindings/thermal/thermal-zones.yaml
 +++ b/Documentation/devicetree/bindings/thermal/thermal-zones.yaml
 @@ -179,6 +179,50 @@ patternProperties:
@@ -115,7 +115,7 @@ index 999ad40a20..cadd9281aa 100644
              - temperature
              - hysteresis
 diff --git a/drivers/thermal/thermal_of.c b/drivers/thermal/thermal_of.c
-index 100fd8a0c8..20df3c2817 100644
+index 9e96fb1b033..bdcd910c265 100644
 --- a/drivers/thermal/thermal_of.c
 +++ b/drivers/thermal/thermal_of.c
 @@ -10,14 +10,50 @@
@@ -207,9 +207,9 @@ index 100fd8a0c8..20df3c2817 100644
 +				    struct thermal_trip *trip,
 +				    struct thermal_of_trend *tr)
  {
- 	int prop;
- 	int ret;
-@@ -90,14 +156,19 @@ static int thermal_of_populate_trip(struct device_node *np,
+ 	u32 hysteresis;
+ 	s32 temperature;
+@@ -91,14 +157,19 @@ static int thermal_of_populate_trip(struct device_node *np,
  
  	trip->priv = np;
  
@@ -230,7 +230,7 @@ index 100fd8a0c8..20df3c2817 100644
  
  	struct device_node *trips __free(device_node) = of_get_child_by_name(np, "trips");
  	if (!trips)
-@@ -111,18 +182,130 @@ static struct thermal_trip *thermal_of_trips_init(struct device_node *np, int *n
+@@ -112,18 +183,130 @@ static struct thermal_trip *thermal_of_trips_init(struct device_node *np, int *n
  	if (!tt)
  		return ERR_PTR(-ENOMEM);
  
@@ -362,7 +362,7 @@ index 100fd8a0c8..20df3c2817 100644
  static struct device_node *of_thermal_zone_find(struct device_node *sensor, int id)
  {
  	struct of_phandle_args sensor_specs;
-@@ -358,8 +541,12 @@ static bool thermal_of_should_bind(struct thermal_zone_device *tz,
+@@ -359,8 +542,12 @@ static bool thermal_of_should_bind(struct thermal_zone_device *tz,
   */
  static void thermal_of_zone_unregister(struct thermal_zone_device *tz)
  {
@@ -375,7 +375,7 @@ index 100fd8a0c8..20df3c2817 100644
  }
  
  /**
-@@ -388,10 +575,12 @@ static struct thermal_zone_device *thermal_of_zone_register(struct device_node *
+@@ -389,10 +576,12 @@ static struct thermal_zone_device *thermal_of_zone_register(struct device_node *
  	struct thermal_zone_device_ops of_ops = *ops;
  	struct thermal_zone_device *tz;
  	struct thermal_trip *trips;
@@ -388,7 +388,7 @@ index 100fd8a0c8..20df3c2817 100644
  	int ntrips;
  	int ret;
  
-@@ -402,7 +591,7 @@ static struct thermal_zone_device *thermal_of_zone_register(struct device_node *
+@@ -403,7 +592,7 @@ static struct thermal_zone_device *thermal_of_zone_register(struct device_node *
  		return ERR_CAST(np);
  	}
  
@@ -397,7 +397,7 @@ index 100fd8a0c8..20df3c2817 100644
  	if (IS_ERR(trips)) {
  		pr_err("Failed to parse trip points for %pOFP id=%d\n", sensor, id);
  		ret = PTR_ERR(trips);
-@@ -422,6 +611,23 @@ static struct thermal_zone_device *thermal_of_zone_register(struct device_node *
+@@ -423,6 +612,23 @@ static struct thermal_zone_device *thermal_of_zone_register(struct device_node *
  
  	of_ops.should_bind = thermal_of_should_bind;
  
@@ -421,7 +421,7 @@ index 100fd8a0c8..20df3c2817 100644
  	ret = of_property_read_string(np, "critical-action", &action);
  	if (!ret && !of_ops.critical) {
  		if (!strcasecmp(action, "reboot"))
-@@ -439,6 +645,19 @@ static struct thermal_zone_device *thermal_of_zone_register(struct device_node *
+@@ -440,6 +646,19 @@ static struct thermal_zone_device *thermal_of_zone_register(struct device_node *
  		goto out_kfree_trips;
  	}
  
@@ -441,7 +441,7 @@ index 100fd8a0c8..20df3c2817 100644
  	of_node_put(np);
  	kfree(trips);
  
-@@ -454,6 +673,7 @@ static struct thermal_zone_device *thermal_of_zone_register(struct device_node *
+@@ -455,6 +674,7 @@ static struct thermal_zone_device *thermal_of_zone_register(struct device_node *
  
  out_kfree_trips:
  	kfree(trips);

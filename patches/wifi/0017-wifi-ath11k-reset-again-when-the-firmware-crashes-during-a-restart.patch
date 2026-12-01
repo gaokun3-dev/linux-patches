@@ -50,7 +50,7 @@ Upstream-Status: Pending
  2 files changed, 24 insertions(+), 16 deletions(-)
 
 diff --git a/drivers/net/wireless/ath/ath11k/core.c b/drivers/net/wireless/ath/ath11k/core.c
-index 6d67631f5..a0e4ddf11 100644
+index 1d0d95b8468..23d12679d2c 100644
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
 @@ -2591,7 +2591,6 @@ static void ath11k_core_reset(struct work_struct *work)
@@ -119,13 +119,13 @@ index 6d67631f5..a0e4ddf11 100644
 +	wait_for_completion_timeout(&ab->recovery_start,
 +				    ATH11K_RECOVER_START_TIMEOUT_HZ);
  
- 	ath11k_hif_irq_disable(ab);
- 	ath11k_hif_ce_irq_disable(ab);
+ 	ath11k_hif_power_down(ab, false);
+ 	ath11k_hif_power_up(ab);
 diff --git a/drivers/net/wireless/ath/ath11k/mac.c b/drivers/net/wireless/ath/ath11k/mac.c
-index 27663ffdc..83379b5a4 100644
+index afcfe007d30..05a927d163d 100644
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -9306,8 +9306,6 @@ ath11k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
+@@ -9308,8 +9308,6 @@ ath11k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
  			 * the recovery has to be done for each radio
  			 */
  			if (recovery_count == ab->num_radios) {
@@ -134,7 +134,7 @@ index 27663ffdc..83379b5a4 100644
  				ab->is_reset = false;
  				atomic_set(&ab->fail_cont_count, 0);
  				/*
-@@ -9318,6 +9316,8 @@ ath11k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
+@@ -9320,6 +9318,8 @@ ath11k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
  				__pm_relax(ab->recovery_ws);
  				pm_wakeup_ws_event(ab->recovery_ws,
  						   ATH11K_RECOVERY_SETTLE_MS, false);

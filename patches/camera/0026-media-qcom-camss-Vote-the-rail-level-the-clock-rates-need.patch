@@ -38,7 +38,7 @@ Upstream-Status: Pending
  7 files changed, 190 insertions(+), 11 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/camss/camss-csid.c b/drivers/media/platform/qcom/camss/camss-csid.c
-index dae938e89..765dd4d8d 100644
+index 3ee13045e75..23678e4803c 100644
 --- a/drivers/media/platform/qcom/camss/camss-csid.c
 +++ b/drivers/media/platform/qcom/camss/camss-csid.c
 @@ -728,7 +728,7 @@ static int csid_set_power(struct v4l2_subdev *sd, int on)
@@ -60,10 +60,10 @@ index dae938e89..765dd4d8d 100644
  				       csid->supplies);
  		pm_runtime_put_sync(dev);
 diff --git a/drivers/media/platform/qcom/camss/camss-csiphy.c b/drivers/media/platform/qcom/camss/camss-csiphy.c
-index 55c15caeb..d52530257 100644
+index 88e7ab310e4..068b0fefd1c 100644
 --- a/drivers/media/platform/qcom/camss/camss-csiphy.c
 +++ b/drivers/media/platform/qcom/camss/camss-csiphy.c
-@@ -243,7 +243,7 @@ static int csiphy_set_power(struct v4l2_subdev *sd, int on)
+@@ -245,7 +245,7 @@ static int csiphy_set_power_legacy(struct v4l2_subdev *sd, int on)
  	} else {
  		disable_irq(csiphy->irq);
  
@@ -73,7 +73,7 @@ index 55c15caeb..d52530257 100644
  		regulator_bulk_disable(csiphy->num_supplies, csiphy->supplies);
  
 diff --git a/drivers/media/platform/qcom/camss/camss-ispif.c b/drivers/media/platform/qcom/camss/camss-ispif.c
-index aaf3caa42..589522843 100644
+index 4f08c6de43c..e71b15d5f1b 100644
 --- a/drivers/media/platform/qcom/camss/camss-ispif.c
 +++ b/drivers/media/platform/qcom/camss/camss-ispif.c
 @@ -341,7 +341,8 @@ static int ispif_reset(struct ispif_device *ispif, u8 vfe_id)
@@ -105,7 +105,7 @@ index aaf3caa42..589522843 100644
  		}
  
 diff --git a/drivers/media/platform/qcom/camss/camss-tpg.c b/drivers/media/platform/qcom/camss/camss-tpg.c
-index c5b75132a..a9c951434 100644
+index 3caa95819b3..1b0630a9fdb 100644
 --- a/drivers/media/platform/qcom/camss/camss-tpg.c
 +++ b/drivers/media/platform/qcom/camss/camss-tpg.c
 @@ -180,7 +180,7 @@ static int tpg_set_power(struct v4l2_subdev *sd, int on)
@@ -118,10 +118,10 @@ index c5b75132a..a9c951434 100644
  		pm_runtime_put_sync(dev);
  	}
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe.c b/drivers/media/platform/qcom/camss/camss-vfe.c
-index 2fcef2e56..547580b6e 100644
+index 29bca513da1..ac0a5a90862 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe.c
-@@ -1229,7 +1229,7 @@ int vfe_get(struct vfe_device *vfe)
+@@ -1219,7 +1219,7 @@ int vfe_get(struct vfe_device *vfe)
  	return 0;
  
  error_reset:
@@ -130,7 +130,7 @@ index 2fcef2e56..547580b6e 100644
  
  error_pm_runtime_get:
  	pm_runtime_put_sync(vfe->camss->dev);
-@@ -1258,7 +1258,7 @@ void vfe_put(struct vfe_device *vfe)
+@@ -1248,7 +1248,7 @@ void vfe_put(struct vfe_device *vfe)
  			vfe->was_streaming = 0;
  			vfe->res->hw_ops->vfe_halt(vfe);
  		}
@@ -140,7 +140,7 @@ index 2fcef2e56..547580b6e 100644
  		vfe->res->hw_ops->pm_domain_off(vfe);
  	}
 diff --git a/drivers/media/platform/qcom/camss/camss.c b/drivers/media/platform/qcom/camss/camss.c
-index 2ee824159..aff759d8e 100644
+index 78839a06c9b..96078168962 100644
 --- a/drivers/media/platform/qcom/camss/camss.c
 +++ b/drivers/media/platform/qcom/camss/camss.c
 @@ -8,6 +8,7 @@
@@ -151,7 +151,7 @@ index 2ee824159..aff759d8e 100644
  #include <linux/interconnect.h>
  #include <linux/media-bus-format.h>
  #include <linux/media.h>
-@@ -28,6 +29,8 @@
+@@ -29,6 +30,8 @@
  #include <media/v4l2-mc.h>
  #include <media/v4l2-fwnode.h>
  
@@ -160,7 +160,7 @@ index 2ee824159..aff759d8e 100644
  #include "camss.h"
  
  /*
-@@ -4569,20 +4572,131 @@ inline void camss_add_clock_margin(u64 *rate)
+@@ -4485,20 +4488,131 @@ inline void camss_add_clock_margin(u64 *rate)
  	*rate = div_u64(*rate, CAMSS_CLOCK_MARGIN_DENOMINATOR);
  }
  
@@ -292,7 +292,7 @@ index 2ee824159..aff759d8e 100644
  	for (i = 0; i < nclocks; i++) {
  		ret = clk_prepare_enable(clock[i].clk);
  		if (ret) {
-@@ -4596,6 +4710,8 @@ int camss_enable_clocks(int nclocks, struct camss_clock *clock,
+@@ -4512,6 +4626,8 @@ int camss_enable_clocks(int nclocks, struct camss_clock *clock,
  error:
  	for (i--; i >= 0; i--)
  		clk_disable_unprepare(clock[i].clk);
@@ -301,7 +301,7 @@ index 2ee824159..aff759d8e 100644
  
  	return ret;
  }
-@@ -4604,13 +4720,21 @@ int camss_enable_clocks(int nclocks, struct camss_clock *clock,
+@@ -4520,13 +4636,21 @@ int camss_enable_clocks(int nclocks, struct camss_clock *clock,
   * camss_disable_clocks - Disable multiple clocks
   * @nclocks: Number of clocks in clock array
   * @clock: Clock array
@@ -324,15 +324,15 @@ index 2ee824159..aff759d8e 100644
  }
  
  /*
-@@ -5481,6 +5605,7 @@ static int camss_probe(struct platform_device *pdev)
+@@ -5554,6 +5678,7 @@ static int camss_probe(struct platform_device *pdev)
  
  	atomic_set(&camss->ref_count, 0);
  	camss->dev = dev;
 +	mutex_init(&camss->level_lock);
  	platform_set_drvdata(pdev, camss);
  
- 	camss->csiphy = devm_kcalloc(dev, camss->res->csiphy_num,
-@@ -5792,6 +5917,33 @@ static const struct camss_resources sm8250_resources = {
+ 	camss->csiphy = devm_kzalloc_objs(dev, *camss->csiphy,
+@@ -5872,6 +5997,33 @@ static const struct camss_resources sm8250_resources = {
  	.vfe_num = ARRAY_SIZE(vfe_res_8250),
  };
  
@@ -366,7 +366,7 @@ index 2ee824159..aff759d8e 100644
  static const struct camss_resources sc8280xp_resources = {
  	.version = CAMSS_8280XP,
  	.pd_name = "top",
-@@ -5804,6 +5956,8 @@ static const struct camss_resources sc8280xp_resources = {
+@@ -5884,6 +6036,8 @@ static const struct camss_resources sc8280xp_resources = {
  	.csiphy_num = ARRAY_SIZE(csiphy_res_sc8280xp),
  	.csid_num = ARRAY_SIZE(csid_res_sc8280xp),
  	.vfe_num = ARRAY_SIZE(vfe_res_sc8280xp),
@@ -376,7 +376,7 @@ index 2ee824159..aff759d8e 100644
  
  static const struct camss_resources sc7280_resources = {
 diff --git a/drivers/media/platform/qcom/camss/camss.h b/drivers/media/platform/qcom/camss/camss.h
-index 3a35b9ec7..8b3a08a6a 100644
+index f87987cd80b..f5756ad8118 100644
 --- a/drivers/media/platform/qcom/camss/camss.h
 +++ b/drivers/media/platform/qcom/camss/camss.h
 @@ -104,6 +104,20 @@ enum icc_count {
@@ -400,7 +400,7 @@ index 3a35b9ec7..8b3a08a6a 100644
  struct camss_resources {
  	enum camss_version version;
  	const char *pd_name;
-@@ -119,6 +133,8 @@ struct camss_resources {
+@@ -120,6 +134,8 @@ struct camss_resources {
  	const unsigned int tpg_num;
  	const unsigned int csid_num;
  	const unsigned int vfe_num;
@@ -409,8 +409,8 @@ index 3a35b9ec7..8b3a08a6a 100644
  };
  
  struct camss {
-@@ -139,6 +155,13 @@ struct camss {
- 	void __iomem *csid_wrapper_base;
+@@ -141,6 +157,13 @@ struct camss {
+ 	void __iomem *top_base;
  	atomic_t ref_count;
  	int genpd_num;
 +	/* Rail level votes of the subdevices with clocks enabled */
@@ -423,7 +423,7 @@ index 3a35b9ec7..8b3a08a6a 100644
  	struct device *genpd;
  	struct device_link *genpd_link;
  	struct icc_path *icc_path[ICC_SM8250_COUNT];
-@@ -171,7 +194,8 @@ struct parent_dev_ops {
+@@ -174,7 +197,8 @@ struct parent_dev_ops {
  void camss_add_clock_margin(u64 *rate);
  int camss_enable_clocks(int nclocks, struct camss_clock *clock,
  			struct device *dev);

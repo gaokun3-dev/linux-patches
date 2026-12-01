@@ -16,10 +16,15 @@ netlink_route_getneigh behavior.
 Origin: local
 Upstream-Status: Inappropriate [Android-specific]
 ---
+ security/selinux/include/classmap.h | 3 ++-
+ security/selinux/nlmsgtab.c         | 6 +++---
+ 2 files changed, 5 insertions(+), 4 deletions(-)
+
+diff --git a/security/selinux/include/classmap.h b/security/selinux/include/classmap.h
+index 90cb61b1642..fee41a9270b 100644
 --- a/security/selinux/include/classmap.h
 +++ b/security/selinux/include/classmap.h
-@@ -98,7 +98,8 @@
- 	{ "msgq", { COMMON_IPC_PERMS, "enqueue", NULL } },
+@@ -99,7 +99,8 @@ const struct security_class_mapping secclass_map[] = {
  	{ "shm", { COMMON_IPC_PERMS, "lock", NULL } },
  	{ "ipc", { COMMON_IPC_PERMS, NULL } },
  	{ "netlink_route_socket",
@@ -29,9 +34,11 @@ Upstream-Status: Inappropriate [Android-specific]
  	{ "netlink_tcpdiag_socket",
  	  { COMMON_SOCK_PERMS, "nlmsg_read", "nlmsg_write", "nlmsg", NULL } },
  	{ "netlink_nflog_socket", { COMMON_SOCK_PERMS, NULL } },
+diff --git a/security/selinux/nlmsgtab.c b/security/selinux/nlmsgtab.c
+index 655d2616c9d..4d3c7b66d5f 100644
 --- a/security/selinux/nlmsgtab.c
 +++ b/security/selinux/nlmsgtab.c
-@@ -28,7 +28,7 @@
+@@ -28,7 +28,7 @@ struct nlmsg_perm {
  static const struct nlmsg_perm nlmsg_route_perms[] = {
  	{ RTM_NEWLINK, NETLINK_ROUTE_SOCKET__NLMSG_WRITE },
  	{ RTM_DELLINK, NETLINK_ROUTE_SOCKET__NLMSG_WRITE },
@@ -40,7 +47,7 @@ Upstream-Status: Inappropriate [Android-specific]
  	{ RTM_SETLINK, NETLINK_ROUTE_SOCKET__NLMSG_WRITE },
  	{ RTM_NEWADDR, NETLINK_ROUTE_SOCKET__NLMSG_WRITE },
  	{ RTM_DELADDR, NETLINK_ROUTE_SOCKET__NLMSG_WRITE },
-@@ -38,7 +38,7 @@
+@@ -38,7 +38,7 @@ static const struct nlmsg_perm nlmsg_route_perms[] = {
  	{ RTM_GETROUTE, NETLINK_ROUTE_SOCKET__NLMSG_READ },
  	{ RTM_NEWNEIGH, NETLINK_ROUTE_SOCKET__NLMSG_WRITE },
  	{ RTM_DELNEIGH, NETLINK_ROUTE_SOCKET__NLMSG_WRITE },
@@ -49,8 +56,7 @@ Upstream-Status: Inappropriate [Android-specific]
  	{ RTM_NEWRULE, NETLINK_ROUTE_SOCKET__NLMSG_WRITE },
  	{ RTM_DELRULE, NETLINK_ROUTE_SOCKET__NLMSG_WRITE },
  	{ RTM_GETRULE, NETLINK_ROUTE_SOCKET__NLMSG_READ },
-@@ -57,7 +57,7 @@
- 	{ RTM_GETACTION, NETLINK_ROUTE_SOCKET__NLMSG_READ },
+@@ -57,7 +57,7 @@ static const struct nlmsg_perm nlmsg_route_perms[] = {
  	{ RTM_NEWPREFIX, NETLINK_ROUTE_SOCKET__NLMSG_WRITE },
  	{ RTM_GETMULTICAST, NETLINK_ROUTE_SOCKET__NLMSG_READ },
  	{ RTM_GETANYCAST, NETLINK_ROUTE_SOCKET__NLMSG_READ },

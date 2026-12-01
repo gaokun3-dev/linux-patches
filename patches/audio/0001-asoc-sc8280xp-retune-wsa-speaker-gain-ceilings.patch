@@ -104,9 +104,14 @@ written to it should follow a listening check and a look at
 Origin: local
 Upstream-Status: Pending
 ---
+ sound/soc/qcom/sc8280xp.c | 28 +++++++++++++++++++++-------
+ 1 file changed, 21 insertions(+), 7 deletions(-)
+
+diff --git a/sound/soc/qcom/sc8280xp.c b/sound/soc/qcom/sc8280xp.c
+index e136407c56b..5f352dc16f5 100644
 --- a/sound/soc/qcom/sc8280xp.c
 +++ b/sound/soc/qcom/sc8280xp.c
-@@ -39,12 +39,26 @@ static int sc8280xp_snd_init(struct snd_soc_pcm_runtime *rtd)
+@@ -243,14 +243,28 @@ static int sc8280xp_snd_init(struct snd_soc_pcm_runtime *rtd)
  	case WSA_CODEC_DMA_RX_0:
  	case WSA_CODEC_DMA_RX_1:
  		/*
@@ -140,3 +145,5 @@ Upstream-Status: Pending
 +		snd_soc_limit_volume(card, "SpkrLeft PA Volume", 23);
 +		snd_soc_limit_volume(card, "SpkrRight PA Volume", 23);
  		break;
+ 	case DISPLAY_PORT_RX_0:
+ 		/* DISPLAY_PORT dai ids are not contiguous */

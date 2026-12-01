@@ -19,7 +19,7 @@ Upstream-Status: Pending
  1 file changed, 54 insertions(+), 6 deletions(-)
 
 diff --git a/drivers/media/i2c/ov13b10.c b/drivers/media/i2c/ov13b10.c
-index 323df74b4..d286fb775 100644
+index 29550b354ea..1622aad771b 100644
 --- a/drivers/media/i2c/ov13b10.c
 +++ b/drivers/media/i2c/ov13b10.c
 @@ -107,6 +107,15 @@ struct ov13b10_mode {
@@ -129,7 +129,7 @@ index 323df74b4..d286fb775 100644
  		.vts_def = OV13B10_VTS_60FPS,
  		.vts_min = OV13B10_VTS_60FPS,
  		.link_freq_index = OV13B10_LINK_FREQ_INDEX_0,
-@@ -1386,8 +1437,8 @@ static const struct v4l2_subdev_video_ops ov13b10_video_ops = {
+@@ -1387,8 +1438,8 @@ static const struct v4l2_subdev_video_ops ov13b10_video_ops = {
  
  /*
   * Report the 4208x3120 active pixel array for NATIVE_SIZE, CROP_BOUNDS, and
@@ -139,8 +139,8 @@ index 323df74b4..d286fb775 100644
 + * frame size, or twice it in the binned modes.
   */
  static int ov13b10_get_selection(struct v4l2_subdev *sd,
- 				 struct v4l2_subdev_state *sd_state,
-@@ -1406,10 +1457,7 @@ static int ov13b10_get_selection(struct v4l2_subdev *sd,
+ 				 const struct v4l2_subdev_client_info *ci,
+@@ -1408,10 +1459,7 @@ static int ov13b10_get_selection(struct v4l2_subdev *sd,
  		sel->r.height = 3120;
  		return 0;
  	case V4L2_SEL_TGT_CROP:

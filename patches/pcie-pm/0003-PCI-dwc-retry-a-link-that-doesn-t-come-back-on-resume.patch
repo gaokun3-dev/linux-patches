@@ -31,7 +31,7 @@ Upstream-Status: Pending
  2 files changed, 29 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/pci/controller/dwc/pcie-designware-host.c b/drivers/pci/controller/dwc/pcie-designware-host.c
-index 30adfa657..4431bdff1 100644
+index c70e4daae68..0ab32f09d36 100644
 --- a/drivers/pci/controller/dwc/pcie-designware-host.c
 +++ b/drivers/pci/controller/dwc/pcie-designware-host.c
 @@ -24,6 +24,12 @@
@@ -47,7 +47,7 @@ index 30adfa657..4431bdff1 100644
  static struct pci_ops dw_pcie_ops;
  static struct pci_ops dw_pcie_ecam_ops;
  static struct pci_ops dw_child_pcie_ops;
-@@ -1226,7 +1232,8 @@ int dw_pcie_suspend_noirq(struct dw_pcie *pci)
+@@ -1241,7 +1247,8 @@ int dw_pcie_suspend_noirq(struct dw_pcie *pci)
  	int ret = 0;
  	u32 val;
  
@@ -56,8 +56,8 @@ index 30adfa657..4431bdff1 100644
 +	if (!pci->link_up_at_suspend)
  		goto stop_link;
  
- 	if (!pci_host_common_d3cold_possible(pci->pp.bridge, &pme_capable))
-@@ -1294,11 +1301,13 @@ EXPORT_SYMBOL_GPL(dw_pcie_suspend_noirq);
+ 	d3cold = pci_host_common_d3cold_possible(pci->pp.bridge, &pme_capable);
+@@ -1316,11 +1323,13 @@ EXPORT_SYMBOL_GPL(dw_pcie_suspend_noirq);
  
  int dw_pcie_resume_noirq(struct dw_pcie *pci)
  {
@@ -71,7 +71,7 @@ index 30adfa657..4431bdff1 100644
  	if (pci->pp.ops->init) {
  		ret = pci->pp.ops->init(&pci->pp);
  		if (ret) {
-@@ -1313,6 +1322,24 @@ int dw_pcie_resume_noirq(struct dw_pcie *pci)
+@@ -1335,6 +1344,24 @@ int dw_pcie_resume_noirq(struct dw_pcie *pci)
  	if (ret)
  		goto err_deinit;
  
@@ -96,7 +96,7 @@ index 30adfa657..4431bdff1 100644
  	/*
  	 * The PM core resumes the Root Port and its children whatever happens
  	 * here, and they reach the controller through the DBI. Keep the host
-@@ -1320,8 +1347,6 @@ int dw_pcie_resume_noirq(struct dw_pcie *pci)
+@@ -1342,8 +1369,6 @@ int dw_pcie_resume_noirq(struct dw_pcie *pci)
  	 * link check in dw_pcie_other_conf_map_bus(), while tearing the host
  	 * down would leave the DBI unclocked.
  	 */
@@ -106,10 +106,10 @@ index 30adfa657..4431bdff1 100644
  		pci->pp.ops->post_init(&pci->pp);
  
 diff --git a/drivers/pci/controller/dwc/pcie-designware.h b/drivers/pci/controller/dwc/pcie-designware.h
-index 1d2139474..5674a6018 100644
+index 6d788aa0001..a072c61574f 100644
 --- a/drivers/pci/controller/dwc/pcie-designware.h
 +++ b/drivers/pci/controller/dwc/pcie-designware.h
-@@ -575,6 +575,7 @@ struct dw_pcie {
+@@ -577,6 +577,7 @@ struct dw_pcie {
  	struct reset_control_bulk_data	core_rsts[DW_PCIE_NUM_CORE_RSTS];
  	struct gpio_desc		*pe_rst;
  	bool			suspended;

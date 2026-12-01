@@ -12,9 +12,14 @@ Mark vreg_l4b regulator-always-on, matching vreg_l9d on port 0.
 Origin: local
 Upstream-Status: Pending
 ---
+ arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
+index 2340ac9dffe..a5229cfdab7 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-@@ -440,6 +440,15 @@
+@@ -440,6 +440,15 @@ vreg_l4b: ldo4 {
  			regulator-min-microvolt = <912000>;
  			regulator-max-microvolt = <912000>;
  			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;

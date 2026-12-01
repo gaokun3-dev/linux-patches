@@ -15,11 +15,16 @@ firmware reload.
 Origin: local
 Upstream-Status: Pending
 ---
+ arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
+index 52e03206e6d..17f5745b959 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-@@ -1658,6 +1658,12 @@
+@@ -1663,6 +1663,12 @@ cs-n-pins {
  	};
-
+ 
  	ts0_default: ts0-default-state {
 +		mode-pins {
 +			pins = "gpio174";

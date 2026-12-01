@@ -53,7 +53,7 @@ Upstream-Status: Pending
  5 files changed, 313 insertions(+), 14 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c
-index 3be3e569e..d33c0e1f1 100644
+index c75751cf91c..ad2b2fdf478 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c
 @@ -145,6 +145,17 @@ struct vfe_pix_meta {
@@ -243,7 +243,7 @@ index 3be3e569e..d33c0e1f1 100644
  	if (done && meta->dual_slave &&
  	    meta->slave_stats_ts + VFE_DUAL_MATCH_NS <= ktime_get_ns()) {
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h
-index 74dc1dc20..beefbab58 100644
+index 74dc1dc20bd..beefbab58fe 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h
 @@ -18,7 +18,14 @@ void vfe17x_meta_unregister(struct vfe_device *vfe);
@@ -263,7 +263,7 @@ index 74dc1dc20..beefbab58 100644
  void vfe17x_meta_sequence(struct vfe_device *vfe, u32 *sequence);
  
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x.c b/drivers/media/platform/qcom/camss/camss-vfe-17x.c
-index 9c19d43e4..66321b098 100644
+index 7aaf6a4ab3a..a55bf61f97e 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe-17x.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x.c
 @@ -1048,6 +1048,7 @@ static int vfe_pix_enable_output(struct vfe_line *line)
@@ -414,9 +414,9 @@ index 9c19d43e4..66321b098 100644
  	if (status0 & BIT(9))
  		vfe17x_meta_bus(vfe, vfe_bus_status[1]);
  
-@@ -1305,6 +1413,21 @@ static irqreturn_t vfe_isr(int irq, void *dev)
- 			    !vfe_wm_is_pix(vfe, wm))
- 				vfe->isr_ops.wm_done(vfe, wm);
+@@ -1304,6 +1412,21 @@ static irqreturn_t vfe_isr(int irq, void *dev)
+ 		    !vfe_wm_is_pix(vfe, wm))
+ 			vfe->isr_ops.wm_done(vfe, wm);
  
 +	/*
 +	 * Epoch 0 of the pixel path: program the next frame's parameters.
@@ -436,7 +436,7 @@ index 9c19d43e4..66321b098 100644
  	return IRQ_HANDLED;
  }
  
-@@ -1502,10 +1625,36 @@ static void vfe_isr_wm_done(struct vfe_device *vfe, u8 wm)
+@@ -1487,10 +1610,36 @@ static void vfe_isr_wm_done(struct vfe_device *vfe, u8 wm)
  		goto out_unlock;
  	}
  
@@ -475,7 +475,7 @@ index 9c19d43e4..66321b098 100644
  	bad = output->error;
  	output->error = false;
  
-@@ -1514,7 +1663,8 @@ static void vfe_isr_wm_done(struct vfe_device *vfe, u8 wm)
+@@ -1499,7 +1648,8 @@ static void vfe_isr_wm_done(struct vfe_device *vfe, u8 wm)
  	if (output->buf[0])
  		index = 1;
  
@@ -485,7 +485,7 @@ index 9c19d43e4..66321b098 100644
  
  	if (output->buf[index]) {
  		vfe_wm_update(vfe, output->wm_idx[0], output->buf[index]->addr[0], line);
-@@ -1582,7 +1732,7 @@ static const struct vfe_isr_ops vfe_isr_ops_170 = {
+@@ -1567,7 +1717,7 @@ static const struct vfe_isr_ops vfe_isr_ops_170 = {
  };
  
  static const struct camss_video_ops vfe_video_ops_170 = {
@@ -495,7 +495,7 @@ index 9c19d43e4..66321b098 100644
  };
  
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe.c b/drivers/media/platform/qcom/camss/camss-vfe.c
-index 547580b6e..354c258eb 100644
+index ac0a5a90862..36f6864ec3b 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe.c
 @@ -633,6 +633,7 @@ int vfe_enable_output_v2(struct vfe_line *line)
@@ -506,17 +506,17 @@ index 547580b6e..354c258eb 100644
  	output->error = false;
  
  	output->sequence = 0;
-@@ -916,6 +917,8 @@ static int vfe_disable_output(struct vfe_line *line)
+@@ -915,6 +916,8 @@ static void vfe_disable_output(struct vfe_line *line)
  	for (i = 0; i < output->wm_num; i++)
  		vfe->res->hw_ops->vfe_wm_stop(vfe, output->wm_idx[i]);
  	output->gen2.active_num = 0;
 +	/* No more buffers go in, such as at the pixel path's epochs */
 +	output->state = VFE_OUTPUT_STOPPING;
  	spin_unlock_irqrestore(&vfe->output_lock, flags);
+ }
  
- 	/* The reset stops every line of the VFE: leave it to the last one */
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe.h b/drivers/media/platform/qcom/camss/camss-vfe.h
-index 16b070087..3a7460ee1 100644
+index 16b0700878f..3a7460ee136 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe.h
 +++ b/drivers/media/platform/qcom/camss/camss-vfe.h
 @@ -78,6 +78,7 @@ struct vfe_output {

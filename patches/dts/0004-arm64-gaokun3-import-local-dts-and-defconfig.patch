@@ -13,7 +13,7 @@ Upstream-Status: Inappropriate [imports a downstream board device tree and defco
 
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-camera.dtsi b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-camera.dtsi
 new file mode 100644
-index 000000000..69fa4db9b
+index 00000000000..69fa4db9b1a
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-camera.dtsi
 @@ -0,0 +1,307 @@
@@ -325,7 +325,7 @@ index 000000000..69fa4db9b
 +	};
 +};
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-index cd575e20d..94e7eeb7e 100644
+index 43bd2e09119..52e03206e6d 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 @@ -11,6 +11,7 @@
@@ -606,7 +606,7 @@ index cd575e20d..94e7eeb7e 100644
  };
  
  &dispcc0 {
-@@ -595,34 +625,58 @@ &gpi_dma2 {
+@@ -598,34 +628,58 @@ &gpi_dma2 {
  
  &gpu {
  	status = "okay";
@@ -676,7 +676,7 @@ index cd575e20d..94e7eeb7e 100644
  };
  
  &i2c15 {
-@@ -637,7 +691,15 @@ embedded-controller@38 {
+@@ -640,7 +694,15 @@ embedded-controller@38 {
  		compatible = "huawei,gaokun3-ec";
  		reg = <0x38>;
  
@@ -693,7 +693,7 @@ index cd575e20d..94e7eeb7e 100644
  
  		#address-cells = <1>;
  		#size-cells = <0>;
-@@ -647,7 +709,6 @@ connector@0 {
+@@ -650,7 +712,6 @@ connector@0 {
  			reg = <0>;
  			power-role = "dual";
  			data-role = "dual";
@@ -701,7 +701,7 @@ index cd575e20d..94e7eeb7e 100644
  			ports {
  				#address-cells = <1>;
  				#size-cells = <0>;
-@@ -655,7 +716,7 @@ ports {
+@@ -658,7 +719,7 @@ ports {
  				port@0 {
  					reg = <0>;
  
@@ -710,7 +710,7 @@ index cd575e20d..94e7eeb7e 100644
  						remote-endpoint = <&usb_0_dwc3_hs>;
  					};
  				};
-@@ -663,7 +724,7 @@ ucsi0_hs_in: endpoint {
+@@ -666,7 +727,7 @@ ucsi0_hs_in: endpoint {
  				port@1 {
  					reg = <1>;
  
@@ -719,7 +719,7 @@ index cd575e20d..94e7eeb7e 100644
  						remote-endpoint = <&usb_0_qmpphy_out>;
  					};
  				};
-@@ -725,7 +786,8 @@ &mdss0_dp0 {
+@@ -728,7 +789,8 @@ &mdss0_dp0 {
  };
  
  &mdss0_dp0_out {
@@ -729,7 +729,7 @@ index cd575e20d..94e7eeb7e 100644
  	remote-endpoint = <&usb_0_qmpphy_dp_in>;
  };
  
-@@ -734,10 +796,92 @@ &mdss0_dp1 {
+@@ -737,10 +799,92 @@ &mdss0_dp1 {
  };
  
  &mdss0_dp1_out {
@@ -821,9 +821,9 @@ index cd575e20d..94e7eeb7e 100644
 +};
 +
  &pcie2a {
- 	perst-gpios = <&tlmm 143 GPIO_ACTIVE_LOW>;
- 	wake-gpios = <&tlmm 145 GPIO_ACTIVE_LOW>;
-@@ -785,6 +929,9 @@ wifi@0 {
+ 	vddpe-3v3-supply = <&vreg_nvme>;
+ 
+@@ -790,6 +934,9 @@ wifi@0 {
  		vddrfa0p8-supply = <&vreg_pmu_rfa_0p8>;
  		vddrfa1p2-supply = <&vreg_pmu_rfa_1p2>;
  		vddrfa1p8-supply = <&vreg_pmu_rfa_1p7>;
@@ -833,7 +833,7 @@ index cd575e20d..94e7eeb7e 100644
  	};
  };
  
-@@ -969,13 +1116,18 @@ &remoteproc_nsp0 {
+@@ -974,13 +1121,18 @@ &remoteproc_nsp0 {
  	status = "okay";
  };
  
@@ -853,7 +853,7 @@ index cd575e20d..94e7eeb7e 100644
  	audio-routing = "SpkrLeft IN", "WSA_SPK1 OUT",
  			"SpkrRight IN", "WSA_SPK2 OUT",
  			"IN1_HPHL", "HPHL_OUT",
-@@ -1125,6 +1277,8 @@ bluetooth {
+@@ -1130,6 +1282,8 @@ bluetooth {
  		vddrfa1p7-supply = <&vreg_pmu_rfa_1p7>;
  
  		max-speed = <3200000>;
@@ -862,7 +862,7 @@ index cd575e20d..94e7eeb7e 100644
  	};
  };
  
-@@ -1141,7 +1295,7 @@ &usb_0_dwc3_hs {
+@@ -1146,7 +1300,7 @@ &usb_0_dwc3_hs {
  };
  
  &usb_0_hsphy {
@@ -871,7 +871,7 @@ index cd575e20d..94e7eeb7e 100644
  	vdda18-supply = <&vreg_l1c>;
  	vdda33-supply = <&vreg_l7d>;
  
-@@ -1149,9 +1303,10 @@ &usb_0_hsphy {
+@@ -1154,9 +1308,10 @@ &usb_0_hsphy {
  };
  
  &usb_0_qmpphy {
@@ -884,7 +884,7 @@ index cd575e20d..94e7eeb7e 100644
  	orientation-switch;
  
  	status = "okay";
-@@ -1178,7 +1333,7 @@ &usb_1_dwc3_hs {
+@@ -1183,7 +1338,7 @@ &usb_1_dwc3_hs {
  };
  
  &usb_1_hsphy {
@@ -893,7 +893,7 @@ index cd575e20d..94e7eeb7e 100644
  	vdda18-supply = <&vreg_l1c>;
  	vdda33-supply = <&vreg_l13c>;
  
-@@ -1186,9 +1341,10 @@ &usb_1_hsphy {
+@@ -1191,9 +1346,10 @@ &usb_1_hsphy {
  };
  
  &usb_1_qmpphy {
@@ -906,7 +906,7 @@ index cd575e20d..94e7eeb7e 100644
  	orientation-switch;
  
  	status = "okay";
-@@ -1207,7 +1363,7 @@ &usb_2 {
+@@ -1212,7 +1368,7 @@ &usb_2 {
  };
  
  &usb_2_hsphy0 {
@@ -915,7 +915,7 @@ index cd575e20d..94e7eeb7e 100644
  	vdda18-supply = <&vreg_l1c>;
  	vdda33-supply = <&vreg_l7d>;
  
-@@ -1215,7 +1371,7 @@ &usb_2_hsphy0 {
+@@ -1220,7 +1376,7 @@ &usb_2_hsphy0 {
  };
  
  &usb_2_hsphy1 {
@@ -924,7 +924,7 @@ index cd575e20d..94e7eeb7e 100644
  	vdda18-supply = <&vreg_l1c>;
  	vdda33-supply = <&vreg_l7d>;
  
-@@ -1223,7 +1379,7 @@ &usb_2_hsphy1 {
+@@ -1228,7 +1384,7 @@ &usb_2_hsphy1 {
  };
  
  &usb_2_hsphy2 {
@@ -933,7 +933,7 @@ index cd575e20d..94e7eeb7e 100644
  	vdda18-supply = <&vreg_l8c>;
  	vdda33-supply = <&vreg_l2d>;
  
-@@ -1231,7 +1387,7 @@ &usb_2_hsphy2 {
+@@ -1236,7 +1392,7 @@ &usb_2_hsphy2 {
  };
  
  &usb_2_hsphy3 {
@@ -942,7 +942,7 @@ index cd575e20d..94e7eeb7e 100644
  	vdda18-supply = <&vreg_l8c>;
  	vdda33-supply = <&vreg_l2d>;
  
-@@ -1239,15 +1395,15 @@ &usb_2_hsphy3 {
+@@ -1244,15 +1400,15 @@ &usb_2_hsphy3 {
  };
  
  &usb_2_qmpphy0 {
@@ -962,7 +962,7 @@ index cd575e20d..94e7eeb7e 100644
  
  	status = "okay";
  };
-@@ -1300,8 +1456,28 @@ hastings_reg_en: hastings-reg-en-state {
+@@ -1305,8 +1461,28 @@ hastings_reg_en: hastings-reg-en-state {
  };
  
  &tlmm {
@@ -992,7 +992,7 @@ index cd575e20d..94e7eeb7e 100644
  
  	bt_default: bt-default-state {
  		hstp-bt-en-pins {
-@@ -1318,6 +1494,36 @@ hstp-sw-ctrl-pins {
+@@ -1323,6 +1499,36 @@ hstp-sw-ctrl-pins {
  		};
  	};
  
@@ -1029,7 +1029,7 @@ index cd575e20d..94e7eeb7e 100644
  	i2c4_default: i2c4-default-state {
  		pins = "gpio171", "gpio172";
  		function = "qup4";
-@@ -1332,6 +1538,13 @@ i2c15_default: i2c15-default-state {
+@@ -1337,6 +1543,13 @@ i2c15_default: i2c15-default-state {
  		bias-pull-up;
  	};
  
@@ -1043,7 +1043,7 @@ index cd575e20d..94e7eeb7e 100644
  	mode_pin_active: mode-pin-state {
  		pins = "gpio26";
  		function = "gpio";
-@@ -1411,6 +1624,39 @@ perst-n-pins {
+@@ -1416,6 +1629,39 @@ perst-n-pins {
  		};
  	};
  
@@ -1083,7 +1083,7 @@ index cd575e20d..94e7eeb7e 100644
  	ts0_default: ts0-default-state {
  		int-n-pins {
  			pins = "gpio175";
-@@ -1424,7 +1670,6 @@ reset-n-pins {
+@@ -1429,7 +1675,6 @@ reset-n-pins {
  			function = "gpio";
  			drive-strength = <2>;
  			bias-disable;
@@ -1091,7 +1091,7 @@ index cd575e20d..94e7eeb7e 100644
  		};
  	};
  
-@@ -1485,3 +1730,5 @@ wlan_en: wlan-en-state {
+@@ -1490,3 +1735,5 @@ wlan_en: wlan-en-state {
  		bias-pull-down;
  	};
  };
@@ -1099,7 +1099,7 @@ index cd575e20d..94e7eeb7e 100644
 +#include "sc8280xp-huawei-gaokun3-camera.dtsi"
 diff --git a/arch/arm64/configs/gaokun3_defconfig b/arch/arm64/configs/gaokun3_defconfig
 new file mode 100644
-index 000000000..f95adc9bf
+index 00000000000..f95adc9bfad
 --- /dev/null
 +++ b/arch/arm64/configs/gaokun3_defconfig
 @@ -0,0 +1,490 @@

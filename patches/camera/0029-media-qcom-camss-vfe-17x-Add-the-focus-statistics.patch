@@ -67,7 +67,7 @@ Upstream-Status: Pending
  9 files changed, 1138 insertions(+), 192 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c
-index d33c0e1f19..1877dbb7d5 100644
+index ad2b2fdf478..c7356c4a6f1 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c
 @@ -38,6 +38,7 @@
@@ -148,7 +148,7 @@ index d33c0e1f19..1877dbb7d5 100644
  #define VFE_BUS_WM_BUFFER_WIDTH_CFG(n)	(0x221c + (n) * 0x100)
 @@ -110,6 +151,12 @@
  
- #define IFE_PARAMS_SIZE		v4l2_isp_params_buffer_size(IFE17X_PARAMS_MAX_SIZE)
+ #define IFE_PARAMS_SIZE		v4l2_isp_buffer_size(IFE17X_PARAMS_MAX_SIZE)
  #define IFE_STATS_SIZE		sizeof(struct ife17x_stats_buffer)
 +/*
 + * Wait for the frames the statistics write masters have addresses of: three
@@ -1391,7 +1391,7 @@ index d33c0e1f19..1877dbb7d5 100644
  	INIT_LIST_HEAD(&meta->stats_queue);
  
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h
-index beefbab58f..8da9b84728 100644
+index beefbab58fe..8da9b84728a 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h
 @@ -22,11 +22,14 @@ bool vfe17x_meta_frame_started(struct vfe_device *vfe);
@@ -1410,7 +1410,7 @@ index beefbab58f..8da9b84728 100644
  
  #endif /* QC_MSM_CAMSS_VFE_17X_META_H */
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x.c b/drivers/media/platform/qcom/camss/camss-vfe-17x.c
-index a55bf61f97..7132b2a3eb 100644
+index a55bf61f97e..7132b2a3eba 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe-17x.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x.c
 @@ -79,6 +79,7 @@
@@ -1575,7 +1575,7 @@ index a55bf61f97..7132b2a3eb 100644
  
  const struct vfe_hw_ops vfe_ops_170 = {
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe.c b/drivers/media/platform/qcom/camss/camss-vfe.c
-index 36f6864ec3..80fbde1b20 100644
+index 36f6864ec3b..80fbde1b200 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe.c
 @@ -657,6 +657,26 @@ int vfe_enable_output_v2(struct vfe_line *line)
@@ -1644,7 +1644,7 @@ index 36f6864ec3..80fbde1b20 100644
  		vb2_buffer_done(&output->last_buffer->vb.vb2_buf, state);
  		output->last_buffer = NULL;
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe.h b/drivers/media/platform/qcom/camss/camss-vfe.h
-index 3a7460ee13..b8ac47435a 100644
+index 3a7460ee136..b8ac47435a1 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe.h
 +++ b/drivers/media/platform/qcom/camss/camss-vfe.h
 @@ -382,6 +382,7 @@ int vfe_enable_output_v2(struct vfe_line *line);
@@ -1656,7 +1656,7 @@ index 3a7460ee13..b8ac47435a 100644
  			struct camss_buffer *buf);
  
 diff --git a/drivers/media/platform/qcom/camss/camss-video.c b/drivers/media/platform/qcom/camss/camss-video.c
-index bb651146c7..769e84b927 100644
+index bb651146c7e..769e84b9275 100644
 --- a/drivers/media/platform/qcom/camss/camss-video.c
 +++ b/drivers/media/platform/qcom/camss/camss-video.c
 @@ -332,13 +332,19 @@ static bool video_entity_shared(struct media_entity *entity,
@@ -1749,7 +1749,7 @@ index bb651146c7..769e84b927 100644
  
  flush_buffers:
 diff --git a/drivers/media/platform/qcom/camss/camss.c b/drivers/media/platform/qcom/camss/camss.c
-index 9607816896..ba04157808 100644
+index 96078168962..ba041578083 100644
 --- a/drivers/media/platform/qcom/camss/camss.c
 +++ b/drivers/media/platform/qcom/camss/camss.c
 @@ -4530,41 +4530,43 @@ static u32 camss_clock_level(struct camss *camss, const struct camss_clock *cloc
@@ -1848,7 +1848,7 @@ index 9607816896..ba04157808 100644
  
  /*
 diff --git a/drivers/media/platform/qcom/camss/camss.h b/drivers/media/platform/qcom/camss/camss.h
-index f5756ad811..9cb35d2435 100644
+index f5756ad8118..9cb35d24355 100644
 --- a/drivers/media/platform/qcom/camss/camss.h
 +++ b/drivers/media/platform/qcom/camss/camss.h
 @@ -157,11 +157,11 @@ struct camss {
@@ -1867,7 +1867,7 @@ index f5756ad811..9cb35d2435 100644
  	u32 level;
  	struct device *genpd;
 diff --git a/include/uapi/linux/media/qcom/ife17x-config.h b/include/uapi/linux/media/qcom/ife17x-config.h
-index bd9e0cdb68..75f1b93a81 100644
+index bd9e0cdb681..75f1b93a816 100644
 --- a/include/uapi/linux/media/qcom/ife17x-config.h
 +++ b/include/uapi/linux/media/qcom/ife17x-config.h
 @@ -5,7 +5,11 @@
