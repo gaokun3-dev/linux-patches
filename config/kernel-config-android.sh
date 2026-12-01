@@ -1,79 +1,80 @@
 #!/usr/bin/env bash
 #
-# 把 buildbot 的 gaokun3_defconfig 调整成能跑 Android 的配置。
-# 在内核源码树里执行：bash kernel-config-android.sh <kernel-out-dir>
+# Adjust the buildbot gaokun3_defconfig so it can run Android.
+# Run from the kernel source tree root:
+#   bash <path>/kernel-config-android.sh <kernel-out-dir>
 #
-# 每一项都是实测必需，依据见 docs/dev/android-bringup.md。
+# Every option here has been verified as required (see docs/dev/android-bringup.md in gaokun-android).
 set -u
-OUT="${1:?用法: $0 <kernel-out-dir>}"
+OUT="${1:?Usage: $0 <kernel-out-dir>}"
 
 ./scripts/config --file "$OUT/.config" \
-    `# —— 动态分区：first-stage init 在 ramdisk 里就要用 DM，而 ramdisk 里没有模块 ——` \
+    `# -- Dynamic partitions: first-stage init uses DM in the ramdisk where no modules exist --` \
     --enable BLK_DEV_DM --enable DM_VERITY --enable DM_BUFIO --enable DM_SNAPSHOT \
     \
-    `# —— SELinux：Android 硬性依赖 ——` \
+    `# -- SELinux: hard requirement for Android --` \
     --enable SECURITY --enable SECURITY_NETWORK --enable AUDIT \
     --enable SECURITY_SELINUX --enable SECURITY_SELINUX_BOOTPARAM \
     --enable SECURITY_SELINUX_DEVELOP --enable SECURITY_SELINUX_AVC_STATS \
     \
-    `# —— 调试通道：本机无串口，崩溃日志只能走 EFI 变量 ——` \
-    `# 2026-10-30：默认关（EFI_VARS_PSTORE_DEFAULT_DISABLE）。没人清的 dump-type* 变量会撑满 NVRAM，` \
-    `#    固件建不了新启动项、U 盘启动不了（BoardConfig.mk 里 efi_pstore.pstore_disable=1 的注释）。` \
-    `#    开发要抓崩溃：cmdline 写 efi_pstore.pstore_disable=0，用完 scripts/pstore-ctl.sh clear。` \
+    `# -- Crash logging: no serial console on this device, so crash logs go through EFI variables --` \
+    `# 2026-10-30: default disabled (EFI_VARS_PSTORE_DEFAULT_DISABLE). Uncleaned dump-type* variables` \
+    `#    fill NVRAM, preventing firmware from creating new boot entries or booting USB media` \
+    `#    (see efi_pstore.pstore_disable=1 comment in BoardConfig.mk).` \
+    `#    To capture crashes during dev: pass efi_pstore.pstore_disable=0 on cmdline, then clear with scripts/pstore-ctl.sh clear.` \
     --enable PSTORE --enable PSTORE_RAM --enable PSTORE_CONSOLE --enable PSTORE_PMSG \
     --disable PSTORE_COMPRESS --enable EFI_VARS_PSTORE --enable EFI_VARS_PSTORE_DEFAULT_DISABLE \
     --enable MAGIC_SYSRQ --enable DEBUG_FS \
     \
-    `# —— adb / USB gadget ——` \
-    `# ⚠️ USB_CONFIGFS_F_FS 等只是 tristate 父级下的 bool 子开关，` \
-    `#    父级 =m 时它们照样显示 =y 但整个栈都在模块里 —— Android 无模块，` \
-    `#    functionfs mount 报 ENODEV（未知文件系统类型同样是 ENODEV！）。` \
-    `#    三个父级必须显式 =y。实测见 docs/dev/android-bringup.md。` \
+    `# -- adb / USB gadget --` \
+    `# WARNING: USB_CONFIGFS_F_FS etc. are bool sub-options under tristate parents;` \
+    `#    when the parent is =m they still display =y while the whole stack lives in modules.` \
+    `#    Android loads no modules, so mounting functionfs fails with ENODEV (unknown fs type is also ENODEV).` \
+    `#    All three parent symbols must be explicitly =y (see docs/dev/android-bringup.md).` \
     --enable CONFIGFS_FS --enable USB_LIBCOMPOSITE --enable USB_CONFIGFS --enable USB_F_FS \
     --enable USB_CONFIGFS_F_FS --enable USB_CONFIGFS_ACM \
     --enable USB_CONFIGFS_MASS_STORAGE --enable USB_CONFIGFS_ECM \
     --enable USB_CONFIGFS_RNDIS --enable USB_CONFIGFS_EEM \
-    `# "USB 用途"里的 MIDI：gadget 的 MIDI 功能（functions/midi.gs5，init.gaokun3.usb.rc），要 SND_RAWMIDI。` \
+    `# USB MIDI preference: gadget MIDI function (functions/midi.gs5, init.gaokun3.usb.rc), requires SND_RAWMIDI.` \
     --enable USB_CONFIGFS_F_MIDI \
     --enable OVERLAY_FS
 
-# ---- 让【同一个内核】也能当 LiveCD 安装器的内核用（见 installer/tools/README.md）----
-# LiveCD 与 Android 共用这一个内核，只换 initramfs 与命令行，不必另外维护一份。
-# 这几项对 Android 是惰性的（不挂就没有代价），但缺了 LiveCD 就起不来或装不了：
-#   SQUASHFS  —— LiveCD 的 rootfs 是 squashfs；★ 它默认是 =m，而【LiveCD 的 initramfs 里
-#                没有模块】，和本仓踩过 13 次的「=m 坑」完全同类
-#   NTFS3_FS  —— 安装前只读挂载 Windows 分区，检查 Windows 是否处于休眠
-#   NLS_UTF8  —— FAT 上的非 ASCII 文件名
-#   ISO9660_FS —— LiveCD以混合ISO发布：dd写入U盘启动时，squashfs在ISO9660文件系统里，
-#                initramfs要能挂载它（长文件名靠Rock Ridge，内核始终支持，不需要另开选项）
-# ⚠️★ NTFS3_FS 的 Kconfig 是 `depends on !NTFS_FS || m` —— 只要那个旧的
-#    NTFS_FS 兼容壳还开着（主线删掉 fs/ntfs 之后留下的别名），ntfs3 就被
-#    【钉死在 =m】，`--enable` 写进去也会被 olddefconfig 改回 m。
-#    症状是断言报 "CONFIG_NTFS3_FS=m"，而看 --enable 那行完全看不出原因。
+# ---- Allow the same kernel image to boot the LiveCD installer (see installer/tools/README.md) ----
+# LiveCD and Android share a single kernel binary, changing only initramfs and cmdline.
+# These options are inert on Android (zero overhead when unused) but required for LiveCD boot/install:
+#   SQUASHFS   -- LiveCD rootfs is squashfs; defaults to =m, and the LiveCD initramfs has no modules
+#                 (same "=m pitfall" hit 13 times in this project)
+#   NTFS3_FS   -- read-only mount of Windows partition before install to check hibernation state
+#   NLS_UTF8   -- non-ASCII filenames on FAT filesystems
+#   ISO9660_FS -- LiveCD ships as a hybrid ISO: when dd-written to USB, squashfs lives inside ISO9660
+#                 and initramfs must mount it (Rock Ridge long names are always supported in kernel)
+# WARNING: NTFS3_FS has `depends on !NTFS_FS || m` -- as long as the legacy NTFS_FS compatibility
+#    alias (left after mainline dropped fs/ntfs) remains enabled, ntfs3 is forced to =m and
+#    olddefconfig reverts `--enable` back to m, failing the assertion as "CONFIG_NTFS3_FS=m".
 ./scripts/config --file "$OUT/.config" --disable NTFS_FS
 ./scripts/config --file "$OUT/.config"     --enable SQUASHFS --enable SQUASHFS_ZSTD --enable SQUASHFS_XZ     --enable NTFS3_FS --enable NLS_UTF8 --enable ISO9660_FS
 
-# ★ Android 的挂起框架依赖 /sys/power/wake_lock（CONFIG_PM_WAKELOCKS）。
-#   缺了它 SystemSuspend 退化到 wakeup_count 模式，而本机 s2idle 恢复是坏的
-#   （EC 挂起坑，Stage 3 起的已知问题），表现为：闲置 45–60 秒后
-#       I PM : suspend entry (s2idle)
-#   然后 adb/网络全断、醒不来，只能断电重启。
-#   2026-08-19 排查 crDroid 时，这个坑把每次上机窗口压到 45 秒，
-#   还一度被误判成"system_server 崩溃导致重启"。
-#   有了 wake_lock 接口，init 就能在 early-init 无条件持锁挡住自动挂起
-#   （见 device/huawei/gaokun3/init.gaokun3.rc），且与是否插电无关。
+# Android's suspend framework relies on /sys/power/wake_lock (CONFIG_PM_WAKELOCKS).
+# Without it, SystemSuspend falls back to wakeup_count mode; during bring-up when s2idle
+# resume was broken (EC suspend issue from Stage 3), idling 45-60 s triggered:
+#     I PM : suspend entry (s2idle)
+# cutting off adb/network with no wakeup until power-cycle.
+# On 2026-08-19 while debugging crDroid, this shrank every test window to 45 s and was
+# initially misdiagnosed as a system_server crash reboot.
+# With wake_lock available, init can unconditionally hold a lock in early-init to block
+# autosleep (see device/huawei/gaokun3/init.gaokun3.rc), regardless of AC power.
 #
-# ★ cgroup v1：6.12+ 拆分后默认关。Android 的 cgroups.json 要求 cpuset 走 v1，
-#   缺了会 SetupCgroups 失败 -> bootstrap-apexd-failed 复位（见 docs/dev/android-bringup.md）。
+# cgroup v1: split out and disabled by default since 6.12+. Android's cgroups.json requires
+# cpuset on v1; without it SetupCgroups fails -> bootstrap-apexd-failed reboot
+# (see docs/dev/android-bringup.md).
 #
-# ⚠️★ 2026-08-20 修掉的一个静默失效：下面这 5 项原先写在上面那条
-#   ./scripts/config 的【续行里】，而它们前面就是上述那段普通 # 注释 ——
-#   shell 里注释行会【终止续行】，于是那条命令提前结束，这 5 项一个都没被
-#   应用，只在 stderr 留下一句 "--enable: command not found"。
-#   现有机器没出问题纯属侥幸：.config 里早就有它们（更早的正确版本写进去的）；
-#   在一棵新树上从 buildbot defconfig 出发就会重现 cgroup v1 开机失败。
-#   → 所以这里【单独起一条命令】，注释保持普通 # 写法；并且把这 4 个符号
-#     补进了下面的 MUST_Y 断言表，以后再断会当场报错而不是静默跳过。
+# 2026-08-20 silent failure fix: these 5 options were originally inside line continuations
+# of the ./scripts/config call above, right after plain # comment lines. In bash, a # comment
+# terminates backslash line continuation, ending the command early so none of these 5 flags
+# took effect (only leaving "--enable: command not found" on stderr). Existing devices only
+# kept working because their old .config still had them; a clean build from buildbot defconfig
+# reproduced the cgroup v1 boot failure. Keep this as a standalone command and assert these
+# symbols in MUST_Y below so any breakage fails loudly.
 ./scripts/config --file "$OUT/.config" \
     --enable PM_WAKELOCKS \
     --enable CPUSETS_V1 --enable MEMCG_V1 \
@@ -81,12 +82,12 @@ OUT="${1:?用法: $0 <kernel-out-dir>}"
 
 ./scripts/config --file "$OUT/.config" \
     \
-    `# —— buildbot defconfig 是 Ubuntu 取向：以下关键驱动全是 =m，` \
-    `#    而 Android 侧没有任何模块加载机制，必须 =y。` \
-    `#    实测后果（见 docs/dev/android-bringup.md）：三个 dwc3 全部` \
-    `#    "failed to initialize core"（缺 femto USB2 PHY + refgen 供电），` \
-    `#    a9c000.i2c 不 probe -> EC 全灭，cpufreq 找不到 icc path。` \
-    `#    名字全部从 Makefile 反查核实过，模块名 != config 名：` \
+    `# -- buildbot defconfig targets Ubuntu: these critical drivers are =m,` \
+    `#    whereas Android has no module loader, so they must be =y.` \
+    `#    Observed failures (see docs/dev/android-bringup.md): all three dwc3 controllers` \
+    `#    failed with "failed to initialize core" (missing femto USB2 PHY + refgen supply),` \
+    `#    a9c000.i2c never probed -> EC dead, cpufreq found no icc path.` \
+    `#    Symbol names verified from Makefiles (module name != config symbol):` \
     `#      i2c_qcom_geni          -> I2C_QCOM_GENI` \
     `#      phy_qcom_snps_femto_v2 -> PHY_QCOM_USB_SNPS_FEMTO_V2` \
     `#      nvmem_qcom-spmi-sdam   -> NVMEM_SPMI_SDAM` \
@@ -96,8 +97,8 @@ OUT="${1:?用法: $0 <kernel-out-dir>}"
     --enable NVMEM_SPMI_SDAM --enable SPI_QCOM_GENI \
     --enable POWER_SEQUENCING_QCOM_WCN \
     \
-    `# —— 前瞻项（来自平行项目 mainline-generic 的 gaokun3 fragment，` \
-    `#    见 docs/dev/android-bringup.md）。netd/bpfloader/lmkd 到位后必炸的：` \
+    `# -- Forward-looking networking/BPF options (from mainline-generic gaokun3 fragment,` \
+    `#    see docs/dev/android-bringup.md), required once netd/bpfloader/lmkd come up:` \
     --enable NETFILTER_XTABLES --enable IP_NF_IPTABLES --enable IP_NF_FILTER \
     --enable IP_NF_TARGET_REJECT --enable IP6_NF_IPTABLES --enable IP6_NF_FILTER \
     --enable IP6_NF_TARGET_REJECT --enable NETFILTER_XT_MATCH_BPF \
@@ -105,7 +106,7 @@ OUT="${1:?用法: $0 <kernel-out-dir>}"
     --enable NETFILTER_XT_TARGET_IDLETIMER --enable NETFILTER_XT_TARGET_MARK \
     --enable KPROBES --enable BPF_EVENTS --enable BPF_LSM --enable BPF_JIT_ALWAYS_ON \
     \
-    `# —— 框架/内存管理（同上来源）——` \
+    `# -- Framework / memory management (same source) --` \
     --enable ZRAM --enable ZRAM_BACKEND_LZ4 --enable ZRAM_BACKEND_ZSTD \
     --enable ZRAM_WRITEBACK --enable ZRAM_MULTI_COMP \
     --enable INPUT_UINPUT --enable CFS_BANDWIDTH --enable TASK_DELAY_ACCT \
@@ -114,12 +115,12 @@ OUT="${1:?用法: $0 <kernel-out-dir>}"
     --enable EROFS_FS --enable EROFS_FS_XATTR --enable EROFS_FS_POSIX_ACL \
     --enable F2FS_FS --enable F2FS_FS_XATTR --enable F2FS_FS_POSIX_ACL \
     --enable F2FS_FS_SECURITY
-    `# ⚠️ 不要抄 DM_DEFAULT_KEY（android-common 专有，主线没有）`
+# WARNING: Do not copy DM_DEFAULT_KEY (android-common only, absent in mainline).
 
-# ─── Stage 4: WiFi + BT 全栈 =y（Android 无模块加载，第 11 次踩 =m 坑）───
-#   PCI_PWRCTRL_PWRSEQ 是无提示隐藏项，由 ATH11K_PCI select（含 HAVE_PWRCTRL 链），
-#   =m 时 WCN6855 无人上电 → PCI 域 0006 整个不枚举。
-#   ⚠️ olddefconfig 必须带 ARCH=arm64，否则按 x86 Kconfig 重算会删光 arm64 符号！
+# --- Stage 4: Wi-Fi + BT full stack =y (Android loads no modules; 11th "=m pitfall") ---
+#   PCI_PWRCTRL_PWRSEQ is a non-prompt symbol selected by ATH11K_PCI (via HAVE_PWRCTRL);
+#   when =m, nothing powers up WCN6855 -> PCI domain 0006 never enumerates.
+#   WARNING: olddefconfig must pass ARCH=arm64, or x86 Kconfig resolution strips arm64 symbols.
 ./scripts/config --file "$OUT/.config" \
     --enable CFG80211 --enable MAC80211 --enable RFKILL \
     --enable ATH_COMMON --enable ATH11K --enable ATH11K_PCI \
@@ -129,195 +130,174 @@ OUT="${1:?用法: $0 <kernel-out-dir>}"
     --enable BT --enable BT_BREDR --enable BT_LE \
     --enable BT_QCA --enable BT_HCIUART \
     --enable USB_STORAGE --enable USB_UAS
-    `# BT_HCIUART_QCA 已默认 y（在 BT_HCIUART 之下）`
-    `# USB_STORAGE/UAS：Android 下能看见 USB 棒上的 Ubuntu ESP，`
-    `# 维护引导项/DTB 不用重启（kb18 仍是 =m，kb19 转正）`
+# BT_HCIUART_QCA defaults to y under BT_HCIUART.
+# USB_STORAGE/UAS: lets Android access a USB drive's Ubuntu ESP for boot/DTB maintenance without rebooting.
 
-# ─── Wi-Fi国家码：让Android下发的国家码到达WCN6855固件 ───
-#   ath11k是REGULATORY_WIPHY_SELF_MANAGED，可用信道由固件按国家码给出。wpa_supplicant设置国家码
-#   （NL80211_CMD_REQ_SET_REG）时，cfg80211把请求转给ath11k_reg_notifier，但不开ATH_REG_DYNAMIC_USER_REG_HINTS
-#   时它直接返回（drivers/net/wireless/ath/ath11k/reg.c），国家只能由固件根据周围AP通告的国家（802.11d）自行确定。
-#   开启后框架确定的国家码（Gaokun3WifiOverlay，无基带时按扫描结果推断）也能送到固件；框架这一侧还需要
-#   wpa_supplicant的私有命令库（device/huawei/gaokun3/wifi/wpa_supplicant_8_lib）。
-#   ATH_REG_DYNAMIC_USER_REG_HINTS依赖CFG80211_CERTIFICATION_ONUS（再依赖EXPERT，见下文DPM_WATCHDOG一节）。
-#   ONUS只让几项选项可以修改，它们保持原值（CFG80211_REQUIRE_SIGNED_REGDB等仍为y）。
+# --- Wi-Fi country code: forward Android regulatory hints to WCN6855 firmware ---
+#   ath11k is REGULATORY_WIPHY_SELF_MANAGED; allowed channels come from firmware based on country code.
+#   When wpa_supplicant sets a country code (NL80211_CMD_REQ_SET_REG), cfg80211 forwards it to
+#   ath11k_reg_notifier, which returns early unless ATH_REG_DYNAMIC_USER_REG_HINTS is enabled
+#   (drivers/net/wireless/ath/ath11k/reg.c), leaving firmware to rely solely on 802.11d AP beacons.
+#   Enabling this lets the framework's country code (inferred from scan results via Gaokun3WifiOverlay
+#   when no cellular modem is present) reach firmware; the framework side also requires the private
+#   wpa_supplicant driver cmd library (device/huawei/gaokun3/wifi/wpa_supplicant_8_lib).
+#   ATH_REG_DYNAMIC_USER_REG_HINTS depends on CFG80211_CERTIFICATION_ONUS (which depends on EXPERT;
+#   see DPM_WATCHDOG below). ONUS only unlocks extra options while keeping defaults such as
+#   CFG80211_REQUIRE_SIGNED_REGDB=y unchanged.
 ./scripts/config --file "$OUT/.config" \
     --enable CFG80211_CERTIFICATION_ONUS \
     --enable ATH_REG_DYNAMIC_USER_REG_HINTS
 
-# ★ 最关键也最容易漏的一步：
-#   CONFIG_SECURITY_SELINUX=y 只是「编进内核」，不等于「被激活」。
-#   真正决定哪些 LSM 生效的是 CONFIG_LSM 这个字符串。
-#   buildbot 的默认值里只有 apparmor，没有 selinux，
-#   结果 selinuxfs 从不注册，Android init 在 selinux_setup 阶段静默死亡。
-#   SELinux 和 AppArmor 都是 major LSM，当前内核不能同时激活，必须去掉 apparmor。
+# Critical and easily missed:
+#   CONFIG_SECURITY_SELINUX=y only compiles SELinux into the kernel; it does not activate it.
+#   Active LSMs are controlled by CONFIG_LSM. buildbot defaults to apparmor without selinux, so
+#   selinuxfs never registers and Android init silently exits during selinux_setup.
+#   SELinux and AppArmor are both major LSMs and cannot be active simultaneously here, so remove apparmor.
 ./scripts/config --file "$OUT/.config" \
     --set-str LSM "landlock,lockdown,yama,integrity,selinux,bpf"
 
-# ─── Stage 5: 音频链 + 蓝牙 profile + 温控（第 12 次踩 =m 坑）───
-#   ★声卡不注册的真正源头：LPASS 的 pinctrl 是 =m。
-#     rx/tx/wsa macro 的 pinctrl-0 指向 /soc@0/pinctrl@33c0000 下的
-#     *-swr-default-state，fw_devlink 因此把 33c0000.pinctrl 当成 supplier；
-#     驱动是模块 → 永不加载 → macro 永远 deferred → soundwire 等 macro →
-#     sound 节点等 DAI → /proc/asound/cards 里 "no soundcards"。
-#     实测 dmesg 原话：
+# --- Stage 5: Audio chain + Bluetooth profiles + thermal (12th "=m pitfall") ---
+#   Why the sound card failed to register: LPASS pinctrl was =m.
+#     rx/tx/wsa macros reference *-swr-default-state under /soc@0/pinctrl@33c0000 in pinctrl-0,
+#     so fw_devlink treats 33c0000.pinctrl as a supplier; as a module it never loads -> macros stay
+#     deferred -> SoundWire waits on macros -> sound node waits on DAIs -> /proc/asound/cards shows
+#     "no soundcards". Observed dmesg:
 #       platform 3200000.rxmacro: deferred probe pending:
 #         platform: wait for supplier /soc@0/pinctrl@33c0000/rx-swr-default-state
-#   SC_LPASSCC_8280XP：LPASS 时钟控制器，macro 的 mclk/npl 从这来。
-#   SND_SOC_WSA883X：本机扬声器 wsa8830（DT compatible sdw10217020200
-#     = mfg 0x0217 part 0x0202，与 ThinkPad X13s 同款），**原本压根没编**。
-#   QRTR_SMD：QRTR 的 rpmsg 传输，pd-mapper 靠它跟 ADSP 说话
-#     （之前虽写了 --enable 却仍是 =m —— 所以下面加了断言）。
-#   BT：内核侧 hci0 已经能出来（BT_QCA + HCIUART_QCA 都是 y），
-#     但 RFCOMM/HIDP/UHID 是 =m → 蓝牙键鼠/串口 profile 全废。
-#   温控/带宽：QCOM_SPMI_ADC5 等是 =m → PMIC 温度传感器缺席；
-#     ICC_BWMON 关系到内存带宽随负载升频（打游戏要）。
-#   QCOM_SPMI_ADC_TM5：PMIC热敏电阻的阈值监控，设备树里sys_therm1–4、7的温区
-#     （kernel/dts/0031）靠它注册温度传感器。本机内核不加载任何模块，=m时这些温区不存在，
-#     软件降频只剩芯片温度85 °C一道。
+#   SC_LPASSCC_8280XP: LPASS clock controller supplying mclk/npl to macros.
+#   SND_SOC_WSA883X: built-in wsa8830 speakers (DT compatible sdw10217020200 = mfg 0x0217 part 0x0202,
+#     same as ThinkPad X13s), previously not compiled at all.
+#   QRTR_SMD: rpmsg transport for QRTR used by pd-mapper to talk to ADSP (previously stayed =m even
+#     with --enable, so asserted in MUST_Y below).
+#   BT: hci0 already works (BT_QCA + HCIUART_QCA are y), but RFCOMM/HIDP/UHID were =m -> BT HID/SPP broken.
+#   Thermal/BW: QCOM_SPMI_ADC5 etc. were =m -> PMIC thermal sensors missing; ICC_BWMON scales memory BW.
+#   QCOM_SPMI_ADC_TM5: PMIC thermistor threshold monitor backing DT thermal zones sys_therm1-4 and 7.
+#     With no module loading, =m drops those zones, leaving only the 85 C SoC die trip point.
 ./scripts/config --file "$OUT/.config" \
-    `# ★声卡链` \
+    `# Audio chain` \
     --enable PINCTRL_LPASS_LPI --enable PINCTRL_SC8280XP_LPASS_LPI \
     --enable SC_LPASSCC_8280XP --enable SND_SOC_WSA883X \
     --enable QRTR_SMD \
-    `# 蓝牙 profile（hci0 已通，缺的是这些）` \
+    `# Bluetooth profiles (hci0 already works; these were missing)` \
     --enable BT_RFCOMM --enable BT_RFCOMM_TTY --enable BT_HIDP --enable UHID \
     --enable HID_MULTITOUCH \
-    `# 温度传感器 + 内存带宽调频 + 电源统计` \
+    `# Thermal sensors + memory bandwidth scaling + power stats` \
     --enable IIO --enable QCOM_SPMI_ADC5 --enable QCOM_VADC_COMMON \
     --enable QCOM_SPMI_TEMP_ALARM --enable QCOM_SPMI_ADC_TM5 --enable QCOM_ICC_BWMON \
     --enable QCOM_LMH --enable QCOM_SPM --enable QCOM_STATS --enable QCOM_SOCINFO \
-    `# Android 基础设施：FUSE（外部存储）、熵源、AF_ALG` \
+    `# Android core: FUSE (external storage), TRNG, AF_ALG` \
     --enable FUSE_FS --enable HW_RANDOM --enable HW_RANDOM_ARM_SMCCC_TRNG \
     --enable CRYPTO_USER_API --enable CRYPTO_USER_API_HASH \
     --enable CRYPTO_USER_API_SKCIPHER --enable CRYPTO_HMAC \
     --enable CRYPTO_SHA512 --enable CRYPTO_CMAC --enable CRYPTO_CRC32C \
     --enable CRYPTO_AES_ARM64_NEON_BLK --enable CRYPTO_AES_ARM64_BS \
-    `# 杂项：外置盘、键盘灯、GENI DMA、i2c 调试` \
+    `# Misc: external storage, keyboard LEDs, GENI DMA, i2c-dev` \
     --enable EXFAT_FS --enable LEDS_CLASS --enable INPUT_LEDS \
     --enable QCOM_GPI_DMA --enable I2C_CHARDEV --enable RESET_QCOM_PDC
 
-# ★ v1.0 AV-4：USB 声卡（snd-usb-audio）。buildbot 的 gaokun3_defconfig 里是 =m（:317），
-#   发布内核里是 =y 只是因为旧 .config 带下来的（v0.7.1 的 config 4373 行）—— 和上面 cgroup 那 5 项
-#   "现有机器没出问题纯属侥幸"同一类：从 defconfig 起一棵新树就会静默变成 =m，USB 声卡不出现。
-#   所以显式 =y 并进下面的 MUST_Y。Kconfig（构建机 ~/gk3-kernel-72y sound/usb/Kconfig）：
-#     SND_USB        :4  menuconfig bool，depends on USB，default y
-#     SND_USB_AUDIO  :13 tristate，select SND_HWDEP / SND_RAWMIDI / SND_PCM
-#   刻意【不开】的：SND_USB_AUDIO_MIDI_V2（:28，用不上）、SND_USB_AUDIO_QMI（:191，DSP 侧 USB 音频
-#   offload，要 SND_SOC_USB + USB_XHCI_SIDEBAND，ADSP 拓扑里也没有这条路）。
-#   card0 留给内置声卡靠 cmdline 的 snd_usb_audio.index（BoardConfig.mk），不在这里。
+# v1.0 AV-4: USB audio (snd-usb-audio). In buildbot's gaokun3_defconfig this is =m (:317);
+# earlier release kernels only had =y by accident from a carried-over .config (v0.7.1), so a clean
+# build from defconfig silently drops it to =m and USB audio devices do not appear. Enable =y and
+# assert in MUST_Y. Kconfig (sound/usb/Kconfig):
+#   SND_USB        :4  menuconfig bool, depends on USB, default y
+#   SND_USB_AUDIO  :13 tristate, selects SND_HWDEP / SND_RAWMIDI / SND_PCM
+# Intentionally left disabled: SND_USB_AUDIO_MIDI_V2 (:28, unused), SND_USB_AUDIO_QMI (:191, DSP
+# USB audio offload requiring SND_SOC_USB + USB_XHCI_SIDEBAND and an ADSP topology path we lack).
+# Reserving card0 for built-in audio is handled via cmdline snd_usb_audio.index in BoardConfig.mk.
 ./scripts/config --file "$OUT/.config" --enable SND_USB --enable SND_USB_AUDIO
 
-# ★ 蓝牙栈起不来的真凶（与 HAL 无关）：RT cgroup 带宽管制。
-#   实测报错：
-#     bluetooth: message_loop_thread.cc:291 EnableRealTimeScheduling:
-#       unable to set SCHED_FIFO priority 1 for bt_main_thread, error: Operation not permitted
-#     → bluetooth::log::fatal → com.android.bluetooth abort → 开关蓝牙即崩溃循环
-#   CONFIG_RT_GROUP_SCHED=y + CGROUP_SCHED 时，非 root cpu cgroup 的
-#   rt_runtime_us 默认是 0 → 该 cgroup 里任何 sched_setscheduler(SCHED_FIFO)
-#   一律 EPERM。Android 从不用 RT cgroup，GKI 里这项是关的。
-#   （6.12+ 也可用 RT_GROUP_SCHED_DEFAULT_DISABLED，但直接关更干净。）
+# Culprit behind Bluetooth stack crashes (unrelated to HAL): RT cgroup bandwidth throttling.
+# Observed error:
+#   bluetooth: message_loop_thread.cc:291 EnableRealTimeScheduling:
+#     unable to set SCHED_FIFO priority 1 for bt_main_thread, error: Operation not permitted
+#   -> bluetooth::log::fatal -> com.android.bluetooth abort -> crash loop when toggling BT
+# With CONFIG_RT_GROUP_SCHED=y + CGROUP_SCHED, non-root cpu cgroups default to rt_runtime_us=0,
+# rejecting every sched_setscheduler(SCHED_FIFO) call with EPERM. Android does not use RT cgroups
+# and GKI disables this option. (6.12+ also offers RT_GROUP_SCHED_DEFAULT_DISABLED, but disabling
+# it outright is cleaner.)
 ./scripts/config --file "$OUT/.config" --disable RT_GROUP_SCHED
 
-# ─── Stage 6: 传感器（第 13 次踩 =m 坑）───
-# ★ CONFIG_QCOM_FASTRPC 在 buildbot defconfig 里是 =m，而 Android 不加载模块
-#   → /dev/fastrpc-* 四个节点【一个都不出现】→ hexagonrpcd 起不来 → 没有传感器。
-#   DTS 里节点本来是齐的（remoteproc_slpi 下 fastrpc + compute-cb@1/2/3），
-#   rpmsg 通道也在，只是没人 probe。
-#   实测佐证：单独编出 fastrpc.ko 推到设备上 insmod（vermagic 匹配、模块签名关闭），
-#   /dev/fastrpc-{sdsp,adsp,cdsp,cdsp-secure} 立刻全部出现。
-#   ⚠️ 那只是【验证手段】，不是解法 —— 正解就是这里的 =y。
-#   我们只用 sdsp（SLPI）；权限在 ueventd.gaokun3.rc 里给。
-#   整条通路与实测读数（Z≈9.87）见 docs/dev/sensors-ssc-protocol.md。
+# --- Stage 6: Sensors (13th "=m pitfall") ---
+# CONFIG_QCOM_FASTRPC is =m in buildbot defconfig, and Android loads no modules -> none of the four
+# /dev/fastrpc-* nodes appear -> hexagonrpcd cannot start -> no sensors.
+# The DT nodes (fastrpc + compute-cb@1/2/3 under remoteproc_slpi) and rpmsg channels are already
+# present; nothing probes them when built as a module.
+# Confirmed by insmod'ing a standalone fastrpc.ko (matching vermagic, signing disabled), which
+# immediately created /dev/fastrpc-{sdsp,adsp,cdsp,cdsp-secure}. The real fix is =y here.
+# We only use sdsp (SLPI); permissions are set in ueventd.gaokun3.rc.
+# Full path and measured readings (Z ~ 9.87) are in docs/dev/sensors-ssc-protocol.md.
 ./scripts/config --file "$OUT/.config" --enable QCOM_FASTRPC
 
-# ─── Stage 6: EFI_ZBOOT（把内核编成自解压的 EFI 应用）───
-# ★ 为什么要它：本机的内核是【ESP 上的文件】，而 ESP 只有 300 MiB。
-#   A/B 两个槽位各存一份内核后，未压缩的 Image（约 39 MB）会把 ESP 挤爆
-#   （还要和固件自己那个 73 MB 的 Persisted_Capsules.bin 共处）。
-#   EFI_ZBOOT 产出 arch/arm64/boot/vmlinuz.efi —— 自解压的 PE，十几 MB。
-# ★ 它【不影响】Image 的产出：两个都会有，可以并行对照。
-#   依赖 EFI_GENERIC_STUB（本机已 =y）。
+# --- Stage 6: EFI_ZBOOT (self-decompressing EFI kernel binary) ---
+# The kernel resides as a file on the 300 MiB ESP alongside firmware's 73 MB Persisted_Capsules.bin;
+# two uncompressed A/B Image copies (~39 MB each) would crowd the ESP.
+# EFI_ZBOOT produces arch/arm64/boot/vmlinuz.efi (a self-decompressing PE, ~10+ MB) without
+# affecting Image generation, so both remain available. Depends on EFI_GENERIC_STUB (already =y).
 ./scripts/config --file "$OUT/.config" --enable EFI_ZBOOT
 
-# ★★ 2026-09-28 起视频编解码走 qcom-iris，【关掉】qcom-venus。
-#   ⚠️ 此处原来写的是反的（"必须关 IRIS，它永远服务不了本机"），那句话**错了**：
-#   v7.2-rc2 的 iris_probe.c:372 就认 "qcom,sm8250-venus"，而上游 v7.3 给 sc8280xp 的节点
-#   写的是 "qcom,sc8280xp-iris", "qcom,sm8250-venus" —— 靠回落串直接用 sm8250_data。
-#   为什么 VENUS 必须关、不能两个都留着：
-#     · VENUS=y 虽能编过但永远绑不上新的 iris 节点 —— 留着只是一个会误导人的 =y；
-#     · 反过来的陷阱更糟：VENUS=y + IRIS=n + 新 DT，venus 会用 sm8250_res 去绑（没有 cp_* 配置）。
-#   所以 VENUS 进 MUST_N，驱动选择在 .config 里一眼可见。
+# Since 2026-09-28 video codecs use qcom-iris; disable qcom-venus.
+# Note: an older comment claimed iris could never bind here, which was wrong: v7.2-rc2
+# iris_probe.c:372 matches "qcom,sm8250-venus", and upstream v7.3 defines sc8280xp's node as
+# "qcom,sc8280xp-iris", "qcom,sm8250-venus", falling back to sm8250_data.
+# Why VENUS must be disabled instead of keeping both:
+#   - VENUS=y compiles but never binds the new iris node (misleading =y).
+#   - Worse, VENUS=y + IRIS=n + new DT binds venus with sm8250_res (lacking cp_* config).
+# Asserted in MUST_N so driver selection is unambiguous in .config.
 ./scripts/config --file "$OUT/.config" --disable VIDEO_QCOM_VENUS
 
-# ─── Stage 6 M14: 硬件视频编解码（V4L2 M2M；M14 时是 Venus，#128 起是 iris）───
-# ★ 为什么现在能做：三个前提本地核实过，一个都不缺。
-#   1. 时钟控制器【主线已有】：drivers/clk/qcom/videocc-sm8350.c 自己就认
-#      "qcom,sc8280xp-videocc"（该文件 :537 和 :572 两处），不需要新驱动。
-#   2. dt-bindings 头文件在：include/dt-bindings/clock/qcom,sm8350-videocc.h。
-#   3. ★固件我们【一直在装】：DTS 补丁把 firmware-name 指向
-#      qcom/sc8280xp/HUAWEI/gaokun3/qcvss8280.mbn，而 firmware/README.md 里
-#      那一行当初被我标成"语音服务（未用到，一并带上）"——
-#      **VSS = Video SubSystem，不是 Voice**。设备上实测在，2035748 字节。
+# --- Stage 6 M14: Hardware video codecs (V4L2 M2M; Venus at M14, iris since #128) ---
+# Verified prerequisites:
+#   1. Clock controller is already in mainline: drivers/clk/qcom/videocc-sm8350.c matches
+#      "qcom,sc8280xp-videocc" (:537 and :572).
+#   2. dt-bindings header exists: include/dt-bindings/clock/qcom,sm8350-videocc.h.
+#   3. Firmware is already installed: DTS points firmware-name to
+#      qcom/sc8280xp/HUAWEI/gaokun3/qcvss8280.mbn (VSS = Video SubSystem, 2035748 bytes).
 #
-# ⚠️★ 又是那个"=m 坑"，而且整条链上有五个。刷机前的实测值：
-#      CONFIG_MEDIA_SUPPORT=m   VIDEO_DEV=m   VIDEOBUF2_DMA_CONTIG=m
-#      V4L2_MEM2MEM_DEV=m       SM_VIDEOCC_8350=m
-#   Android 不加载任何模块（/vendor/lib/modules 不存在、lsmod 为空），
-#   所以就算 --enable 了驱动本身（当时是 VIDEO_QCOM_VENUS），整条链照样静默缺席。
-#   全部拉成 =y，并且下面 MUST_Y 里逐个断言 —— 这个坑本仓已经踩了 13 次。
+# Five symbols in this chain were =m in buildbot defconfig:
+#   CONFIG_MEDIA_SUPPORT=m  VIDEO_DEV=m  VIDEOBUF2_DMA_CONTIG=m
+#   V4L2_MEM2MEM_DEV=m      SM_VIDEOCC_8350=m
+# Because Android loads no modules (/vendor/lib/modules absent, lsmod empty), all must be =y
+# and asserted in MUST_Y.
 #
-# 依赖关系（drivers/media/platform/qcom/venus/Kconfig 原文）：
-#   depends on V4L_MEM2MEM_DRIVERS / VIDEO_DEV && QCOM_SMEM / ARCH_QCOM &&
-#              ARM64 && IOMMU_API
-#   select OF_DYNAMIC / QCOM_MDT_LOADER / QCOM_SCM / VIDEOBUF2_DMA_CONTIG /
-#          V4L2_MEM2MEM_DEV
-# iris（drivers/media/platform/qcom/iris/Kconfig，v7.2-rc2）：
+# Dependencies (drivers/media/platform/qcom/iris/Kconfig, v7.2-rc2):
 #   depends on VIDEO_DEV / ARCH_QCOM
 #   select V4L2_MEM2MEM_DEV / QCOM_MDT_LOADER / QCOM_SCM / QCOM_UBWC_CONFIG / VIDEOBUF2_DMA_CONTIG
-# ⚠️ iris 还有一个 Kconfig 里看不出来的硬依赖：PM_DEVFREQ。没有它 devfreq_recommended_opp()
-#    是返回 -EINVAL 的桩（include/linux/devfreq.h），每次上电都失败。#24 里本来就是 =y，下面断言它。
-# ⚠️ SM_VIDEOCC_8350 会 `select SM_GCC_8350`（drivers/clk/qcom/Kconfig:1365），
-#    于是 SM8350 的 gcc 也会被编进来。无害（compatible 不匹配、永不 probe），
-#    但看到它出现在 .config 里不要当成配错了。
+# WARNING: iris also has an implicit runtime dependency on PM_DEVFREQ: without it,
+#   devfreq_recommended_opp() is a stub returning -EINVAL (include/linux/devfreq.h), causing every
+#   power-on to fail. Asserted in MUST_Y below.
+# Note: SM_VIDEOCC_8350 selects SM_GCC_8350 (drivers/clk/qcom/Kconfig:1365), pulling SM8350 gcc
+#   into .config; this is harmless (compatible never matches, never probes).
 ./scripts/config --file "$OUT/.config"     --enable MEDIA_SUPPORT     --enable MEDIA_PLATFORM_SUPPORT     --enable VIDEO_DEV     --enable V4L_MEM2MEM_DRIVERS     --enable VIDEOBUF2_DMA_CONTIG     --enable V4L2_MEM2MEM_DEV     --enable SM_VIDEOCC_8350     --enable VIDEO_QCOM_IRIS
 
-# ─── Stage 6 M22: 相机（CAMSS + 前后摄）───
-# 前摄为HI846或S5K4H7，后摄为OV13B10或S5K3L6，由板级探测器选择，见下文。
+# --- Stage 6 M22: Cameras (CAMSS + front/rear sensors) ---
+# Front sensor is HI846 or S5K4H7; rear sensor is OV13B10 or S5K3L6, selected by board prober.
 #
-# ⚠️★ 又是"=m 坑"，这次 5 个（实测于设备正在跑的 .config）：
-#      I2C_QCOM_CCI=m  LEDS_GPIO=m  SC_CAMCC_8280XP=m  VIDEO_HI846=m
-#      VIDEO_QCOM_CAMSS=m
-#   ★ 2026-09-14 第 15 个「=m 坑」：VIDEO_DW9714=m（后摄 OV13B10 的对焦马达）。它 =m 时
-#     ov13b10 的 lens-focus 永远等不到 vcm@c，v4l2-async 卡住 ⇒ 前后摄一个 subdev 节点都不出（#106）。
-#     后摄 OV13B10 本体也要 =y（上游驱动原本只有 ACPI 匹配，OF 匹配见 patches/kernel/camera/0003）。
-#   Android 不加载任何模块，所以 =m 等于不存在。
-#   （VIDEOBUF2_DMA_SG 不用手动开 —— CAMSS 会 select 它，跟着变 =y。）
+# Previously =m in defconfig:
+#   I2C_QCOM_CCI=m  LEDS_GPIO=m  SC_CAMCC_8280XP=m  VIDEO_HI846=m  VIDEO_QCOM_CAMSS=m
+# 2026-09-14 (15th "=m pitfall"): VIDEO_DW9714=m (rear OV13B10 focus VCM). When =m, ov13b10's
+# lens-focus waits forever for vcm@c, blocking v4l2-async so neither camera exposes subdevs (#106).
+# OV13B10 itself must also be =y (OF match added by camera patch queue).
+# (VIDEOBUF2_DMA_SG is selected automatically by VIDEO_QCOM_CAMSS.)
 #
-# 门禁本来就齐（实测全是 =y，不用动）：MEDIA_CAMERA_SUPPORT / V4L_PLATFORM_DRIVERS
-# / VIDEO_CAMERA_SENSOR / MEDIA_CONTROLLER / V4L2_FWNODE / VIDEO_V4L2_SUBDEV_API
-# / IOMMU_DMA / LEDS_CLASS。
+# Already =y in base defconfig: MEDIA_CAMERA_SUPPORT, V4L_PLATFORM_DRIVERS, VIDEO_CAMERA_SENSOR,
+# MEDIA_CONTROLLER, V4L2_FWNODE, VIDEO_V4L2_SUBDEV_API, IOMMU_DMA, LEDS_CLASS.
 #
-# 依赖与 select（源码原文，带行号）：
+# Kconfig references:
 #   drivers/media/platform/qcom/camss/Kconfig:1  VIDEO_QCOM_CAMSS
-#       depends on V4L_PLATFORM_DRIVERS / VIDEO_DEV / (ARCH_QCOM && IOMMU_DMA)
-#       select MEDIA_CONTROLLER / VIDEO_V4L2_SUBDEV_API / VIDEOBUF2_DMA_SG / V4L2_FWNODE
-#   drivers/media/i2c/Kconfig:122                VIDEO_HI846（在 :28 的
-#       menuconfig VIDEO_CAMERA_SENSOR 之下，该菜单 depends on MEDIA_CAMERA_SUPPORT
-#       && I2C && HAVE_CLK）
+#     depends on V4L_PLATFORM_DRIVERS / VIDEO_DEV / (ARCH_QCOM && IOMMU_DMA)
+#     select MEDIA_CONTROLLER / VIDEO_V4L2_SUBDEV_API / VIDEOBUF2_DMA_SG / V4L2_FWNODE
+#   drivers/media/i2c/Kconfig:122                VIDEO_HI846
+#     (under menuconfig VIDEO_CAMERA_SENSOR:28, depends on MEDIA_CAMERA_SUPPORT && I2C && HAVE_CLK)
 #   drivers/i2c/busses/Kconfig:1050              I2C_QCOM_CCI
-#   drivers/clk/qcom/Kconfig:819                 SC_CAMCC_8280XP（select SC_GCC_8280XP）
-#   drivers/leds/Kconfig:402                     LEDS_GPIO（privacy LED，
-#       camera.dtsi 里两个 sensor 节点都 `leds = <&privacy_led>`）
+#   drivers/clk/qcom/Kconfig:819                 SC_CAMCC_8280XP (selects SC_GCC_8280XP)
+#   drivers/leds/Kconfig:402                     LEDS_GPIO (privacy LED referenced by both sensors)
 #
-# ★ hi846 驱动的基础修复已在 linux-gaokun-buildbot 补丁层中带上，帧率与曝光上限修复见 patches/kernel/camera/0005–0008。
-#
-# ★ 每个相机接口都可能装两种模组之一：前摄HI846或S5K4H7（patches/kernel/camera/0038），
-#   后摄OV13B10或S5K3L6。设备树把各模组的节点标为"fail-needs-probe"，由板级探测器
-#   HUAWEI_GAOKUN3_CAMERA_PROBER给接口上电、启用应答的那个节点，只有装配的模组的驱动会探测。
-#   探测器=m时要等模块加载，而Android不加载模块，相机节点都不会启用，所以必须=y。
-#   GPIO_SHARED_PROXY保持=y：若两个已启用的节点共用一根GPIO，gpiolib只经gpio-shared-proxy
-#   交出这根GPIO，=m时这两个设备会一直等待代理而无法探测。
+# Each camera port can be populated with one of two modules: HI846 or S5K4H7 on the front,
+# OV13B10 or S5K3L6 on the rear. DT marks all sensor nodes "fail-needs-probe", and the board
+# prober HUAWEI_GAOKUN3_CAMERA_PROBER powers each port and enables whichever node responds.
+# If the prober is =m it never loads on Android and no camera node is enabled, so it must be =y.
+# GPIO_SHARED_PROXY must also be =y: when two enabled nodes share a GPIO, gpiolib hands it out
+# only through gpio-shared-proxy; if =m both devices defer indefinitely.
 ./scripts/config --file "$OUT/.config" \
     --enable VIDEO_QCOM_CAMSS \
     --enable HUAWEI_GAOKUN3_CAMERA_PROBER \
@@ -331,55 +311,39 @@ OUT="${1:?用法: $0 <kernel-out-dir>}"
     --enable SC_CAMCC_8280XP \
     --enable LEDS_GPIO
 
-# ★ 后摄闪光灯（patches/kernel/dts/0006）：LED 挂在 PMIC pmc8280c（PM8350C）的闪光模块 1+4 路，
-#   驱动 drivers/leds/flash/leds-qcom-flash.c（LEDS_QCOM_FLASH，依赖 LEDS_CLASS_FLASH）。
-#   GPIO93 那个 gpio-led 实测不亮，已从 DT 删掉。内核 #19 起带；这里断言是免得从干净树重建时
-#   悄悄丢掉 /sys/class/leds/white:flash（ROM 构建不会为此报错）。
+# Rear camera flash LED: attached to PMIC pmc8280c (PM8350C) flash channels 1+4, driven by
+# drivers/leds/flash/leds-qcom-flash.c (LEDS_QCOM_FLASH, depends on LEDS_CLASS_FLASH).
+# The GPIO93 gpio-led did not illuminate in testing and was removed from DT. Asserted here so a
+# clean rebuild does not silently lose /sys/class/leds/white:flash.
 ./scripts/config --file "$OUT/.config" \
     --enable LEDS_CLASS_FLASH \
     --enable LEDS_QCOM_FLASH
 
-# ─── 电源管理调试（★留着，它是 s2idle 那一仗的决胜工具）───
-# 历史：s2idle 曾被判成"挂得下去、醒不回来的内核/EC 缺陷"，而当时卡死在
-# 没法二分 —— /sys/power/pm_test 需要 CONFIG_PM_DEBUG，默认没开。
-# 补上之后 pm_test=devices 成了最安全最快的复现器（5 秒自动返回、不需要唤醒源），
-# 也正是它把故障夹到 dpm_suspend_start()+dpm_suspend_noirq() 之内，
-# 最终定到 a600000.usb 的 role（2026-08-22 已修，见 docs/dev/deep-sleep.md）。
-# ⚠️ 别因为"问题已解决"就把这几项关掉：下一个挂起类问题还得靠它。
+# --- Power management debugging (keep enabled for diagnosing suspend regressions) ---
+# /sys/power/pm_test requires CONFIG_PM_DEBUG (disabled by default); pm_test=devices was key to
+# bisecting the s2idle hang down to dpm_suspend_start()/dpm_suspend_noirq() and a600000.usb role
+# (fixed 2026-08-22, see docs/dev/deep-sleep.md). Keep these enabled for future suspend debugging:
+#   PM_DEBUG          -> /sys/power/pm_test (freezer/devices/platform/processors/core) and pm_print_times
+#   PM_SLEEP_DEBUG    -> /sys/power/pm_debug_messages
+#   PM_ADVANCED_DEBUG -> per-device power/ sysfs attributes
+#   DPM_WATCHDOG      -> panics with a backtrace if a device suspend/resume callback hangs,
+#                        persisted via efi_pstore.
 #
-#   PM_DEBUG        → /sys/power/pm_test（分层二分：freezer/devices/platform/
-#                     processors/core）与 /sys/power/pm_print_times
-#   PM_SLEEP_DEBUG  → /sys/power/pm_debug_messages
-#   PM_ADVANCED_DEBUG → 每个设备的 power/ sysfs 属性
-#   DPM_WATCHDOG    → 某个设备的 suspend/resume 回调卡住时 panic 并打出该回调的栈，
-#                     记录进 pstore；本机 efi_pstore 是通的，所以抓得到。
+# WARNING: DPM_WATCHDOG depends on `PM_DEBUG && PSTORE && EXPERT` (kernel/power/Kconfig).
+#   EXPERT was off by default, so `--enable DPM_WATCHDOG` alone silently did nothing; enable
+#   EXPERT explicitly (it only unhides options without altering existing values).
 #
-# ⚠️ DPM_WATCHDOG 的依赖是 `PM_DEBUG && PSTORE && EXPERT`
-#   （kernel/power/Kconfig）。本机 PSTORE 早就 =y，但 **EXPERT 没开**，
-#   所以光 --enable DPM_WATCHDOG 会静默无效 —— 断言会当场抓住它。
-#   故这里必须一并打开 EXPERT（它只是"取消隐藏"一批选项，不改已有取值）。
+# Note: PM_TRACE_RTC does not exist on arm64 (`depends on X86` in kernel/power/Kconfig), and
+#   PM_TRACE has no prompt and is only selected by PM_TRACE_RTC. Use DPM_WATCHDOG + pstore instead.
 #
-# ⚠️ **`PM_TRACE_RTC` 在 arm64 上不存在** —— 它 `depends on X86`
-#   （kernel/power/Kconfig）。而 `PM_TRACE` 是个没有 prompt 的 bool，只能由
-#   PM_TRACE_RTC 去 select。这很可惜：那个机制（把最后执行的设备
-#   suspend/resume 哈希写进 RTC，机器不干净复位后仍能读出来）
-#   恰好就是为本机这种"userspace 已冻结、journald 来不及写入磁盘、
-#   clean hang 不产生 panic"的症状设计的。**别再去找它了。**
-#   arm64 上的替代品就是上面的 DPM_WATCHDOG + pstore。
-#
-# ⚠️ DPM_WATCHDOG_TIMEOUT 保持默认 120 秒 —— 发布内核里不要压低，
-#   否则某个合法的慢设备会被误判成挂死。调试时在测试内核里单独设成 10 秒
-#   （本机 ~13 秒就复位，120 秒永远轮不到它开火）。
-#
-# 2026-10-04（issue #16）：上面这句"保持默认"**没落地** —— 发布内核 #13 实测
-#   DPM_WATCHDOG_TIMEOUT=10、WARNING_TIMEOUT=10（`zcat /proc/config.gz`）：调试时设的 10 秒
-#   留在了构建树的 .config 里，olddefconfig 不会把它改回默认。用户的机器上 ath11k 恢复失败后
-#   10 秒就 panic（pstore 有整条链）。所以这里**显式写值、下面断言值**，不再依赖"默认"。
-#   WARNING 设 60：60 秒先打一次卡住回调的栈（不 panic），120 秒才 panic
-#   （kernel/power/Kconfig:271-283、drivers/base/power/main.c:595-619）。
-#   调试时要短超时就单独编测试内核，别动这里。
-# PANIC_TIMEOUT=10：默认 0 = panic 后永远停住（lib/Kconfig.debug:1109-1117），用户看到的就是"睡死"、
-#   只能长按电源键。10 秒足够 efi_pstore 写入，然后自己重启回 ESP default。cmdline 的 panic= 仍可覆盖。
+# Keep DPM_WATCHDOG_TIMEOUT at 120 s in release kernels so slow legitimate callbacks do not false-panic.
+# 2026-10-04 (issue #16): a temporary 10 s debug timeout persisted in a reused build tree .config
+# because olddefconfig preserves existing integer values, causing release kernel #13 to panic 10 s
+# after ath11k recovery failures. Set explicit values here and assert them below:
+#   DPM_WATCHDOG_WARNING_TIMEOUT=60 (log stack trace without panicking at 60 s, panic at 120 s;
+#     see kernel/power/Kconfig:271-283, drivers/base/power/main.c:595-619)
+#   PANIC_TIMEOUT=10 (default 0 halts forever after panic in lib/Kconfig.debug:1109-1117, looking
+#     like a dead freeze; 10 s gives efi_pstore time to write before rebooting; cmdline panic= still overrides).
 ./scripts/config --file "$OUT/.config" \
     --enable EXPERT \
     --enable PM_DEBUG \
@@ -390,47 +354,47 @@ OUT="${1:?用法: $0 <kernel-out-dir>}"
     --set-val DPM_WATCHDOG_WARNING_TIMEOUT 60 \
     --set-val PANIC_TIMEOUT 10
 
-# ─── 网络 / 诊断 / 兼容（见 docs/dev/release-checklist.md）───
-# 发布内核 #15（v0.7.1 / 1.0.0-dev.2）的 `zcat /proc/config.gz` 里下面这些全是 =m 或未设。
-# 每个符号都在 v7.2-rc2 的 Kconfig 里核实过（文件:行号写在各段）。
+# --- Networking / diagnostics / compatibility (see docs/dev/release-checklist.md) ---
+# All symbols below were =m or unset in release kernel #15 (v0.7.1 / 1.0.0-dev.2) and verified
+# against v7.2-rc2 Kconfig (file:line noted per section).
 #
-# ★ NET-3：USB 有线网卡与手机 USB 共享网络。buildbot defconfig 全是 =m（又一次「=m 坑」），
-#   框架的 EthernetTracker 早就在等 (usb|eth)\d+，只差驱动。
-#   drivers/net/usb/Kconfig：USB_NET_DRIVERS:8 RTL8152:99 USBNET:132 AX8817X:166 AX88179_178A:198
-#     CDCETHER:216 CDC_EEM:244 CDC_NCM:258 HUAWEI_CDC_NCM:278 RNDIS_HOST:399；MII 在 drivers/net/Kconfig:29。
-#   CDC_NCM / HUAWEI_CDC_NCM：较新的手机（含华为）做 USB 共享走 NCM，只开 RNDIS_HOST 不够（复核意见）。
-#   ⚠️ RTL8153 的部分版本要 rtl_nic/ 固件，不带也能工作（驱动只是少打补丁），先不带。
+# NET-3: USB Ethernet adapters and phone USB tethering (all =m in buildbot defconfig).
+#   Android's EthernetTracker already watches (usb|eth)\d+; only the drivers were missing.
+#   drivers/net/usb/Kconfig: USB_NET_DRIVERS:8 RTL8152:99 USBNET:132 AX8817X:166 AX88179_178A:198
+#     CDCETHER:216 CDC_EEM:244 CDC_NCM:258 HUAWEI_CDC_NCM:278 RNDIS_HOST:399; MII in drivers/net/Kconfig:29.
+#   CDC_NCM / HUAWEI_CDC_NCM: newer phones (including Huawei) tether over NCM rather than RNDIS.
+#   Note: some RTL8153 revisions look for rtl_nic/ firmware but still operate without it.
 ./scripts/config --file "$OUT/.config" \
     --enable USB_NET_DRIVERS --enable USB_USBNET --enable MII \
     --enable USB_RTL8152 --enable USB_NET_AX8817X --enable USB_NET_AX88179_178A \
     --enable USB_NET_CDCETHER --enable USB_NET_CDC_EEM --enable USB_NET_CDC_NCM \
     --enable USB_NET_HUAWEI_CDC_NCM --enable USB_NET_RNDIS_HOST
 
-# ★ NET-8：Android 内核网络基线。来源是 AOSP kernel/configs 的 b/android-6.12/android-base.config
-#   （2026-10-05 从 tuna 镜像取的 bd79f386，与发布内核逐项比出的【网络部分】缺项；非网络的
-#   缺项不在这里 —— 那些多是 ACK 专有符号或要单独评估的取舍）。最直接的用户影响：
-#   INET_ESP=m / INET6_ESP 未设 ⇒ 系统自带 IKEv2/IPsec VPN 用不了；INET_DIAG_DESTROY 未设 ⇒
-#   netd 断网时销毁不了旧 socket（SOCK_DESTROY）；NET_CLS_BPF / NET_ACT_BPF / NET_SCH_INGRESS
-#   未设 ⇒ tethering offload 与 clat 的 tc-BPF 快路径回落。
-#   net/ipv4/Kconfig：NET_IPGRE_DEMUX:180 NET_IPVTI:304 INET_ESP:354 INET_UDP_DIAG:439 INET_DIAG_DESTROY:455
-#   net/ipv6/Kconfig：IPV6_ROUTER_PREF:21 IPV6_ROUTE_INFO:31 IPV6_OPTIMISTIC_DAD:39 INET6_ESP:62
+# NET-8: Android networking config baseline, diffed against AOSP kernel/configs
+#   b/android-6.12/android-base.config (commit bd79f386, networking subset only; non-networking
+#   entries are mostly ACK-only or evaluated separately). User-visible impact when missing:
+#   INET_ESP=m / INET6_ESP unset -> built-in IKEv2/IPsec VPN fails; INET_DIAG_DESTROY unset ->
+#   netd cannot destroy stale sockets (SOCK_DESTROY); NET_CLS_BPF / NET_ACT_BPF / NET_SCH_INGRESS
+#   unset -> tethering offload and clat tc-BPF fast paths fall back.
+#   net/ipv4/Kconfig: NET_IPGRE_DEMUX:180 NET_IPVTI:304 INET_ESP:354 INET_UDP_DIAG:439 INET_DIAG_DESTROY:455
+#   net/ipv6/Kconfig: IPV6_ROUTER_PREF:21 IPV6_ROUTE_INFO:31 IPV6_OPTIMISTIC_DAD:39 INET6_ESP:62
 #     INET6_IPCOMP:102 IPV6_MIP6:112 IPV6_VTI:150
-#   net/sched/Kconfig：NET_SCH_HTB:48 NET_SCH_TBF:134 NET_SCH_INGRESS:347 NET_CLS_U32:516 NET_CLS_BPF:562
+#   net/sched/Kconfig: NET_SCH_HTB:48 NET_SCH_TBF:134 NET_SCH_INGRESS:347 NET_CLS_U32:516 NET_CLS_BPF:562
 #     NET_CLS_MATCHALL:582 NET_EMATCH:592 NET_EMATCH_U32:635 NET_CLS_ACT:702 NET_ACT_POLICE:715 NET_ACT_BPF:841
-#   drivers/net/Kconfig：IFB:149 —— ⚠️ 它 `depends on NET_ACT_MIRRED || NFT_FWD_NETDEV`，基线片段里
-#     没写 NET_ACT_MIRRED（net/sched/Kconfig:742，GKI 是在别处开的），只 --enable IFB 会被
-#     olddefconfig 静默丢掉（2026-10-05 本地试跑，断言当场抓到）⇒ 一并开 NET_ACT_MIRRED。
-#   net/ipv4/netfilter/Kconfig：IP_NF_MATCH_ECN:154 IP_NF_MATCH_TTL:174 IP_NF_TARGET_NETMAP:244
+#   drivers/net/Kconfig: IFB:149 -- depends on `NET_ACT_MIRRED || NFT_FWD_NETDEV`; the AOSP fragment
+#     omits NET_ACT_MIRRED (net/sched/Kconfig:742, enabled elsewhere in GKI), so enabling IFB alone is
+#     silently dropped by olddefconfig (caught by assertions on 2026-10-05) -> enable NET_ACT_MIRRED too.
+#   net/ipv4/netfilter/Kconfig: IP_NF_MATCH_ECN:154 IP_NF_MATCH_TTL:174 IP_NF_TARGET_NETMAP:244
 #     IP_NF_SECURITY:313 IP_NF_ARPTABLES:327 IP_NF_ARPFILTER:343 IP_NF_ARP_MANGLE:357
-#     （ARPTABLES/ARPFILTER 依赖 NETFILTER_XTABLES_LEGACY，发布内核里已是 y）
-#   net/netfilter/Kconfig：NF_CONNTRACK_SECMARK:123 AMANDA:212 H323:239 IRC:258 NETBIOS_NS:277 PPTP:311
-#     SANE:330；XT_TARGET_CLASSIFY:827 CONNSECMARK:849 CT:861 NFQUEUE:1002 TPROXY:1068 TRACE:1089
-#     SECMARK:1101；XT_MATCH_CONNLIMIT:1228 HELPER:1338 IPRANGE:1365 LENGTH:1395 MAC:1414
+#     (ARPTABLES/ARPFILTER depend on NETFILTER_XTABLES_LEGACY, already =y)
+#   net/netfilter/Kconfig: NF_CONNTRACK_SECMARK:123 AMANDA:212 H323:239 IRC:258 NETBIOS_NS:277 PPTP:311
+#     SANE:330; XT_TARGET_CLASSIFY:827 CONNSECMARK:849 CT:861 NFQUEUE:1002 TPROXY:1068 TRACE:1089
+#     SECMARK:1101; XT_MATCH_CONNLIMIT:1228 HELPER:1338 IPRANGE:1365 LENGTH:1395 MAC:1414
 #     STATISTIC:1597 STRING:1606 TIME:1629
-#   crypto/Kconfig：CHACHA20POLY1305:752 MD5:885 XCBC:983（IpSec 的 AEAD / 认证算法）
-#   ⚠️ 基线里另有 NETFILTER_XT_MATCH_QUOTA2_LOG、NF_CT_PROTO_DCCP、NF_CT_PROTO_UDPLITE，
-#      这棵树的 Kconfig 里没有这三个符号，不写：QUOTA2_LOG 是 ACK 的 quota2 子选项，patches/kernel/core/0005 只移植了
-#      NETFILTER_XT_MATCH_QUOTA2 本身（源码里的 #ifdef 还在，但 Kconfig 没有这一项）；后两个在 v7.2-rc2 里不存在。
+#   crypto/Kconfig: CHACHA20POLY1305:752 MD5:885 XCBC:983 (IPsec AEAD / auth algorithms)
+#   Omitted from baseline because they do not exist in this tree's Kconfig:
+#     NETFILTER_XT_MATCH_QUOTA2_LOG (ACK sub-option; our quota2 port only defines
+#     NETFILTER_XT_MATCH_QUOTA2), NF_CT_PROTO_DCCP, and NF_CT_PROTO_UDPLITE (removed in v7.2-rc2).
 ./scripts/config --file "$OUT/.config" \
     --enable INET_ESP --enable INET6_ESP --enable INET6_IPCOMP \
     --enable INET_DIAG_DESTROY --enable INET_UDP_DIAG \
@@ -457,27 +421,28 @@ OUT="${1:?用法: $0 <kernel-out-dir>}"
     --enable NETFILTER_XT_MATCH_STRING --enable NETFILTER_XT_MATCH_TIME \
     --enable CRYPTO_CHACHA20POLY1305 --enable CRYPTO_MD5 --enable CRYPTO_XCBC
 
-# ★ LIVE-8：卡死检测【只告警、不 panic】。驱动死锁（A1 那类）时机器冻住、硬件看门狗照样被喂，
-#   以前 dmesg 里连一行栈都没有。lib/Kconfig.debug：SOFTLOCKUP_DETECTOR:1123
-#   BOOTPARAM_SOFTLOCKUP_PANIC:1150 DETECT_HUNG_TASK:1269 DEFAULT_HUNG_TASK_TIMEOUT:1284
-#   BOOTPARAM_HUNG_TASK_PANIC:1300（7.2 起是 int "几个 hung task 触发 panic"，0 = 不 panic）。
-#   ⚠️ 不开 panic：固件加载、NVMe 之类长时间 D 状态会误报（复核意见）；要 pstore 就交给
-#      hangdump / 看门狗链在超时后自己 panic。HARDLOCKUP_DETECTOR 在 arm64 上要 pseudo-NMI，不开。
-#   两个 PANIC 值写死并断言：值以后若被"调试时顺手改一下"留在构建树 .config 里（#16 的教训）会被抓到。
+# LIVE-8: Lockup detection (warn only, do not panic). Previously driver deadlocks froze the
+#   device while hardware watchdogs kept getting petted, leaving zero backtraces in dmesg.
+#   lib/Kconfig.debug: SOFTLOCKUP_DETECTOR:1123 BOOTPARAM_SOFTLOCKUP_PANIC:1150
+#   DETECT_HUNG_TASK:1269 DEFAULT_HUNG_TASK_TIMEOUT:1284 BOOTPARAM_HUNG_TASK_PANIC:1300
+#   (since 7.2, int count of hung tasks to trigger panic; 0 = do not panic).
+#   Do not enable panic: long D-state waits (firmware loading, NVMe) would cause false panics;
+#   leave pstore capture to hangdump / watchdog chains. HARDLOCKUP_DETECTOR needs pseudo-NMI on arm64.
+#   Pin and assert both PANIC values so stray debug edits in a build tree are caught (#16 lesson).
 ./scripts/config --file "$OUT/.config" \
     --enable DETECT_HUNG_TASK --set-val DEFAULT_HUNG_TASK_TIMEOUT 120 \
     --set-val BOOTPARAM_HUNG_TASK_PANIC 0 \
     --enable SOFTLOCKUP_DETECTOR --set-val BOOTPARAM_SOFTLOCKUP_PANIC 0
 
-# ★ LIVE-12：ANON_VMA_NAME（mm/Kconfig:1365）—— scudo / ART 靠它给匿名映射起名，
-#   没有它dumpsys meminfo的Java/Native堆全是0、全算进Unknown。
-# ★ LIVE-13：LOG_BUF_SHIFT（init/Kconfig:804，范围 12–25；7.2.9 树 ~/gk3-kernel-72y 里是 :807）17 → 19，内核环形缓冲 128 KiB → 512 KiB。
-# ★ PERF-11 / PWR-13：THERMAL_STATISTICS（drivers/thermal/Kconfig:29，7.2.9 同）—— cooling_device*/stats，
-#   降频历史可查。（以上与下面 APP-17 的四个符号 2026-10-05 在 7.2.9 树上重 grep 过；该树的 .config 四项 + 这两项都已是期望值。）
-# ★ APP-17：ARMv8 废弃指令模拟（arch/arm64/Kconfig：ARMV8_DEPRECATED:1826 SWP_EMULATION:1840
-#   CP15_BARRIER_EMULATION:1863 SETEND_EMULATION:1879）。AOSP kernel/configs
-#   b/android-6.12/android-base-conditional.xml:43-72 对 arm64 要求这四项 =y。
-#   都只是编进去，运行时由 abi.* sysctl 控制（SWP 默认关）；本机 32 位 zygote 在跑（app_process32）。
+# LIVE-12: ANON_VMA_NAME (mm/Kconfig:1365) -- used by scudo/ART to name anonymous mappings;
+#   without it, dumpsys meminfo reports 0 for Java/Native heaps and lumps everything into Unknown.
+# LIVE-13: LOG_BUF_SHIFT (init/Kconfig:804, range 12-25) 17 -> 19 (kernel ring buffer 128 KiB -> 512 KiB).
+# PERF-11 / PWR-13: THERMAL_STATISTICS (drivers/thermal/Kconfig:29) -- exposes cooling_device*/stats
+#   for inspecting throttling history.
+# APP-17: ARMv8 deprecated instruction emulation (arch/arm64/Kconfig: ARMV8_DEPRECATED:1826
+#   SWP_EMULATION:1840 CP15_BARRIER_EMULATION:1863 SETEND_EMULATION:1879), required =y on arm64
+#   by AOSP b/android-6.12/android-base-conditional.xml:43-72. Controlled at runtime via abi.*
+#   sysctls (SWP off by default); this device runs 32-bit zygote (app_process32).
 ./scripts/config --file "$OUT/.config" \
     --enable ANON_VMA_NAME \
     --set-val LOG_BUF_SHIFT 19 \
@@ -485,71 +450,84 @@ OUT="${1:?用法: $0 <kernel-out-dir>}"
     --enable ARMV8_DEPRECATED --enable SWP_EMULATION \
     --enable CP15_BARRIER_EMULATION --enable SETEND_EMULATION
 
-# ★ 透明大页、页面回收与写回节流采用GKI（android17-6.18的gki_defconfig）的设置：
-#   · 透明大页（THP）为madvise：匿名内存只有以madvise(MADV_HUGEPAGE)标记的区域才使用2 MiB大页。为always时，
-#     对齐的匿名映射在缺页时就分配大页，khugepaged还在后台把4 KiB页（包括文件映射）合并成大页，必要时规整内存，
-#     匿名内存占用随之增加。运行时改回：向/sys/kernel/mm/transparent_hugepage/enabled写always。
-#   · MGLRU（LRU_GEN、LRU_GEN_ENABLED）：按访问的新旧把页面分代回收，取代active/inactive两个链表。
-#     运行时关闭：向/sys/kernel/mm/lru_gen/enabled写n。Android 17的init.rc不再按DeviceConfig属性改写这个节点。
-#   · 写回节流（BLK_WBT）只编入，默认不启用（BLK_WBT_MQ=n，其Kconfig默认为y，须显式关闭）。启用后，
-#     读延迟超过目标值（非旋转盘为2 ms）时降低后台写回的队列深度；运行时启用：
-#     向/sys/block/<盘>/queue/wbt_lat_usec写-1（写0关闭）。
+# Align THP, page reclaim, and writeback throttling with GKI (android17-6.18 gki_defconfig):
+#   - THP set to madvise: anonymous memory uses 2 MiB hugepages only when marked via
+#     madvise(MADV_HUGEPAGE). With "always", aligned anonymous mappings fault in hugepages
+#     immediately and khugepaged collapses 4 KiB pages (including file mappings) in the
+#     background, triggering compaction and raising anonymous RSS.
+#     Runtime override: write "always" to /sys/kernel/mm/transparent_hugepage/enabled.
+#   - MGLRU (LRU_GEN, LRU_GEN_ENABLED): multi-generational LRU page reclaim replacing the
+#     active/inactive lists. Runtime disable: write "n" to /sys/kernel/mm/lru_gen/enabled.
+#     Android 17 init.rc no longer modifies this node from DeviceConfig.
+#   - Writeback throttling (BLK_WBT): compiled in but disabled by default (BLK_WBT_MQ=n; its
+#     Kconfig default is y, so disable explicitly). When enabled, it lowers background writeback
+#     queue depth if read latency exceeds the target (2 ms on non-rotational disks).
+#     Runtime enable: write -1 to /sys/block/<dev>/queue/wbt_lat_usec (0 to disable).
 ./scripts/config --file "$OUT/.config" \
     --disable TRANSPARENT_HUGEPAGE_ALWAYS --enable TRANSPARENT_HUGEPAGE_MADVISE \
     --enable LRU_GEN --enable LRU_GEN_ENABLED \
     --enable BLK_WBT --disable BLK_WBT_MQ
 
-# ★ LIVE-5：BTF 与 userfaultfd。
-#   · DEBUG_INFO_BTF（lib/Kconfig.debug:398）：buildbot defconfig 未选 DWARF 选项，olddefconfig 默认选
-#     DEBUG_INFO_NONE=y，导致 DEBUG_INFO_BTF 不可见、不产出 /sys/kernel/btf/vmlinux，Android 16 的
-#     timeInState.bpf 与 dmabufIter.bpf 加载报 ESRCH: No BTF found。开启 DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT
-#     只会让中间产物 vmlinux 带 DWARF 供 pahole（dwarves >= 1.22，宿主机还需 libelf-dev 供 resolve_btfids 编译）
-#     生成去重后的 .BTF 段，最终 Image / vmlinuz.efi 走 objcopy -S 仍会剥离 .debug_* 段。
-#   · USERFAULTFD（mm/Kconfig:1389）：ART 并发压缩 GC（CMC）依赖 userfaultfd 系统调用，未开启时回退到
-#     旧版并发复制 GC（CC）。
+# LIVE-5: BTF and userfaultfd.
+#   - DEBUG_INFO_BTF (lib/Kconfig.debug:398): buildbot defconfig does not select a DWARF option,
+#     so olddefconfig picks DEBUG_INFO_NONE=y, hiding DEBUG_INFO_BTF and omitting
+#     /sys/kernel/btf/vmlinux; Android 16 timeInState.bpf and dmabufIter.bpf then fail with
+#     "ESRCH: No BTF found". Enabling DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT only adds DWARF to the
+#     intermediate vmlinux so pahole (dwarves >= 1.22, plus libelf-dev on host for resolve_btfids)
+#     can emit the deduplicated .BTF section; objcopy -S still strips .debug_* from Image/vmlinuz.efi.
+#   - USERFAULTFD (mm/Kconfig:1389): required by ART Concurrent Mark-Compact (CMC) GC; without it
+#     ART falls back to Concurrent Copying (CC) GC.
 ./scripts/config --file "$OUT/.config" \
     --disable DEBUG_INFO_NONE \
     --disable DEBUG_INFO_REDUCED --disable DEBUG_INFO_SPLIT \
     --enable DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT --enable DEBUG_INFO_BTF \
     --enable USERFAULTFD
 
-# ─── 用户态 39 位地址窗口（patches/kernel/core/0006，issue #17 / #19 / #20；用户 2026-10-08 定进发版）───
-# 页表仍 48 位，64 位进程默认拿到的地址压到 2^39 以下（与 Android GKI 的 39 位布局相同）。
-# 2026-10-08 A/B：英雄联盟手游 7.3.0.2813 在原内核 2 秒崩（il2cpp_init 写 0x10），开了它过 il2cpp_init。
-# 符号由 patches/kernel/core/0006 引入 —— 补丁没打，这里会在 MUST_Y 断言上失败，而不是静默编出 48 位窗口。
+# --- 39-bit userspace mmap window (core patch queue, issue #17 / #19 / #20) ---
+# Page tables remain 48-bit, while default 64-bit userspace allocations stay below 2^39
+# (matching Android GKI's 39-bit layout).
+# 2026-10-08 A/B: League of Legends: Wild Rift 7.3.0.2813 crashed after 2 s (il2cpp_init writing
+# 0x10) on the original kernel and passed il2cpp_init with this enabled.
+# Asserted in MUST_Y so a missing patch fails the build instead of silently producing a 48-bit window.
 ./scripts/config --file "$OUT/.config" --enable ARM64_USER_MMAP_WINDOW_39
 
-# ★ 手写笔（M-Pencil，#26）：触摸从片驱动（patches/kernel/input/0011）。和主片 himax-spi 一样必须 =y
-#   （Android 不加载模块）；把从片的帧变成触控笔的是 vendor 的 gk3pend（device/huawei/gaokun3/stylus）。
-#   patches/kernel/input/0025起从片驱动依赖主片驱动（Kconfig）：主片为=m时从片会被降为=m，因此两者都显式=y并在MUST_Y中断言。
+# Stylus (M-Pencil, #26): secondary touch IC driver (input patch queue). Like the primary
+# himax-spi driver, it must be =y (Android loads no modules); vendor gk3pend
+# (device/huawei/gaokun3/stylus) translates its frames into stylus events.
+# Because the pen driver depends on the primary touch driver in Kconfig, if the primary is =m
+# the pen driver is demoted to =m too; explicitly enable and assert both.
 ./scripts/config --file "$OUT/.config" --enable TOUCHSCREEN_HIMAX_HX83121A_SPI
 ./scripts/config --file "$OUT/.config" --enable TOUCHSCREEN_HIMAX_HX83121A_PEN
 
-# ★ UCSI（Type-C 口：插拔、供电方向、插头方向、DP）：两个口的 SBU 切换芯片（pi3usb102，设备树里的
-#   usb0-sbu-mux / usb1-sbu-mux）归 gpio-sbu-mux 驱动。buildbot 配置里它是 =m，而 Android 不加载模块
-#   ⇒ 驱动不在，typec_register_port 一直等不到这个 orientation-switch（-EPROBE_DEFER），UCSI 重试约
-#   80 秒后 "PPM init failed, stop trying"，/sys/class/typec 为空（#27 / #112 / #118 里的"UCSI 坏了"）。
+# UCSI (Type-C ports: plug events, power role, orientation, DP): both ports' SBU switches
+# (pi3usb102, usb0-sbu-mux / usb1-sbu-mux in DT) use gpio-sbu-mux. In buildbot config it is =m,
+# so on Android typec_register_port defers forever waiting for orientation-switch (-EPROBE_DEFER),
+# UCSI gives up after ~80 s ("PPM init failed, stop trying"), and /sys/class/typec stays empty
+# (#27 / #112 / #118).
 ./scripts/config --file "$OUT/.config" --enable TYPEC_MUX_GPIO_SBU
 
-# ★ USB 传文件（MTP/PTP）与"设置"里的 USB 页面：UsbService 只在 /sys/class/android_usb 存在时才建
-#   UsbDeviceManager。主线没有这个类，patches/kernel/ec-usb/0011 补上它（连接状态由 USB 端口 HAL 写）。
+# USB file transfer (MTP/PTP) and Settings USB preferences: UsbService only creates
+# UsbDeviceManager when /sys/class/android_usb exists. Mainline lacks this class; our ec-usb
+# patch adds it (state written by the USB port HAL).
 ./scripts/config --file "$OUT/.config" --enable USB_ANDROID_USB_STATE
 
-# ★ 指纹：/dev/gaokun3_fpcmd（patches/kernel/fingerprint/0001–0003）。符号默认 n，Kconfig 要求
-#   QCOM_QSEECOM 与 QCOM_SCM=y。驱动初始化时只注册设备节点，TA 调用都由指纹HAL的 ioctl 发起。
-#   HAL 经 gpio cdev 读一次 GPIO61/62 板级 strap 判断传感器型号，所以 GPIO_CDEV 也要 =y。
-#   sync-device-tree.sh 第 3a 步和 release.sh 从内核镜像里嵌的配置确认指纹驱动在，要 IKCONFIG。
+# Fingerprint: /dev/gaokun3_fpcmd (fingerprint patch queue). Default n; Kconfig requires
+# QCOM_QSEECOM and QCOM_SCM=y. Init only registers the character device; TA calls come via
+# fingerprint HAL ioctls. The HAL reads board strap GPIOs 61/62 via gpio cdev to detect the
+# sensor variant, so GPIO_CDEV must also be =y. sync-device-tree.sh and release.sh inspect the
+# embedded kernel config to verify the fingerprint driver is present, requiring IKCONFIG.
 ./scripts/config --file "$OUT/.config" --enable QCOM_QSEECOM --enable GAOKUN3_FPCMD --enable GPIO_CDEV \
     --enable IKCONFIG
 
-# ★ 游戏手柄与外设：与GKI（android17-6.18的gki_defconfig）对齐。AOSP kernel/configs的
-#   android-base.config要求HID_PLAYSTATION、HID_SONY、JOYSTICK_XPAD；系统自带的按键布局
-#   （Vendor_054c_*.kl、Vendor_045e_*.kl等）按这些驱动上报的按键编写。没有专用驱动时手柄只能经
-#   hid-generic工作：按键映射不全，震动、灯光与电量不可用；有线Xbox手柄（xpad）则完全无法识别。
-#   · LEDS_CLASS_MULTICOLOR：HID_PLAYSTATION与HID_LOGITECH都依赖它，它为=m时这两项会被
-#     olddefconfig降为=m（Android不加载模块）。
-#   · HID_BATTERY_STRENGTH：把HID设备报告的电量注册为power_supply，scope为Device，
-#     healthd的BatteryMonitor会跳过此类设备，不会被当作平板自身的电池。
+# Gamepads and HID peripherals: aligned with GKI (android17-6.18 gki_defconfig). AOSP
+# android-base.config requires HID_PLAYSTATION, HID_SONY, and JOYSTICK_XPAD; built-in keylayouts
+# (Vendor_054c_*.kl, Vendor_045e_*.kl, etc.) expect events from these drivers. Under hid-generic,
+# button mappings are incomplete and rumble/LEDs/battery do not work; wired Xbox controllers
+# (xpad) are not recognized at all.
+#   - LEDS_CLASS_MULTICOLOR: required by HID_PLAYSTATION and HID_LOGITECH; if =m, olddefconfig
+#     demotes both drivers to =m.
+#   - HID_BATTERY_STRENGTH: registers HID battery reports as power_supply with scope=Device;
+#     healthd's BatteryMonitor skips Device-scoped supplies so they are not treated as the tablet battery.
 ./scripts/config --file "$OUT/.config" \
     --enable LEDS_CLASS_MULTICOLOR \
     --enable INPUT_JOYSTICK --enable JOYSTICK_XPAD --enable JOYSTICK_XPAD_FF --enable JOYSTICK_XPAD_LEDS \
@@ -558,28 +536,29 @@ OUT="${1:?用法: $0 <kernel-out-dir>}"
     --enable HID_LOGITECH --enable HID_LOGITECH_DJ --enable HID_APPLE --enable HID_MAGICMOUSE \
     --enable HID_WACOM --enable HID_UCLOGIC --enable HID_BATTERY_STRENGTH
 
-# ★ 与GKI对齐的调度、电源与诊断选项：
-#   · PM_USERSPACE_AUTOSLEEP：声明挂起由用户态（Android的SystemSuspend）自动发起。主线中
-#     random.c据此不再在每次唤醒后重新为CRNG播种；另一个使用者wireguard在本机为=m，不会加载。
-#   · SCHED_AUTOGROUP：桌面系统按会话给CFS任务分组的功能，GKI未开启，且只作用于根cpu cgroup。
-#     init只为带console选项的服务调用setsid，其余服务与init同组，不受影响；开启时自行setsid的
-#     进程（如adb shell会话）各成一组，CPU份额的分配与GKI设备不同。
-#   · UCLAMP_BUCKETS_COUNT：uclamp按桶聚合钳位值，5个桶时每桶宽20%，20个桶时每桶宽5%，与GKI
-#     相同。同一个桶中钳位值较高的任务离开后，桶内其余可运行任务仍按该值提升，直到桶空；桶越窄，
-#     多提升的幅度越小。Power HAL（power/powerhint.json）为top-app分组（cpu.uclamp.min）与ADPF
-#     会话的线程设置uclamp下限，两者的值可能落进同一个桶。用电池时它还给background与
-#     foreground_window分组设上限（cpu.uclamp.max）：5个桶时foreground_window的80.66%与默认的100%
-#     在同一个桶里，同一核心上有不受限的任务与它同时可运行后，上限要等桶里没有可运行的任务才恢复。
-#   · KFENCE：按采样间隔抽取少量分配放入带保护页的内存池，越界与释放后使用只打印报告，
-#     不触发panic。采样间隔与对象数取GKI的值（500 ms、63个，内存池约0.5 MB）。
-#   · WQ_WATCHDOG：工作队列超过30秒没有进展时打印告警与调用栈；BOOTPARAM_WQ_STALL_PANIC保持0。
-#   · CPU_IDLE_GOV_TEO、RCU_LAZY：只编入，默认行为不变，便于以后不换内核做功耗对比。
-#     menu的rating（20）高于teo（19），默认仍用menu；cpuidle.governor=teo或运行时写
-#     /sys/devices/system/cpu/cpuidle/current_governor才会切换。
-#     RCU_LAZY_DEFAULT_OFF使延迟回调默认关闭，需rcutree.enable_rcu_lazy=1，且只作用于
-#     rcu_nocbs=指定的CPU。
-#   · TASKS_TRACE_RCU_NO_MB：开启RCU_EXPERT后，它在arm64上默认为y，会去掉tasks-trace RCU
-#     读侧的内存屏障。这里固定为n，保持与未开启RCU_EXPERT时相同的行为。
+# Scheduler, power, and diagnostic options aligned with GKI:
+#   - PM_USERSPACE_AUTOSLEEP: indicates suspend is driven by userspace (Android SystemSuspend).
+#     Mainline random.c skips re-seeding CRNG on every resume; the other user (wireguard) is =m
+#     and never loaded here.
+#   - SCHED_AUTOGROUP: desktop per-session CFS grouping, disabled in GKI and effective only in
+#     the root cpu cgroup. Only console services call setsid under init, whereas self-setsid
+#     processes (such as adb shell sessions) would get separate shares differing from GKI.
+#   - UCLAMP_BUCKETS_COUNT: buckets aggregate uclamp values; 5 buckets = 20% width vs 20 buckets
+#     = 5% width (matching GKI). Narrower buckets reduce over-boosting when a higher-clamped task
+#     leaves a bucket shared with other runnable tasks. Power HAL (power/powerhint.json) sets
+#     cpu.uclamp.min for top-app and ADPF threads (which can collide in the same bucket) and
+#     cpu.uclamp.max on battery for background and foreground_window (with 5 buckets, 80.66%
+#     lands in the same bucket as 100%, keeping the cap lifted until the bucket drains).
+#   - KFENCE: low-overhead sampling guard-page allocator reporting OOB/UAF without panicking.
+#     Interval and object count match GKI (500 ms, 63 objects, ~0.5 MB pool).
+#   - WQ_WATCHDOG: logs a warning and stack trace if a workqueue stalls >30 s; panic stays 0.
+#   - CPU_IDLE_GOV_TEO, RCU_LAZY: compiled in only with default behavior unchanged, enabling
+#     future power comparisons without rebuilding the kernel. menu (rating 20) still outranks
+#     teo (19) unless cpuidle.governor=teo or /sys/devices/system/cpu/cpuidle/current_governor
+#     selects it. RCU_LAZY_DEFAULT_OFF keeps lazy callbacks off unless rcutree.enable_rcu_lazy=1
+#     is passed (and only applies to rcu_nocbs= CPUs).
+#   - TASKS_TRACE_RCU_NO_MB: defaults to y on arm64 once RCU_EXPERT is enabled, dropping read-side
+#     memory barriers in tasks-trace RCU. Pin to n to preserve non-RCU_EXPERT behavior.
 ./scripts/config --file "$OUT/.config" \
     --enable PM_USERSPACE_AUTOSLEEP --disable SCHED_AUTOGROUP --set-val UCLAMP_BUCKETS_COUNT 20 \
     --enable KFENCE --set-val KFENCE_SAMPLE_INTERVAL 500 --set-val KFENCE_NUM_OBJECTS 63 \
@@ -588,43 +567,36 @@ OUT="${1:?用法: $0 <kernel-out-dir>}"
     --enable RCU_EXPERT --enable RCU_NOCB_CPU --enable RCU_LAZY --enable RCU_LAZY_DEFAULT_OFF \
     --disable TASKS_TRACE_RCU_NO_MB
 
-# ─── olddefconfig + 断言（止损"=m 坑"）───
-# 这个坑已经踩了 13 次：`scripts/config --enable X` 写进去了，olddefconfig
-# 却可能因为依赖把它降回 =m（或压根没有该符号），而 Android **不加载任何模块**
-# （/vendor/lib/modules 不存在、lsmod 为空），于是驱动静默缺席。
-# 所以：olddefconfig 由脚本自己跑（顺手把 ARCH=arm64 这个致命参数固定住），
-# 跑完立刻断言关键符号必须是 y，不是就非零退出。
-# ---- ReSukiSU（root）：只有当 drivers/kernelsu 真的接上了才开 ----
-# ★ 自动检测而不是加一个开关：开关会被忘记，而"目录在不在"是事实。
-#   接法见 scripts/kernel-setup-resukisu.sh。
+# --- olddefconfig + assertions (guard against the "=m pitfall") ---
+# Hit 13 times previously: `scripts/config --enable X` writes =y, but olddefconfig demotes it
+# back to =m (or drops it) due to unsatisfied dependencies, silently omitting the driver on
+# Android where no modules are loaded (/vendor/lib/modules absent, lsmod empty).
+# Run olddefconfig inside this script (pinning ARCH=arm64) and assert required symbols immediately.
+# ---- ReSukiSU / KernelSU (root): enable only when drivers/kernelsu is present ----
+# Auto-detect rather than requiring a flag that could be forgotten; see scripts/kernel-setup-resukisu.sh
+# in gaokun-android for integration details.
 RESUKISU=0
 if [ -e drivers/kernelsu/Kconfig ]; then
     RESUKISU=1
-    echo "== 检测到 drivers/kernelsu，启用 CONFIG_KSU（tracepoint 钩子）=="
-    # KSU 是 tristate。Android 侧【不加载模块】—— 本仓已经为 =m 付过 13 次代价，
-    # 所以必须 --enable（=y）而不是 --module。
+    echo "== Detected drivers/kernelsu, enabling CONFIG_KSU (tracepoint hook) =="
+    # KSU is tristate; Android loads no modules, so it must be --enable (=y), not --module.
     ./scripts/config --file "$OUT/.config" --enable KSU
-    # 钩子方式是一个 choice。上游默认就是 tracepoint，但显式写死：
-    # 默认值会随上游变，而我们不希望"某天 upstream 改了默认"就静默换了实现。
+    # Hook mode is a choice; pin tracepoint explicitly rather than relying on upstream default.
     ./scripts/config --file "$OUT/.config" --enable KSU_TRACEPOINT_HOOK
-    # ★ sys_enter tracepoint 由 FTRACE_SYSCALLS 提供，而它在本机
-    #   【默认是关的】（HAVE_SYSCALL_TRACEPOINTS=y 只是说架构支持）。
-    #   缺了它 hook/syscall_hook_manager.c 的 register_trace_prio_sys_enter 无处可注册。
+    # sys_enter tracepoint is provided by FTRACE_SYSCALLS (off by default here;
+    # HAVE_SYSCALL_TRACEPOINTS=y only indicates arch support). Required by register_trace_prio_sys_enter.
     ./scripts/config --file "$OUT/.config" --enable FTRACE_SYSCALLS
-    # ★ KALLSYMS_ALL：ReSukiSU 要解析 selinux 里几个 static 符号
-    #   （sel_handle_status_ops / security_dump_masked_av / context_struct_compute_av …）。
-    #   Kbuild:137-141 —— 只要 CONFIG_KALLSYMS_ALL=y，整个 tools/static_export_check.mk
-    #   就不会被 include；否则它会 $(error) 逼你去 security/selinux/ 里
-    #   逐个删掉 `static` 关键字。用一个 config 换掉 6 处内核源码改动，
-    #   而且**跨内核升级不用重新对齐**，显然更划算。
+    # KALLSYMS_ALL: ReSukiSU resolves several static selinux symbols (sel_handle_status_ops,
+    # security_dump_masked_av, context_struct_compute_av, ...). With CONFIG_KALLSYMS_ALL=y,
+    # Kbuild skips tools/static_export_check.mk instead of forcing 6 kernel source edits to strip
+    # `static` under security/selinux/, avoiding rebase churn across kernel upgrades.
     ./scripts/config --file "$OUT/.config" --enable KALLSYMS_ALL
 fi
 
-echo "== 跑 olddefconfig（ARCH=arm64 必带，否则 arm64 符号会被删光）=="
-# ⚠️★ CROSS_COMPILE 必须带：olddefconfig 会用编译器去评估 CC_HAS_* 之类的
-#   能力符号。在 x86 宿主上不带它就是用【宿主 gcc】评估 arm64 内核，
-#   结果是一批符号被静默改掉（本仓 2026-08-20 之前就发生过 .config 漂移）。
-#   可用 CROSS_COMPILE=... 覆盖；默认与 buildbot 的 CI 一致。
+echo "== Running olddefconfig (ARCH=arm64 required to avoid stripping arm64 symbols) =="
+# WARNING: CROSS_COMPILE must be set so olddefconfig evaluates CC_HAS_* capability symbols with
+#   the arm64 cross-compiler instead of host x86 gcc (which previously caused .config drift).
+#   Overridable via CROSS_COMPILE=...; default matches buildbot CI.
 CROSS_COMPILE="${CROSS_COMPILE:-aarch64-linux-gnu-}"
 make ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" O="$OUT" olddefconfig >/dev/null || exit 1
 
@@ -674,63 +646,64 @@ HID_PLAYSTATION PLAYSTATION_FF HID_SONY SONY_FF HID_NINTENDO NINTENDO_FF HID_STE
 HID_LOGITECH HID_LOGITECH_DJ HID_APPLE HID_MAGICMOUSE HID_WACOM HID_UCLOGIC HID_BATTERY_STRENGTH
 PM_USERSPACE_AUTOSLEEP KFENCE WQ_WATCHDOG CPU_IDLE_GOV_TEO RCU_NOCB_CPU RCU_LAZY RCU_LAZY_DEFAULT_OFF
 "
-# 接了 ReSukiSU 才断言 KSU —— 没接的树上断言它只会误报。
+# Only assert KSU when ReSukiSU is wired into the kernel tree.
 if [ "$RESUKISU" = 1 ]; then
     MUST_Y="$MUST_Y KSU FTRACE_SYSCALLS KALLSYMS KALLSYMS_ALL"
-    # KSU_TRACEPOINT_HOOK 是 choice 里的 bool，单独断言（上面的循环只认 =y/=m）
+    # KSU_TRACEPOINT_HOOK is a bool choice; assert separately.
     grep -q '^CONFIG_KSU_TRACEPOINT_HOOK=y' "$OUT/.config" || {
-        echo "  ✗ CONFIG_KSU_TRACEPOINT_HOOK 不是 y —— 钩子方式被换掉了"; }
+        echo "  ✗ CONFIG_KSU_TRACEPOINT_HOOK is not y -- hook mode changed"; }
 fi
 bad=0
 for s in $MUST_Y; do
     v=$(grep -E "^CONFIG_$s=" "$OUT/.config" | cut -d= -f2)
     case "$v" in
         y) ;;
-        m) echo "  ✗ CONFIG_$s=m  ← Android 不加载模块，必须 =y"; bad=1 ;;
+        m) echo "  ✗ CONFIG_$s=m  <- Android loads no modules, must be =y"; bad=1 ;;
         *)
-            echo "  ✗ CONFIG_$s 缺失/未启用（值='$v'）"
+            echo "  ✗ CONFIG_$s missing/disabled (value='$v')"
             if [ "$s" = "DEBUG_INFO_BTF" ] && grep -qx 'CONFIG_PAHOLE_VERSION=0' "$OUT/.config"; then
-                echo "    （构建机未安装 pahole >= 1.22，olddefconfig 丢弃了 DEBUG_INFO_BTF；请先安装 dwarves 包）"
+                echo "    (host lacks pahole >= 1.22, so olddefconfig dropped DEBUG_INFO_BTF; install the dwarves package)"
             fi
             bad=1
             ;;
     esac
 done
-# 反向断言：这些**必须关**（RT_GROUP_SCHED、VIDEO_QCOM_VENUS开着会主动破坏Android，其余见上方与GKI对齐的注释）
+# Negative assertions: these must be disabled (RT_GROUP_SCHED and VIDEO_QCOM_VENUS actively break
+# Android; see GKI alignment notes above for the rest).
 MUST_N="RT_GROUP_SCHED VIDEO_QCOM_VENUS SCHED_AUTOGROUP TASKS_TRACE_RCU_NO_MB"
 for s in $MUST_N; do
     if grep -qE "^CONFIG_$s=(y|m)" "$OUT/.config"; then
-        echo "  ✗ CONFIG_$s 开着 —— 必须 =n（见脚本内注释）"; bad=1
+        echo "  ✗ CONFIG_$s is enabled -- must be =n (see comments in this script)"; bad=1
     fi
 done
-# 取值断言：这几个曾经"以为是默认、其实是残留的调试值"（issue #16）
+# Value assertions: guard against stale debug values carried over in reused .config files (issue #16).
 for kv in DPM_WATCHDOG_TIMEOUT=120 DPM_WATCHDOG_WARNING_TIMEOUT=60 PANIC_TIMEOUT=10 \
           LOG_BUF_SHIFT=19 DEFAULT_HUNG_TASK_TIMEOUT=120 \
           BOOTPARAM_HUNG_TASK_PANIC=0 BOOTPARAM_SOFTLOCKUP_PANIC=0 \
           ARCH_MMAP_RND_BITS_MAX=24 UCLAMP_BUCKETS_COUNT=20 \
           KFENCE_SAMPLE_INTERVAL=500 KFENCE_NUM_OBJECTS=63 BOOTPARAM_WQ_STALL_PANIC=0; do
     if ! grep -qx "CONFIG_$kv" "$OUT/.config"; then
-        echo "  ✗ 期望 CONFIG_$kv，实际 '$(grep -E "^CONFIG_${kv%%=*}=" "$OUT/.config")'"; bad=1
+        echo "  ✗ expected CONFIG_$kv, got '$(grep -E "^CONFIG_${kv%%=*}=" "$OUT/.config")'"; bad=1
     fi
 done
-# apparmor **编进内核无害**，致命的是它出现在 CONFIG_LSM 里（会挤掉 selinux）
+# Compiling AppArmor into the kernel is harmless, but listing it in CONFIG_LSM displaces SELinux.
 if grep -qE "^CONFIG_LSM=.*apparmor" "$OUT/.config"; then
-    echo "  ✗ CONFIG_LSM 里有 apparmor —— 会顶掉 selinux，Android init 静默死亡"; bad=1
+    echo "  ✗ CONFIG_LSM contains apparmor -- displaces selinux and kills Android init"; bad=1
 fi
 if ! grep -qE "^CONFIG_LSM=.*selinux" "$OUT/.config"; then
-    echo "  ✗ CONFIG_LSM 里没有 selinux —— selinuxfs 不会注册"; bad=1
+    echo "  ✗ CONFIG_LSM does not contain selinux -- selinuxfs will not register"; bad=1
 fi
 
 if [ $bad -ne 0 ]; then
-    echo "断言失败：上面的符号会导致对应硬件静默缺席或功能被内核拒绝。" >&2
+    echo "Assertion failed: the symbols above will silently drop hardware support or break Android." >&2
     exit 1
 fi
-echo "== 断言通过：$(echo $MUST_Y | wc -w) 个必须 =y、$(echo $MUST_N | wc -w) 个必须 =n =="
+echo "== Assertions passed: $(echo $MUST_Y | wc -w) required =y, $(echo $MUST_N | wc -w) required =n =="
 
-echo "已写入 $OUT/.config，olddefconfig 已跑，可继续检查："
+echo "Wrote $OUT/.config and ran olddefconfig. Optional spot check:"
 echo "  grep -E '^CONFIG_(BLK_DEV_DM|SECURITY_SELINUX|LSM|USB_CONFIGFS_F_FS)=' $OUT/.config"
 echo
-echo "启动后必须在运行时复验（只看 config 会误判）："
-echo "  cat /sys/kernel/security/lsm       # 必须包含 selinux"
-echo "  ls -d /sys/fs/selinux              # 必须存在"
-echo "  ls -l /dev/mapper/control          # 必须存在"
+echo "Verify at runtime after booting (checking .config alone is not sufficient):"
+echo "  cat /sys/kernel/security/lsm       # must contain selinux"
+echo "  ls -d /sys/fs/selinux              # must exist"
+echo "  ls -l /dev/mapper/control          # must exist"

@@ -1,27 +1,32 @@
 #!/usr/bin/env bash
-# 7.4迁移需要的内核配置改动。在scripts/kernel-config-android.sh之后运行，
-# 合并时并入该脚本。与它一样在内核源码树根目录下运行：
-#   bash <本目录>/kernel-config-7.4.sh <kernel-out-dir>
+# Kernel config changes required for the 7.4 migration. Run after
+# config/kernel-config-android.sh (to be folded into it when merged).
+# Like kernel-config-android.sh, run from the kernel source tree root:
+#   bash <path>/kernel-config-7.4.sh <kernel-out-dir>
 set -euo pipefail
-OUT="${1:?用法: $0 <kernel-out-dir>}"
+OUT="${1:?Usage: $0 <kernel-out-dir>}"
 
 # ---- binder ----
-# v7.4删除了C版binder（fd2bc059ed "binder: rm -f binder.c"），只保留Rust版。
-# 原配置中的ANDROID_BINDER_IPC与ANDROID_BINDERFS会被olddefconfig丢弃，
-# binderfs已包含在ANDROID_BINDER_IPC_RUST中。缺少binder时，servicemanager与vold
-# 启动即中止，init以vold-failed为由重启。
-# PATH中缺少rustc、bindgen或rust-src组件，或CONFIG_RUST的其他配置条件不满足时，
-# olddefconfig会静默关闭它，因此下面加以断言，并给出可能的原因。
+# v7.4 removed the C binder implementation (fd2bc059ed "binder: rm -f binder.c"),
+# leaving only the Rust driver. The old ANDROID_BINDER_IPC and ANDROID_BINDERFS
+# symbols are dropped by olddefconfig; binderfs is included in ANDROID_BINDER_IPC_RUST.
+# Without binder, servicemanager and vold abort on boot and init reboots with vold-failed.
+# If rustc, bindgen, or rust-src is missing from PATH, or another CONFIG_RUST
+# dependency is unsatisfied, olddefconfig silently disables it; assert below and
+# report likely causes.
 ./scripts/config --file "$OUT/.config" --enable RUST --enable ANDROID_BINDER_IPC_RUST \
     --set-str ANDROID_BINDER_DEVICES "binder,hwbinder,vndbinder"
 
-# ---- SCHEDSTATS：Rust绑定中task_struct的布局 ----
-# task_struct中的`struct sched_statistics stats`带64字节对齐。关闭SCHEDSTATS时它是空结构体，
-# bindgen（0.73.2实测）生成的Rust类型丢失了这一对齐，stats之后的字段（mm、cred、pid、
-# tgid、comm、fs……）在Rust中整体前移：开启UCLAMP_TASK时偏移48字节。内核以
-# --no-layout-tests调用bindgen，编译期不会报错；Rust binder因此读错mm，mmap返回EINVAL，
-# servicemanager无法启动。开启SCHEDSTATS后结构体非空，对齐正确。统计的采集由运行时开关
-# 控制（默认关闭），开销可忽略。
+# ---- SCHEDSTATS: task_struct layout in Rust bindings ----
+# `struct sched_statistics stats` inside task_struct is 64-byte aligned. When
+# SCHEDSTATS is disabled it becomes an empty struct, and bindgen (observed with
+# 0.73.2) drops that alignment in the generated Rust type, shifting every field
+# after stats (mm, cred, pid, tgid, comm, fs, ...) forward by 48 bytes when
+# UCLAMP_TASK is enabled. Because the kernel invokes bindgen with --no-layout-tests,
+# the build succeeds, Rust binder reads the wrong mm pointer, mmap returns EINVAL,
+# and servicemanager fails to start. Enabling SCHEDSTATS keeps the struct non-empty
+# so alignment matches. Statistics collection is controlled at runtime (off by
+# default), with negligible overhead.
 ./scripts/config --file "$OUT/.config" --enable SCHEDSTATS
 
 CROSS_COMPILE="${CROSS_COMPILE:-aarch64-linux-gnu-}"
@@ -29,24 +34,25 @@ make ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" O="$OUT" olddefconfig >/dev/null
 
 bad=0
 for s in RUST ANDROID_BINDER_IPC_RUST SCHEDSTATS; do
-    grep -qx "CONFIG_$s=y" "$OUT/.config" || { echo "  ✗ CONFIG_$s 不是 =y" >&2; bad=1; }
+    grep -qx "CONFIG_$s=y" "$OUT/.config" || { echo "  ✗ CONFIG_$s is not =y" >&2; bad=1; }
 done
 grep -qx 'CONFIG_ANDROID_BINDER_DEVICES="binder,hwbinder,vndbinder"' "$OUT/.config" ||
-    { echo "  ✗ CONFIG_ANDROID_BINDER_DEVICES 与预期不符" >&2; bad=1; }
+    { echo "  ✗ CONFIG_ANDROID_BINDER_DEVICES does not match expected value" >&2; bad=1; }
 if ! grep -qx 'CONFIG_RUST=y' "$OUT/.config"; then
-    # CONFIG_RUST除了要求工具链可用（RUST_IS_AVAILABLE），还有若干配置条件，
-    # 见init/Kconfig中config RUST的depends on；make rustavailable只检查前者。
+    # Beyond toolchain availability (RUST_IS_AVAILABLE), CONFIG_RUST has extra
+    # Kconfig dependencies (see config RUST in init/Kconfig); make rustavailable
+    # checks only the former.
     if ! grep -qx 'CONFIG_RUST_IS_AVAILABLE=y' "$OUT/.config"; then
-        echo "  CONFIG_RUST被关闭：Rust工具链不可用，请运行 make rustavailable 查看原因。" >&2
+        echo "  CONFIG_RUST was disabled: Rust toolchain unavailable; run 'make rustavailable' to check why." >&2
     elif grep -qx 'CONFIG_DEBUG_INFO_BTF=y' "$OUT/.config" &&
          ! grep -qx 'CONFIG_PAHOLE_HAS_LANG_EXCLUDE=y' "$OUT/.config"; then
-        echo "  CONFIG_RUST被关闭：已开启DEBUG_INFO_BTF，需要pahole ≥ 1.24。" >&2
+        echo "  CONFIG_RUST was disabled: DEBUG_INFO_BTF is enabled, which requires pahole >= 1.24." >&2
     else
-        echo "  CONFIG_RUST被关闭：工具链可用，请核对init/Kconfig中config RUST的其余依赖。" >&2
+        echo "  CONFIG_RUST was disabled: toolchain is available; check remaining depends on for config RUST in init/Kconfig." >&2
     fi
 fi
 if [ $bad -ne 0 ]; then
-    echo "断言失败：上面的符号未达到预期。" >&2
+    echo "Assertion failed: one or more symbols above did not match expected values." >&2
     exit 1
 fi
-echo "== 7.4配置断言通过：RUST、ANDROID_BINDER_IPC_RUST、SCHEDSTATS =y =="
+echo "== 7.4 config assertions passed: RUST, ANDROID_BINDER_IPC_RUST, SCHEDSTATS =y =="
