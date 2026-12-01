@@ -1,4 +1,4 @@
-From: cool <bilibili@att.net>
+From: KawaiiHachimi <bilibili@att.net>
 Subject: [PATCH] drm/panel: himax-hx83121a: enable DSC by default
 
 Origin: other, https://github.com/KawaiiHachimi/linux-gaokun-buildbot

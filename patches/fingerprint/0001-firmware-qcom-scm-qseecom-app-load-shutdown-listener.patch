@@ -1,4 +1,4 @@
-From: vahiru <nekovahiru@outlook.com>
+From: Vahiru <nekovahiru@gmail.com>
 Subject: [PATCH] firmware: qcom: scm: support QSEECOM app load/shutdown, listeners, and 32-bit TZ DMA mask
 
 Extend the Qualcomm SCM QSEECOM interface with support for loading and unloading

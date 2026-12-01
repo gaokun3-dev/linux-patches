@@ -1,4 +1,4 @@
-From: nuvole <mitltlatltl@gmail.com>
+From: Pengyu Luo <mitltlatltl@gmail.com>
 Subject: [PATCH] arm64: dts: qcom: sc8280xp: add MDSS registers interconnect
 
 Origin: other, https://github.com/right-0903/linux-gaokun
