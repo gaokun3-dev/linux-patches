@@ -6,7 +6,9 @@
 
 The kernel tree must be a clean git worktree containing BASE_COMMIT from
 base.conf. This tool checks out BASE_COMMIT (detached HEAD) and applies each
-patch in series sequentially using git am.
+patch in series sequentially using git am, without a three-way fallback: a
+three-way merge needs the blobs a patch was made against, which only some
+clones have, so every patch must apply cleanly on top of the previous ones.
 
 This repository must be a full clone: patch dates come from its history, and
 in a shallow clone every patch would get the date of the newest commit.
@@ -97,9 +99,10 @@ def main():
     for n, rel in enumerate(series, 1):
         date = f"@{last_change(ROOT / rel)} +0000"
         e = dict(env, GIT_COMMITTER_DATE=date, GIT_AUTHOR_DATE=date)
-        r = run(tree, "am", "-q", "-3", "--ignore-date", str(ROOT / rel), env=e, check=False)
+        r = run(tree, "am", "-q", "--ignore-date", str(ROOT / rel), env=e, check=False)
         if r.returncode:
             die(f"failed to apply patch {n}/{len(series)}: {rel}\n{(r.stdout + r.stderr).strip()}\n"
+                f"Regenerate the patch against the tree the previous patches produce.\n"
                 f"Kernel tree left mid-am; run 'git -C {tree} am --abort' to abort")
         # --ignore-date sets the author date to the current time; override it with the deterministic date
         run(tree, "commit", "-q", "--amend", "--no-edit", f"--date={date}",
