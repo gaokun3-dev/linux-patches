@@ -1,4 +1,4 @@
-From: Lewis <lewis@matebook-e-go-linux>
+From: Lewis White <whitelewis1@gmail.com>
 Subject: [PATCH] platform/arm64: huawei-gaokun-ec: fix suspend/resume ordering
 
 Use SYSTEM_SLEEP_PM_OPS instead of NOIRQ_SYSTEM_SLEEP_PM_OPS for the
@@ -11,8 +11,8 @@ resume to fail silently since the EC suspend handshake never completes.
 Switching to SYSTEM_SLEEP_PM_OPS runs the callbacks while the I2C bus
 is still operational.
 
-Signed-off-by: Lewis <lewis@matebook-e-go-linux>
-Origin: other, https://github.com/right-0903/linux-gaokun
+Signed-off-by: Lewis White <whitelewis1@gmail.com>
+Origin: other, https://github.com/whitelewi1-ctrl/matebook-e-go-linux
 Upstream-Status: Pending
 ---
  drivers/platform/arm64/huawei-gaokun-ec.c | 2 +-

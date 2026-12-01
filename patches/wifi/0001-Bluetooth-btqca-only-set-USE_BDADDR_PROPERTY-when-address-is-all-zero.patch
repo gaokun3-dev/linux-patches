@@ -1,4 +1,4 @@
-From: Lewis White <whitelewis@gaokun3>
+From: Lewis White <whitelewis1@gmail.com>
 Subject: [PATCH] Bluetooth: btqca: only set USE_BDADDR_PROPERTY when address
  is all-zero
 
@@ -19,7 +19,7 @@ Change the check to only set the quirk when the controller reports
 BDADDR_ANY (all zeros), which unambiguously indicates an invalid address
 that must be provided externally.
 
-Signed-off-by: Lewis White <whitelewis@gaokun3>
+Signed-off-by: Lewis White <whitelewis1@gmail.com>
 Origin: other, https://github.com/whitelewi1-ctrl/matebook-e-go-linux
 Upstream-Status: Pending
 ---

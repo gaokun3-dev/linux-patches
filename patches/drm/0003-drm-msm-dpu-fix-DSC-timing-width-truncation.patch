@@ -1,4 +1,4 @@
-From: Lewis White <whitelewis@matebook-e-go>
+From: Lewis White <whitelewis1@gmail.com>
 Subject: [PATCH] drm/msm/dpu: fix DSC timing width truncation
 
 When programming DSI video timing with DSC enabled, derive the compressed
@@ -10,7 +10,7 @@ calculation for cases where the compressed width is fractional. For example,
 800 pixels at 8 bpp over 8 bpc requires 267 clocks rather than the truncated
 266.
 
-Signed-off-by: Lewis White <whitelewis@matebook-e-go>
+Signed-off-by: Lewis White <whitelewis1@gmail.com>
 Signed-off-by: KawaiiHachimi <bilibili@att.net>
 Origin: other, https://github.com/KawaiiHachimi/linux-gaokun-buildbot
 Upstream-Status: Pending
