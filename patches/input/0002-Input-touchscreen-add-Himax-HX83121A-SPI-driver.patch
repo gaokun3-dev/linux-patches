@@ -35,7 +35,7 @@ Upstream-Status: Pending
  create mode 100644 drivers/input/touchscreen/hx-algo.h
 
 diff --git a/drivers/input/touchscreen/Kconfig b/drivers/input/touchscreen/Kconfig
-index 9b9ae8ac3..0aa769562 100644
+index 9b9ae8ac3f7..0aa76956210 100644
 --- a/drivers/input/touchscreen/Kconfig
 +++ b/drivers/input/touchscreen/Kconfig
 @@ -1414,4 +1414,20 @@ config TOUCHSCREEN_HIMAX_HX83112B
@@ -60,7 +60,7 @@ index 9b9ae8ac3..0aa769562 100644
 +	  module will be called himax_hx83121a_spi.
  endif
 diff --git a/drivers/input/touchscreen/Makefile b/drivers/input/touchscreen/Makefile
-index bfd9de833..329afd486 100644
+index bfd9de83389..329afd486db 100644
 --- a/drivers/input/touchscreen/Makefile
 +++ b/drivers/input/touchscreen/Makefile
 @@ -119,3 +119,5 @@ obj-$(CONFIG_TOUCHSCREEN_IQS5XX)	+= iqs5xx.o
@@ -71,7 +71,7 @@ index bfd9de833..329afd486 100644
 +himax_hx83121a_spi-y			:= himax-spi-core.o hx-algo.o
 diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscreen/himax-spi-core.c
 new file mode 100644
-index 000000000..6b82c818d
+index 00000000000..4be8f6d4e90
 --- /dev/null
 +++ b/drivers/input/touchscreen/himax-spi-core.c
 @@ -0,0 +1,1478 @@
@@ -247,7 +247,7 @@ index 000000000..6b82c818d
 +	for (retry_cnt = 0; retry_cnt < HIMAX_BUS_RETRY; retry_cnt++) {
 +		ret = spi_sync(ts->spi, &msg);
 +		if (ret < 0)
-+			// TODO: 确定一般会不会出现重试的情况
++			// TODO: find out whether retries happen in practice
 +			dev_err(&ts->spi->dev, "spi transfer error, %d, retry: %d", ret, retry_cnt);
 +		else
 +			break;
@@ -668,7 +668,7 @@ index 000000000..6b82c818d
 +}
 +
 +/* -------------------------------------------------------------------------- */
-+/* input 子系统 */
++/* input subsystem */
 +static int himax_input_dev_config(struct himax_ts_data *ts)
 +{
 +	struct input_dev *input_dev;
@@ -691,7 +691,7 @@ index 000000000..6b82c818d
 +			     0, SZ_64K - 1, 8, 0);
 +	input_set_abs_params(ts->input_dev, ABS_MT_POSITION_Y,
 +			     0, SZ_64K - 1, 8, 0);
-+	// TODO: 根据触点附近数据集建模得到
++	// TODO: derive from a model of the data around touch points
 +	if (!disable_pressure) {
 +		input_set_abs_params(ts->input_dev, ABS_MT_TOUCH_MAJOR, 0, 255, 0, 0);
 +		input_set_abs_params(ts->input_dev, ABS_MT_PRESSURE, 0, 4095, 0, 0);
@@ -1111,7 +1111,7 @@ index 000000000..6b82c818d
 +};
 +
 +/* -------------------------------------------------------------------------- */
-+/* 中断处理 */
++/* interrupt handling */
 +
 +static int hx83121a_gaokun_read_event_stack(struct himax_ts_data *ts)
 +{
@@ -1235,7 +1235,7 @@ index 000000000..6b82c818d
 +		algo->touch_active = false;
 +	}
 +
-+	/* 这里报告给系统的坐标数据可以通过 evtest 查看 */
++	/* the coordinates reported here can be inspected with evtest */
 +	himax_report_tracked_state(ts, report_on);
 +
 +out_unlock:
@@ -1301,13 +1301,13 @@ index 000000000..6b82c818d
 +
 +	data.dword = cpu_to_le32(HIMAX_DATA_CLEAR);
 +	/* Initial sorting mode password to normal mode */
-+	ret = himax_mcu_assign_sorting_mode(ts, data.byte); // 不必要的步骤对于 gaokun3
++	ret = himax_mcu_assign_sorting_mode(ts, data.byte); // not needed on gaokun3
 +	if (ret < 0) {
 +		dev_err(ts->dev, "%s: assign sorting mode fail\n", __func__);
 +		return ret;
 +	}
 +
-+	/* N frame initial */ // 不必要的步骤对于 gaokun3
++	/* N frame initial */ // not needed on gaokun3
 +	/* reset N frame back to default value 1 for normal mode */
 +	data.dword = cpu_to_le32(1);
 +	ret = himax_mcu_register_write(ts, HIMAX_DSRAM_ADDR_SET_NFRAME, data.byte, 4);
@@ -1316,7 +1316,7 @@ index 000000000..6b82c818d
 +		return ret;
 +	}
 +
-+	/* Initial FW reload status */ // 必要的步骤
++	/* Initial FW reload status */ // required
 +	data.dword = cpu_to_le32(HIMAX_DATA_CLEAR);
 +	ret = himax_mcu_register_write(ts, HIMAX_DSRAM_ADDR_2ND_FLASH_RELOAD, data.byte, 4);
 +	if (ret < 0) {
@@ -1324,7 +1324,7 @@ index 000000000..6b82c818d
 +		return ret;
 +	}
 +
-+	ret = himax_sense_on(ts, false); // 必要的步骤
++	ret = himax_sense_on(ts, false); // required
 +	if (ret < 0) {
 +		dev_err(ts->dev, "%s: sense on fail\n", __func__);
 +		return ret;
@@ -1555,7 +1555,7 @@ index 000000000..6b82c818d
 +MODULE_DESCRIPTION("Himax HX83121A SPI touchscreen driver");
 diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-algo.c
 new file mode 100644
-index 000000000..74cd7ab7e
+index 00000000000..74cd7ab7ed2
 --- /dev/null
 +++ b/drivers/input/touchscreen/hx-algo.c
 @@ -0,0 +1,1133 @@
@@ -2694,7 +2694,7 @@ index 000000000..74cd7ab7e
 +}
 diff --git a/drivers/input/touchscreen/hx-algo.h b/drivers/input/touchscreen/hx-algo.h
 new file mode 100644
-index 000000000..5e52aead8
+index 00000000000..5e52aead8ba
 --- /dev/null
 +++ b/drivers/input/touchscreen/hx-algo.h
 @@ -0,0 +1,191 @@

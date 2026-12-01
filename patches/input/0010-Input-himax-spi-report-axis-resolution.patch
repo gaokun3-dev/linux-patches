@@ -9,10 +9,14 @@ physical touch geometry and gesture thresholds.
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/input/touchscreen/himax-spi-core.c | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
 diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscreen/himax-spi-core.c
+index 158be8ce25c..4d86e784a09 100644
 --- a/drivers/input/touchscreen/himax-spi-core.c
 +++ b/drivers/input/touchscreen/himax-spi-core.c
-@@ -41,6 +41,8 @@
+@@ -41,6 +41,8 @@ MODULE_PARM_DESC(disable_pressure, "Disable ABS_MT_TOUCH_MAJOR and ABS_MT_PRESSU
  /* TP SRAM address size and data size */
  #define HIMAX_REG_SZ					4U
  #define HIMAX_MAX_RX					60U
@@ -21,7 +25,7 @@ diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscr
  #define HIMAX_MAX_TX					40U
  #define HIMAX_HX83121A_SAFE_MODE_PASSWORD		0x9527
  /* FIXME: this is for hx83120j, ~4928 for hx83121a 40 * 60 * 2 + 128 */
-@@ -667,6 +669,20 @@
+@@ -667,6 +669,20 @@ static int himax_input_dev_config(struct himax_ts_data *ts)
  			     0, SZ_64K - 1, himax_fuzz, 0);
  	input_set_abs_params(ts->input_dev, ABS_MT_POSITION_Y,
  			     0, SZ_64K - 1, himax_fuzz, 0);
@@ -39,6 +43,6 @@ diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscr
 +	 */
 +	input_abs_set_res(ts->input_dev, ABS_MT_POSITION_X, HX_RES_UNITS_PER_MM);
 +	input_abs_set_res(ts->input_dev, ABS_MT_POSITION_Y, HX_RES_UNITS_PER_MM);
- 	// TODO: 根据触点附近数据集建模得到
+ 	// TODO: derive from a model of the data around touch points
  	if (!disable_pressure) {
  		input_set_abs_params(ts->input_dev, ABS_MT_TOUCH_MAJOR, 0, 255, 0, 0);

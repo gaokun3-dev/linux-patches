@@ -12,12 +12,17 @@ defaulting to 8) that updates absinfo[ABS_MT_POSITION_X/Y].fuzz at runtime.
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/input/touchscreen/himax-spi-core.c | 53 ++++++++++++++++++++--
+ 1 file changed, 49 insertions(+), 4 deletions(-)
+
 diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscreen/himax-spi-core.c
+index 4be8f6d4e90..9f4f7876b0d 100644
 --- a/drivers/input/touchscreen/himax-spi-core.c
 +++ b/drivers/input/touchscreen/himax-spi-core.c
-@@ -593,45 +593,90 @@
+@@ -592,6 +592,50 @@ static int hx83121a_chip_detect(struct himax_ts_data *ts)
+ 
  /* -------------------------------------------------------------------------- */
- /* input 子系统 */
+ /* input subsystem */
 +
 +/*
 + * Coordinate fuzz for ABS_MT_POSITION_X/Y.
@@ -65,16 +70,7 @@ diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscr
  static int himax_input_dev_config(struct himax_ts_data *ts)
  {
  	struct input_dev *input_dev;
- 	int ret;
- 
- 	input_dev = devm_input_allocate_device(ts->dev);
- 	if (!input_dev)
- 		return -ENOMEM;
- 
- 	ts->input_dev = input_dev;
- 	input_set_drvdata(input_dev, ts);
- 
- 	input_dev->name = "Himax Capacitive TouchScreen";
+@@ -608,12 +652,11 @@ static int himax_input_dev_config(struct himax_ts_data *ts)
  	input_dev->phys = "input/ts";
  	input_dev->id.bustype = BUS_SPI;
  
@@ -87,22 +83,10 @@ diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscr
  	input_set_abs_params(ts->input_dev, ABS_MT_POSITION_Y,
 -			     0, SZ_64K - 1, 8, 0);
 +			     0, SZ_64K - 1, himax_fuzz, 0);
- 	// TODO: 根据触点附近数据集建模得到
+ 	// TODO: derive from a model of the data around touch points
  	if (!disable_pressure) {
  		input_set_abs_params(ts->input_dev, ABS_MT_TOUCH_MAJOR, 0, 255, 0, 0);
- 		input_set_abs_params(ts->input_dev, ABS_MT_PRESSURE, 0, 4095, 0, 0);
- 		dev_info(ts->dev, "pressure/touch_major axes enabled\n");
- 	} else {
- 		dev_info(ts->dev, "pressure/touch_major axes disabled by module parameter\n");
- 	}
- 	touchscreen_parse_properties(ts->input_dev, true, &ts->props);
- 
- 	ret = input_mt_init_slots(ts->input_dev, HIMAX_MAX_TOUCH,
- 				  INPUT_MT_DIRECT | INPUT_MT_DROP_UNUSED);
- 	if (ret)
- 		return ret;
- 
- 	ret = input_register_device(ts->input_dev);
+@@ -633,6 +676,8 @@ static int himax_input_dev_config(struct himax_ts_data *ts)
  	if (ret)
  		return ret;
  
@@ -110,3 +94,4 @@ diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscr
 +
  	return 0;
  }
+ 

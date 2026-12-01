@@ -14,10 +14,14 @@ Fix two SPI transport issues in himax-spi:
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/input/touchscreen/himax-spi-core.c | 31 ++++++++++++++++------
+ 1 file changed, 23 insertions(+), 8 deletions(-)
+
 diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscreen/himax-spi-core.c
+index 3b794e3246a..cc2e258c65f 100644
 --- a/drivers/input/touchscreen/himax-spi-core.c
 +++ b/drivers/input/touchscreen/himax-spi-core.c
-@@ -148,15 +148,10 @@
+@@ -148,15 +148,10 @@ static int himax_mcu_check_crc(struct himax_ts_data *ts, u32 start_addr,
   */
  static int himax_spi_read(struct himax_ts_data *ts, u8 cmd, u8 *buf, u32 len)
  {
@@ -34,7 +38,7 @@ diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscr
  	struct spi_transfer xfer = {
  		.len = HIMAX_BUS_R_HLEN + len,
  		.tx_buf = ts->xfer_buf,
-@@ -168,9 +163,21 @@
+@@ -168,9 +163,21 @@ static int himax_spi_read(struct himax_ts_data *ts, u8 cmd, u8 *buf, u32 len)
  	spi_message_add_tail(&xfer, &msg);
  
  	for (retry_cnt = 0; retry_cnt < HIMAX_BUS_RETRY; retry_cnt++) {
@@ -53,11 +57,11 @@ diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscr
 +
  		ret = spi_sync(ts->spi, &msg);
  		if (ret < 0)
--			// TODO: 确定一般会不会出现重试的情况
+-			// TODO: find out whether retries happen in practice
  			dev_err(&ts->spi->dev, "spi transfer error, %d, retry: %d", ret, retry_cnt);
  		else
  			break;
-@@ -1421,7 +1428,15 @@
+@@ -1421,7 +1428,15 @@ static int himax_spi_probe(struct spi_device *spi)
  	spi->cs_setup.value = HIMAX_SPI_CS_SETUP_TIME;
  
  	ts->spi = spi;

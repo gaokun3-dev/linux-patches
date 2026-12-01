@@ -20,8 +20,13 @@ Add a temporal spatial hand map (hand_age[]) and palm cancellation support:
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/input/touchscreen/himax-spi-core.c |  54 +++-
+ drivers/input/touchscreen/hx-algo.c        | 328 ++++++++++++++++++++-
+ drivers/input/touchscreen/hx-algo.h        |  55 ++++
+ 3 files changed, 434 insertions(+), 3 deletions(-)
+
 diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscreen/himax-spi-core.c
-index 0089e9be5..78ef03921 100644
+index 12ab187b25c..3a3d45863a8 100644
 --- a/drivers/input/touchscreen/himax-spi-core.c
 +++ b/drivers/input/touchscreen/himax-spi-core.c
 @@ -686,6 +686,14 @@ static int himax_input_dev_config(struct himax_ts_data *ts)
@@ -36,7 +41,7 @@ index 0089e9be5..78ef03921 100644
 +	 * end in a plain lift, i.e. a tap.
 +	 */
 +	input_set_abs_params(ts->input_dev, ABS_MT_TOOL_TYPE, 0, MT_TOOL_MAX, 0, 0);
- 	// TODO: 根据触点附近数据集建模得到
+ 	// TODO: derive from a model of the data around touch points
  	if (!disable_pressure) {
  		input_set_abs_params(ts->input_dev, ABS_MT_TOUCH_MAJOR, 0, 255, 0, 0);
 @@ -717,6 +725,7 @@ static void himax_release_all_touches(struct himax_ts_data *ts)
@@ -136,7 +141,7 @@ index 0089e9be5..78ef03921 100644
  	hx_track_contacts(algo, pos, cnt);
  	stable_cnt = hx_count_stable_tracks(algo);
 diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-algo.c
-index 0d2b8dbb1..6de0bfe80 100644
+index 0d2b8dbb12f..6de0bfe8089 100644
 --- a/drivers/input/touchscreen/hx-algo.c
 +++ b/drivers/input/touchscreen/hx-algo.c
 @@ -53,6 +53,12 @@ void hx_algo_init_defaults(struct hx_algo *algo)
@@ -540,7 +545,7 @@ index 0d2b8dbb1..6de0bfe80 100644
  
  int hx_count_stable_tracks(struct hx_algo *algo)
 diff --git a/drivers/input/touchscreen/hx-algo.h b/drivers/input/touchscreen/hx-algo.h
-index 86dd5012c..0496c74fc 100644
+index 86dd5012c9f..0496c74fc82 100644
 --- a/drivers/input/touchscreen/hx-algo.h
 +++ b/drivers/input/touchscreen/hx-algo.h
 @@ -25,6 +25,18 @@

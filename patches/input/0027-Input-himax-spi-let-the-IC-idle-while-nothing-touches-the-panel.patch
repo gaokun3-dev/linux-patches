@@ -52,7 +52,7 @@ Upstream-Status: Pending
  create mode 100644 drivers/input/touchscreen/himax-cascade.h
 
 diff --git a/drivers/input/touchscreen/Kconfig b/drivers/input/touchscreen/Kconfig
-index 2633766180..93309f4b57 100644
+index 26337661808..93309f4b57d 100644
 --- a/drivers/input/touchscreen/Kconfig
 +++ b/drivers/input/touchscreen/Kconfig
 @@ -1434,6 +1434,7 @@ config TOUCHSCREEN_HIMAX_HX83121A_SPI
@@ -65,7 +65,7 @@ index 2633766180..93309f4b57 100644
  	  Say Y here to enable the pen-sensing cascade slave of the Himax
 diff --git a/drivers/input/touchscreen/himax-cascade.h b/drivers/input/touchscreen/himax-cascade.h
 new file mode 100644
-index 0000000000..3c077d67ba
+index 00000000000..3c077d67ba5
 --- /dev/null
 +++ b/drivers/input/touchscreen/himax-cascade.h
 @@ -0,0 +1,24 @@
@@ -94,7 +94,7 @@ index 0000000000..3c077d67ba
 +
 +#endif
 diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscreen/himax-spi-core.c
-index 7d264238a2..1f3f76fe06 100644
+index 1879a539bc3..ef9fa25186f 100644
 --- a/drivers/input/touchscreen/himax-spi-core.c
 +++ b/drivers/input/touchscreen/himax-spi-core.c
 @@ -32,6 +32,7 @@ MODULE_PARM_DESC(disable_pressure, "Disable ABS_MT_TOUCH_MAJOR and ABS_MT_PRESSU
@@ -367,7 +367,7 @@ index 7d264238a2..1f3f76fe06 100644
  {
  	s32 x, y;
 @@ -1633,6 +1828,15 @@ static irqreturn_t himax_ts_thread(int irq, void *data)
- 	/* 这里报告给系统的坐标数据可以通过 evtest 查看 */
+ 	/* the coordinates reported here can be inspected with evtest */
  	himax_report_tracked_state(ts, report_on);
  
 +	{
@@ -383,7 +383,7 @@ index 7d264238a2..1f3f76fe06 100644
  	mutex_unlock(&ts->op_lock);
  	return irq_ret;
 diff --git a/drivers/input/touchscreen/himax_hx83121a_pen.c b/drivers/input/touchscreen/himax_hx83121a_pen.c
-index 76188015c4..95898a70e1 100644
+index 76188015c4e..95898a70e1f 100644
 --- a/drivers/input/touchscreen/himax_hx83121a_pen.c
 +++ b/drivers/input/touchscreen/himax_hx83121a_pen.c
 @@ -19,7 +19,12 @@
@@ -537,7 +537,7 @@ index 76188015c4..95898a70e1 100644
  	init_waitqueue_head(&p->wq);
  	spi_set_drvdata(spi, p);
 diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-algo.c
-index 0682fca173..3f2ce8e2d0 100644
+index 0682fca1734..3f2ce8e2d09 100644
 --- a/drivers/input/touchscreen/hx-algo.c
 +++ b/drivers/input/touchscreen/hx-algo.c
 @@ -102,6 +102,7 @@ void hx_algo_init_defaults(struct hx_algo *algo)
@@ -549,7 +549,7 @@ index 0682fca173..3f2ce8e2d0 100644
  
  /* ======================================================================== */
 diff --git a/drivers/input/touchscreen/hx-algo.h b/drivers/input/touchscreen/hx-algo.h
-index 5d7c8f2d75..7aeb024f63 100644
+index 5d7c8f2d75e..7aeb024f631 100644
 --- a/drivers/input/touchscreen/hx-algo.h
 +++ b/drivers/input/touchscreen/hx-algo.h
 @@ -171,6 +171,8 @@ struct hx_stats {
