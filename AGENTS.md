@@ -10,7 +10,7 @@ This patch queue is the single source of truth; the kernel tree is generated det
 - [`series`](series): Ordered list of all active patches applied onto the baseline by `scripts/replay.py`.
 - `patches/<subsystem>/`: Kernel patches grouped by subsystem (`core`, `iommu`, `pcie-pm`, `wifi`, `ec-usb`, `drm`, `iris`, `camera`, `audio`, `input`, `dts`, `fingerprint`).
 - `config/`: Target-specific kernel configuration scripts (on this branch: [`config/kernel-config-android.sh`](config/kernel-config-android.sh) and [`config/kernel-config-7.4.sh`](config/kernel-config-7.4.sh)) that adjust the base defconfig and assert required `CONFIG_*` values.
-- `scripts/`: Queue tooling — [`scripts/replay.py`](scripts/replay.py) (replays `series` onto a clean kernel git worktree with deterministic commit hashes) and [`scripts/convert-7.4.py`](scripts/convert-7.4.py) (one-time migration script from `gaokun-android`).
+- [`scripts/replay.py`](scripts/replay.py): Replays `series` onto a clean kernel git worktree with deterministic commit hashes.
 - **Boundaries**: This repository holds kernel patches and kernel configuration scripts only. Downstream userspace layers, OS-specific packaging/HALs, and out-of-tree integrations (such as KernelSU / BakaSU) belong in their respective consumer repositories (e.g., `gaokun-android`).
 
 ## 2. Patch Queue Workflow & Format (`patches/` & `series`)

@@ -11,7 +11,6 @@ Mainline Linux kernel patch queue for the Huawei MateBook E Go (`gaokun3`, Snapd
 | `patches/<subsystem>/NNNN-*.patch` | Patches numbered sequentially from `0001` per subsystem; subsystems modify disjoint sets of files |
 | `config/` | Target-specific kernel configuration scripts (on this branch: `kernel-config-android.sh` and `kernel-config-7.4.sh`) |
 | `scripts/replay.py` | Replays the patch queue onto a kernel tree |
-| `scripts/convert-7.4.py` | Generated this layout from the `gaokun-android` 7.2.9 patch queue and 7.4 staging area |
 
 Patches use mbox format (`From:`, `Subject: [PATCH]`, without `From <sha>` or `Date:` lines), with `Origin:` and `Upstream-Status:` trailers recording provenance and upstream status.
 
