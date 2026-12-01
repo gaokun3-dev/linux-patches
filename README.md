@@ -18,7 +18,7 @@ Mainline Linux kernel patch queue for the Huawei MateBook E Go 2022 / 2023 with 
 scripts/replay.py <kernel-tree> [--branch <branch>] [--tag]
 ```
 
-Applies `series` onto the baseline in `base.conf` in a clean kernel git worktree (this repository must be a full clone). Replaying the same queue commit always produces identical commit hashes; `--tag` creates a `q-<first-12-chars-of-queue-HEAD>` tag for reproducible builds. CI checks and replays every pull request and publishes `main` and immutable `q-` tags to the generated kernel tree repository (see [`.github/workflows/replay.yml`](.github/workflows/replay.yml)).
+Applies `series` onto the baseline in `base.conf` in a clean kernel git worktree (this repository must be a full clone). Replaying the same queue commit always produces identical commit hashes; `--tag` creates a `q-<first-12-chars-of-queue-HEAD>` tag for reproducible builds. CI checks and replays every pull request and publishes each `linux-*` branch, such as `linux-7.4.y`, and immutable `q-` tags to the generated kernel tree repository (see [`.github/workflows/replay.yml`](.github/workflows/replay.yml)).
 
 ## Configuration
 

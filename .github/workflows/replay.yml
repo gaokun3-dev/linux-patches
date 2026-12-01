@@ -1,33 +1,36 @@
 # SPDX-License-Identifier: GPL-2.0-only
 #
-# Checks the patch queue and replays it onto the baseline in base.conf. On main,
-# the replayed tree is also pushed to the generated kernel tree repository:
-# branch main (force-pushed, since a replay rewrites history) and the tag
-# q-<first 12 characters of the queue commit> (never moved).
+# Checks the patch queue and replays it onto the baseline in base.conf. On a
+# release branch (linux-*, for example linux-7.4.y), the replayed tree is also
+# pushed to the generated kernel tree repository: the branch of the same name
+# (force-pushed, since a replay rewrites history) and the tag q-<first 12
+# characters of the queue commit> (never moved).
 #
 # Settings:
 # - variable TREE_REPO: the generated tree repository, as owner/name.
-# - environment "tree", limited to the main branch, with the secret
-#   TREE_DEPLOY_KEY: the private SSH key of a deploy key with write access to
-#   TREE_REPO. Only the publish job, which runs only for main, can read it.
-#   Do not also store it as a repository secret: any branch could read that.
+# - environment "tree", with deployment branches limited to linux-*, holding
+#   the secret TREE_DEPLOY_KEY: the private SSH key of a deploy key with write
+#   access to TREE_REPO. Only the publish job, which runs only for linux-*
+#   branches, can read it. Do not also store it as a repository secret: any
+#   branch could read that. Protect linux-* with a ruleset that requires pull
+#   requests, so only reviewed commits reach the key.
 # TREE_REPO must already contain BASE_TAG with its history, because the jobs
 # fetch the baseline from there with --depth 1 and push only the replayed
 # commits on top of it. Create TREE_REPO as a fork of a kernel repository, and
 # push each new BASE_TAG to it from a full kernel clone before changing
 # base.conf. Pull requests fall back to BASE_URL when TREE_REPO lacks it.
 #
-# The publish job replays and publishes main as it is when the job starts,
-# not necessarily the commit that triggered the run: a re-run of an older run
-# publishes the current main, and a commit pushed with [skip ci] is published
-# by the next run. When several commits reach main while a run is in
-# progress, only the last of them gets a q- tag.
+# The publish job replays and publishes its branch as it is when the job
+# starts, not necessarily the commit that triggered the run: a re-run of an
+# older run publishes the current branch, and a commit pushed with [skip ci]
+# is published by the next run. When several commits reach a branch while a
+# run is in progress, only the last of them gets a q- tag.
 name: replay
 
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: ['linux-*']
   workflow_dispatch:
 
 permissions:
@@ -68,17 +71,17 @@ jobs:
 
   publish:
     needs: replay
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/linux-')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: tree
     env:
       TREE_REPO: ${{ vars.TREE_REPO }}
     steps:
-      - name: Check out main
+      - name: Check out the branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.ref_name }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -113,5 +116,5 @@ jobs:
           export GIT_SSH_COMMAND="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes"
           # One atomic push: the branch moves only if the tag can be created too.
           git -C "$tree" push --atomic "git@github.com:$TREE_REPO.git" \
-            "+refs/heads/replay:refs/heads/main" "refs/tags/$tag:refs/tags/$tag"
-          echo "Pushed main and $tag to $TREE_REPO" | tee -a "$GITHUB_STEP_SUMMARY"
+            "+refs/heads/replay:refs/heads/$GITHUB_REF_NAME" "refs/tags/$tag:refs/tags/$tag"
+          echo "Pushed $GITHUB_REF_NAME and $tag to $TREE_REPO" | tee -a "$GITHUB_STEP_SUMMARY"
