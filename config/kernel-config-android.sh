@@ -99,13 +99,18 @@ OUT="${1:?Usage: $0 <kernel-out-dir>}"
     --enable POWER_SEQUENCING_QCOM_WCN \
     \
     `# -- Forward-looking networking/BPF options (from mainline-generic gaokun3 fragment,` \
-    `#    see docs/dev/android-bringup.md), required once netd/bpfloader/lmkd come up:` \
-    --enable NETFILTER_XTABLES --enable IP_NF_IPTABLES --enable IP_NF_FILTER \
-    --enable IP_NF_TARGET_REJECT --enable IP6_NF_IPTABLES --enable IP6_NF_FILTER \
+    `#    see docs/dev/android-bringup.md), required once netd/bpfloader/lmkd come up.` \
+    `#    The legacy iptables tables depend on IP_NF_IPTABLES_LEGACY / IP6_NF_IPTABLES_LEGACY` \
+    `#    (=m in gaokun3_defconfig), which would cap every table, match and target here and in` \
+    `#    the networking section below at =m. BPF_EVENTS and the KPROBE_EVENTS it needs sit` \
+    `#    inside the FTRACE menu (off in gaokun3_defconfig); BPF_LSM depends on BPF_EVENTS.` \
+    --enable NETFILTER_XTABLES --enable IP_NF_IPTABLES --enable IP_NF_IPTABLES_LEGACY \
+    --enable IP_NF_FILTER --enable IP_NF_TARGET_REJECT \
+    --enable IP6_NF_IPTABLES --enable IP6_NF_IPTABLES_LEGACY --enable IP6_NF_FILTER \
     --enable IP6_NF_TARGET_REJECT --enable NETFILTER_XT_MATCH_BPF \
     --enable NETFILTER_XT_MATCH_OWNER --enable NETFILTER_XT_MATCH_MARK \
     --enable NETFILTER_XT_TARGET_IDLETIMER --enable NETFILTER_XT_TARGET_MARK \
-    --enable KPROBES --enable BPF_EVENTS --enable BPF_LSM --enable BPF_JIT_ALWAYS_ON \
+    --enable FTRACE --enable KPROBES --enable BPF_EVENTS --enable BPF_LSM --enable BPF_JIT_ALWAYS_ON \
     \
     `# -- Framework / memory management (same source) --` \
     --enable ZRAM --enable ZRAM_BACKEND_LZ4 --enable ZRAM_BACKEND_ZSTD \
@@ -174,11 +179,29 @@ OUT="${1:?Usage: $0 <kernel-out-dir>}"
 #   Thermal/BW: QCOM_SPMI_ADC5 etc. were =m -> PMIC thermal sensors missing; ICC_BWMON scales memory BW.
 #   QCOM_SPMI_ADC_TM5: PMIC thermistor threshold monitor backing DT thermal zones sys_therm1-4 and 7.
 #     With no module loading, =m drops those zones, leaving only the 85 C SoC die trip point.
+#   gaokun3_defconfig builds the whole sound stack as modules (SOUND, SND, SND_SOC, SOUNDWIRE =m),
+#     which caps every codec, macro and machine driver below them at =m: enable the parents too.
+#   The audio DSP: ADSP boots through the PAS loader (QCOM_Q6V5_PAS, "qcom,sc8280xp-adsp-pas"),
+#     talks GLINK over SMEM, and the q6 services are on the GPR bus (QCOM_APR also drives
+#     "qcom,gpr"); pd-mapper serves its protection-domain lookups. The same loader and transport
+#     boot SLPI for the sensors (QCOM_FASTRPC below). SYSMON relays subsystem shutdown events.
+#   SND_HRTIMER, QCOM_Q6V5_ADSP (the non-PAS loader of other SoCs) and the rpmsg character
+#     devices are kept built in as on the kernels tested so far.
 ./scripts/config --file "$OUT/.config" \
     `# Audio chain` \
+    --enable SOUND --enable SND --enable SND_HRTIMER --enable SND_SOC \
+    --enable SND_SOC_QCOM --enable SND_SOC_SC8280XP \
+    --enable SOUNDWIRE --enable SOUNDWIRE_QCOM \
+    --enable SND_SOC_LPASS_RX_MACRO --enable SND_SOC_LPASS_TX_MACRO \
+    --enable SND_SOC_LPASS_VA_MACRO --enable SND_SOC_LPASS_WSA_MACRO \
+    --enable SND_SOC_WCD938X_SDW \
     --enable PINCTRL_LPASS_LPI --enable PINCTRL_SC8280XP_LPASS_LPI \
     --enable SC_LPASSCC_8280XP --enable SND_SOC_WSA883X \
     --enable QRTR_SMD \
+    `# DSP remoteprocs and transports` \
+    --enable QCOM_Q6V5_PAS --enable QCOM_Q6V5_ADSP --enable QCOM_SYSMON \
+    --enable RPMSG_QCOM_GLINK_SMEM --enable RPMSG_CHAR --enable RPMSG_CTRL \
+    --enable QCOM_APR --enable QCOM_PD_MAPPER \
     `# Bluetooth profiles (hci0 already works; these were missing)` \
     --enable BT_RFCOMM --enable BT_RFCOMM_TTY --enable BT_HIDP --enable UHID \
     --enable HID_MULTITOUCH \
@@ -236,6 +259,17 @@ OUT="${1:?Usage: $0 <kernel-out-dir>}"
 # affecting Image generation, so both remain available. Depends on EFI_GENERIC_STUB (already =y).
 ./scripts/config --file "$OUT/.config" --enable EFI_ZBOOT
 
+# Display and GPU: gaokun3_defconfig builds msm DRM, the panel driver and the display/GPU clock
+# controllers as modules; Android has no module loader, so without them there is no display.
+# DRM_MSM depends on `QCOM_LLCC || QCOM_LLCC=n` and `QCOM_OCMEM || QCOM_OCMEM=n`
+# (drivers/gpu/drm/msm/Kconfig): LLCC (the system cache the GPU and display allocate slices from)
+# must be built in, and OCMEM, which SC8280XP lacks, must be off rather than =m, either of which
+# would cap DRM_MSM at =m.
+./scripts/config --file "$OUT/.config" \
+    --enable DRM_MSM --enable DRM_PANEL_HIMAX_HX83121A \
+    --enable SC_DISPCC_8280XP --enable SC_GPUCC_8280XP \
+    --enable QCOM_LLCC --disable QCOM_OCMEM
+
 # Since 2026-09-28 video codecs use qcom-iris; disable qcom-venus.
 # Note: an older comment claimed iris could never bind here, which was wrong: v7.2-rc2
 # iris_probe.c:372 matches "qcom,sm8250-venus", and upstream v7.3 defines sc8280xp's node as
@@ -266,8 +300,8 @@ OUT="${1:?Usage: $0 <kernel-out-dir>}"
 # WARNING: iris also has an implicit runtime dependency on PM_DEVFREQ: without it,
 #   devfreq_recommended_opp() is a stub returning -EINVAL (include/linux/devfreq.h), causing every
 #   power-on to fail. Asserted in MUST_Y below.
-# Note: SM_VIDEOCC_8350 selects SM_GCC_8350 (drivers/clk/qcom/Kconfig:1365), pulling SM8350 gcc
-#   into .config; this is harmless (compatible never matches, never probes).
+# Note: SM_VIDEOCC_8350 depends on `SM_GCC_8350 || SC_GCC_8280XP` (drivers/clk/qcom/Kconfig), so
+#   SM_GCC_8350 can stay off (see the other SoCs' drivers below).
 ./scripts/config --file "$OUT/.config"     --enable MEDIA_SUPPORT     --enable MEDIA_PLATFORM_SUPPORT     --enable VIDEO_DEV     --enable V4L_MEM2MEM_DRIVERS     --enable VIDEOBUF2_DMA_CONTIG     --enable V4L2_MEM2MEM_DEV     --enable SM_VIDEOCC_8350     --enable VIDEO_QCOM_IRIS
 
 # --- Stage 6 M22: Cameras (CAMSS + front/rear sensors) ---
@@ -299,8 +333,11 @@ OUT="${1:?Usage: $0 <kernel-out-dir>}"
 # If the prober is =m it never loads on Android and no camera node is enabled, so it must be =y.
 # GPIO_SHARED_PROXY must also be =y: when two enabled nodes share a GPIO, gpiolib hands it out
 # only through gpio-shared-proxy; if =m both devices defer indefinitely.
+# VIDEO_QCOM_CAMSS implies PHY_QCOM_MIPI_CSI2, but the implied value comes from CAMSS=m in
+# gaokun3_defconfig, so enable it explicitly. Only x1e80100 uses that PHY driver; CAMSS drives
+# the SC8280XP CSIPHYs itself.
 ./scripts/config --file "$OUT/.config" \
-    --enable VIDEO_QCOM_CAMSS \
+    --enable VIDEO_QCOM_CAMSS --enable PHY_QCOM_MIPI_CSI2 \
     --enable HUAWEI_GAOKUN3_CAMERA_PROBER \
     --enable VIDEO_HI846 \
     --enable VIDEO_S5K4H7 \
@@ -421,6 +458,43 @@ OUT="${1:?Usage: $0 <kernel-out-dir>}"
     --enable NETFILTER_XT_MATCH_MAC --enable NETFILTER_XT_MATCH_STATISTIC \
     --enable NETFILTER_XT_MATCH_STRING --enable NETFILTER_XT_MATCH_TIME \
     --enable CRYPTO_CHACHA20POLY1305 --enable CRYPTO_MD5 --enable CRYPTO_XCBC
+
+# The rest of the networking subset of the same android-base.config: connection tracking
+# (NF_CONNTRACK is =m in gaokun3_defconfig, capping the helpers above and every conntrack-based
+# match at =m), the mangle, nat and raw tables, the matches and targets used by netd's,
+# tethering's and clat's rules, PF_KEY and XFRM for IPsec VPNs, and TUN, VETH and DUMMY.
+# The options after "Not in android-base.config" are built in on the kernels tested so far.
+./scripts/config --file "$OUT/.config" \
+    --enable NF_CONNTRACK --enable NF_CONNTRACK_FTP --enable NF_CONNTRACK_TFTP --enable NF_CT_NETLINK \
+    --enable IP_NF_MANGLE --enable IP_NF_NAT --enable IP_NF_RAW --enable IP_NF_MATCH_RPFILTER \
+    --enable IP_NF_TARGET_MASQUERADE --enable IP_NF_TARGET_REDIRECT \
+    --enable IP6_NF_MANGLE --enable IP6_NF_RAW --enable IP6_NF_MATCH_RPFILTER \
+    --enable NETFILTER_XT_MATCH_COMMENT --enable NETFILTER_XT_MATCH_CONNMARK \
+    --enable NETFILTER_XT_MATCH_CONNTRACK --enable NETFILTER_XT_MATCH_HASHLIMIT \
+    --enable NETFILTER_XT_MATCH_LIMIT --enable NETFILTER_XT_MATCH_PKTTYPE \
+    --enable NETFILTER_XT_MATCH_POLICY --enable NETFILTER_XT_MATCH_QUOTA \
+    --enable NETFILTER_XT_MATCH_QUOTA2 --enable NETFILTER_XT_MATCH_SOCKET \
+    --enable NETFILTER_XT_MATCH_STATE --enable NETFILTER_XT_MATCH_U32 \
+    --enable NETFILTER_XT_TARGET_CONNMARK --enable NETFILTER_XT_TARGET_NFLOG \
+    --enable NETFILTER_XT_TARGET_TCPMSS \
+    --enable NET_KEY --enable XFRM_USER --enable XFRM_INTERFACE --enable XFRM_STATISTICS \
+    --enable TUN --enable VETH --enable DUMMY \
+    `# Not in android-base.config:` \
+    --enable NF_TABLES \
+    --enable NETFILTER_XT_MATCH_ADDRTYPE --enable NETFILTER_XT_MATCH_CGROUP \
+    --enable NETFILTER_XT_MATCH_ESP --enable NETFILTER_XT_MATCH_MULTIPORT \
+    --enable NETFILTER_XT_MATCH_TCPMSS \
+    --enable NETFILTER_XT_TARGET_CHECKSUM --enable NETFILTER_XT_TARGET_LOG \
+    --enable UNIX_DIAG --enable NET_KEY_MIGRATE
+
+# android-base.config requires IP6_NF_NAT off (kernel/configs 7f38018): the CDD rules out NAT66
+# address translation, and the tethering eBPF offload cannot handle it. gaokun3_defconfig has it
+# =m. IP6_NF_TARGET_MASQUERADE depends on it; IPv4 NAT for tethering is unaffected.
+./scripts/config --file "$OUT/.config" --disable IP6_NF_NAT
+
+# ashmem (ported from the Android Common Kernel by the core patch queue): required by
+# android-base.config. It sits under the STAGING menu, which gaokun3_defconfig leaves off.
+./scripts/config --file "$OUT/.config" --enable STAGING --enable ASHMEM
 
 # LIVE-8: Lockup detection (warn only, do not panic). Previously driver deadlocks froze the
 #   device while hardware watchdogs kept getting petted, leaving zero backtraces in dmesg.
@@ -560,13 +634,53 @@ OUT="${1:?Usage: $0 <kernel-out-dir>}"
 #     is passed (and only applies to rcu_nocbs= CPUs).
 #   - TASKS_TRACE_RCU_NO_MB: defaults to y on arm64 once RCU_EXPERT is enabled, dropping read-side
 #     memory barriers in tasks-trace RCU. Pin to n to preserve non-RCU_EXPERT behavior.
+#   - PREEMPT_DYNAMIC: lets preempt= on the command line override the preemption model. It now
+#     defaults to y on arm64 (kernel/Kconfig.preempt); GKI (android16-6.12, where the arm64
+#     default was still n) and the kernels tested so far fix the PREEMPT model at build time.
 ./scripts/config --file "$OUT/.config" \
     --enable PM_USERSPACE_AUTOSLEEP --disable SCHED_AUTOGROUP --set-val UCLAMP_BUCKETS_COUNT 20 \
     --enable KFENCE --set-val KFENCE_SAMPLE_INTERVAL 500 --set-val KFENCE_NUM_OBJECTS 63 \
     --enable WQ_WATCHDOG --set-val BOOTPARAM_WQ_STALL_PANIC 0 \
     --enable CPU_IDLE_GOV_TEO \
     --enable RCU_EXPERT --enable RCU_NOCB_CPU --enable RCU_LAZY --enable RCU_LAZY_DEFAULT_OFF \
-    --disable TASKS_TRACE_RCU_NO_MB
+    --disable TASKS_TRACE_RCU_NO_MB --disable PREEMPT_DYNAMIC
+
+# Other Qualcomm SoCs' clock controllers, interconnect providers and platform drivers default to
+# y on ARCH_QCOM (mostly `default ARCH_QCOM`; a few follow or are selected by such a driver), and
+# gaokun3_defconfig does not turn them off, so a config started from it builds all of them into
+# the kernel. Their compatibles never match on SC8280XP; keep them out of the image as on the
+# kernels tested so far. Global clock controllers that other SoCs' =m clock drivers select stay
+# =m, which adds nothing to the image (only vmlinuz.efi and the DTB are built). The list is fixed:
+# check it again when moving to a new baseline.
+OTHER_SOCS="
+CLK_ELIZA_GCC CLK_GLYMUR_GCC CLK_HAWI_GCC CLK_KAANAPALI_GCC CLK_NORD_GCC
+CLK_X1E80100_GCC CLK_X1E80100_TCSRCC
+IPQ_APSS_5424 IPQ_APSS_PLL IPQ_GCC_5018 IPQ_GCC_5210 IPQ_GCC_5332 IPQ_GCC_5424 IPQ_GCC_6018
+IPQ_GCC_8074 IPQ_GCC_9574
+MSM_GCC_8916 MSM_GCC_8953 MSM_GCC_8976 MSM_GCC_8994 MSM_GCC_8996 MSM_GCC_8998
+QCM_GCC_2290 QCS_GCC_404 QCS_GCC_615 QCS_GCC_8300 QDU_GCC_1000 SA_GCC_8775P
+SC_GCC_7180 SC_GCC_7280 SC_GCC_8180X SDM_GCC_660 SDM_GCC_845 SDX_GCC_75
+SM_GCC_4450 SM_GCC_6115 SM_GCC_6125 SM_GCC_6350 SM_GCC_6375 SM_GCC_7150 SM_GCC_8150 SM_GCC_8250
+SM_GCC_8350 SM_GCC_8450 SM_GCC_8550 SM_GCC_8650 SM_GCC_8750 SM_GCC_MILOS
+SM_TCSRCC_8550 SM_TCSRCC_8650
+QCOM_A53PLL QCOM_CLK_APCC_MSM8996
+INTERCONNECT_QCOM_ELIZA INTERCONNECT_QCOM_GLYMUR INTERCONNECT_QCOM_HAWI INTERCONNECT_QCOM_KAANAPALI
+INTERCONNECT_QCOM_MILOS INTERCONNECT_QCOM_NORD INTERCONNECT_QCOM_QCS615 INTERCONNECT_QCOM_QCS8300
+INTERCONNECT_QCOM_QDU1000 INTERCONNECT_QCOM_SA8775P INTERCONNECT_QCOM_SAR2130P
+INTERCONNECT_QCOM_SC7180 INTERCONNECT_QCOM_SC7280 INTERCONNECT_QCOM_SC8180X
+INTERCONNECT_QCOM_SDM670 INTERCONNECT_QCOM_SDM845 INTERCONNECT_QCOM_SDX75
+INTERCONNECT_QCOM_SM6350 INTERCONNECT_QCOM_SM7150 INTERCONNECT_QCOM_SM8150 INTERCONNECT_QCOM_SM8250
+INTERCONNECT_QCOM_SM8350 INTERCONNECT_QCOM_SM8450 INTERCONNECT_QCOM_SM8550 INTERCONNECT_QCOM_SM8650
+INTERCONNECT_QCOM_SM8750 INTERCONNECT_QCOM_X1E80100
+QCOM_MPM QCOM_SMSM
+"
+# shellcheck disable=SC2046 # one --disable per symbol
+./scripts/config --file "$OUT/.config" $(printf -- '--disable %s ' $OTHER_SOCS)
+
+# GCC_PLUGINS defaults to y whenever the compiler supports plugins (kernel.org cross toolchains do;
+# distribution cross compilers only with their plugin development package). No plugin is enabled
+# here, so turn it off to keep the generated config independent of the toolchain.
+./scripts/config --file "$OUT/.config" --disable GCC_PLUGINS
 
 # --- olddefconfig + assertions (guard against the "=m pitfall") ---
 # Hit 13 times previously: `scripts/config --enable X` writes =y, but olddefconfig demotes it
@@ -646,6 +760,19 @@ LEDS_CLASS_MULTICOLOR INPUT_JOYSTICK JOYSTICK_XPAD JOYSTICK_XPAD_FF JOYSTICK_XPA
 HID_PLAYSTATION PLAYSTATION_FF HID_SONY SONY_FF HID_NINTENDO NINTENDO_FF HID_STEAM HID_MICROSOFT
 HID_LOGITECH HID_LOGITECH_DJ HID_APPLE HID_MAGICMOUSE HID_WACOM HID_UCLOGIC HID_BATTERY_STRENGTH
 PM_USERSPACE_AUTOSLEEP KFENCE WQ_WATCHDOG CPU_IDLE_GOV_TEO RCU_NOCB_CPU RCU_LAZY RCU_LAZY_DEFAULT_OFF
+SOUND SND SND_SOC SND_SOC_QCOM SOUNDWIRE SND_SOC_WCD938X_SDW
+QCOM_Q6V5_PAS QCOM_SYSMON RPMSG_QCOM_GLINK_SMEM QCOM_APR
+DRM_MSM DRM_PANEL_HIMAX_HX83121A SC_DISPCC_8280XP SC_GPUCC_8280XP QCOM_LLCC
+IP_NF_IPTABLES_LEGACY IP6_NF_IPTABLES_LEGACY FTRACE BPF_EVENTS BPF_LSM
+NF_CONNTRACK NF_CONNTRACK_FTP NF_CONNTRACK_TFTP NF_CT_NETLINK
+IP_NF_MANGLE IP_NF_NAT IP_NF_RAW IP_NF_MATCH_RPFILTER IP_NF_TARGET_MASQUERADE IP_NF_TARGET_REDIRECT
+IP6_NF_MANGLE IP6_NF_RAW IP6_NF_MATCH_RPFILTER
+NETFILTER_XT_MATCH_COMMENT NETFILTER_XT_MATCH_CONNMARK NETFILTER_XT_MATCH_CONNTRACK
+NETFILTER_XT_MATCH_HASHLIMIT NETFILTER_XT_MATCH_LIMIT NETFILTER_XT_MATCH_PKTTYPE
+NETFILTER_XT_MATCH_POLICY NETFILTER_XT_MATCH_QUOTA NETFILTER_XT_MATCH_QUOTA2
+NETFILTER_XT_MATCH_SOCKET NETFILTER_XT_MATCH_STATE NETFILTER_XT_MATCH_U32
+NETFILTER_XT_TARGET_CONNMARK NETFILTER_XT_TARGET_NFLOG NETFILTER_XT_TARGET_TCPMSS
+NET_KEY XFRM_USER XFRM_INTERFACE XFRM_STATISTICS TUN VETH DUMMY STAGING ASHMEM
 "
 # Only assert KSU when BakaSU is wired into the kernel tree.
 if [ "$KERNELSU" = 1 ]; then
@@ -670,11 +797,18 @@ for s in $MUST_Y; do
     esac
 done
 # Negative assertions: these must be disabled (RT_GROUP_SCHED and VIDEO_QCOM_VENUS actively break
-# Android; see GKI alignment notes above for the rest).
-MUST_N="RT_GROUP_SCHED VIDEO_QCOM_VENUS SCHED_AUTOGROUP TASKS_TRACE_RCU_NO_MB"
+# Android, QCOM_OCMEM=m would cap DRM_MSM at =m, android-base.config requires IP6_NF_NAT off;
+# see the notes above for the rest).
+MUST_N="RT_GROUP_SCHED VIDEO_QCOM_VENUS SCHED_AUTOGROUP TASKS_TRACE_RCU_NO_MB PREEMPT_DYNAMIC
+QCOM_OCMEM GCC_PLUGINS IP6_NF_NAT"
 for s in $MUST_N; do
     if grep -qE "^CONFIG_$s=(y|m)" "$OUT/.config"; then
         echo "  ✗ CONFIG_$s is enabled -- must be =n (see comments in this script)"; bad=1
+    fi
+done
+for s in $OTHER_SOCS; do
+    if grep -qx "CONFIG_$s=y" "$OUT/.config"; then
+        echo "  ✗ CONFIG_$s=y -- another SoC's driver built into the image"; bad=1
     fi
 done
 # Value assertions: guard against stale debug values carried over in reused .config files (issue #16).
@@ -699,7 +833,8 @@ if [ $bad -ne 0 ]; then
     echo "Assertion failed: the symbols above will silently drop hardware support or break Android." >&2
     exit 1
 fi
-echo "== Assertions passed: $(echo $MUST_Y | wc -w) required =y, $(echo $MUST_N | wc -w) required =n =="
+echo "== Assertions passed: $(echo $MUST_Y | wc -w) required =y, $(echo $MUST_N | wc -w) required =n," \
+    "$(echo $OTHER_SOCS | wc -w) other SoCs' drivers not built in =="
 
 echo "Wrote $OUT/.config and ran olddefconfig. Optional spot check:"
 echo "  grep -E '^CONFIG_(BLK_DEV_DM|SECURITY_SELINUX|LSM|USB_CONFIGFS_F_FS)=' $OUT/.config"
