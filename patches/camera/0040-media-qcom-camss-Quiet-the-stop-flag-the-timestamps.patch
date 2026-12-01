@@ -29,7 +29,7 @@ Upstream-Status: Pending
  9 files changed, 97 insertions(+), 10 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen2.c b/drivers/media/platform/qcom/camss/camss-csid-gen2.c
-index fcb103b33..70f0b6986 100644
+index fcb103b334aa..70f0b6986772 100644
 --- a/drivers/media/platform/qcom/camss/camss-csid-gen2.c
 +++ b/drivers/media/platform/qcom/camss/camss-csid-gen2.c
 @@ -528,9 +528,24 @@ static int csid_configure_testgen_pattern(struct csid_device *csid, s32 val)
@@ -59,7 +59,7 @@ index fcb103b33..70f0b6986 100644
  	dev_err_ratelimited(csid->camss->dev,
  			    "CSID%d: error irq rx %08x%s%s%s%s%s%s, path fifo overflow on ports %x\n",
 diff --git a/drivers/media/platform/qcom/camss/camss-csid.c b/drivers/media/platform/qcom/camss/camss-csid.c
-index 765dd4d8d..0cb6c5555 100644
+index 23678e4803cd..a6ce5e626af9 100644
 --- a/drivers/media/platform/qcom/camss/camss-csid.c
 +++ b/drivers/media/platform/qcom/camss/camss-csid.c
 @@ -765,6 +765,20 @@ static int csid_set_power(struct v4l2_subdev *sd, int on)
@@ -84,7 +84,7 @@ index 765dd4d8d..0cb6c5555 100644
  {
  	struct media_pad *pad;
 diff --git a/drivers/media/platform/qcom/camss/camss-csid.h b/drivers/media/platform/qcom/camss/camss-csid.h
-index 0811d4d37..71e576b9c 100644
+index 0811d4d37956..71e576b9cb3d 100644
 --- a/drivers/media/platform/qcom/camss/camss-csid.h
 +++ b/drivers/media/platform/qcom/camss/camss-csid.h
 @@ -264,6 +264,7 @@ u32 csid_hw_version(struct csid_device *csid);
@@ -96,10 +96,10 @@ index 0811d4d37..71e576b9c 100644
  void csid_fatal_error(struct csid_device *csid, u8 port);
  
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x-disp.c b/drivers/media/platform/qcom/camss/camss-vfe-17x-disp.c
-index 8f9574651..7293e7f01 100644
+index 1961658e49ae..04f9943a69a3 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe-17x-disp.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x-disp.c
-@@ -468,6 +468,9 @@ int vfe17x_disp_register(struct vfe_device *vfe, struct v4l2_device *v4l2_dev)
+@@ -470,6 +470,9 @@ int vfe17x_disp_register(struct vfe_device *vfe, struct v4l2_device *v4l2_dev)
  	ret = msm_video_register(video, v4l2_dev, name);
  	if (ret < 0)
  		goto err_subdev;
@@ -110,7 +110,7 @@ index 8f9574651..7293e7f01 100644
  	ret = media_create_pad_link(&sd->entity, MSM_VFE_PAD_SRC, &video->vdev.entity, 0,
  				    MEDIA_LNK_FL_IMMUTABLE | MEDIA_LNK_FL_ENABLED);
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c
-index db64deaa3..5d80e7e31 100644
+index 4c9e41035d64..fdf43f7ef635 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c
 @@ -1483,6 +1483,23 @@ bool vfe17x_meta_running(struct vfe_device *vfe)
@@ -166,7 +166,7 @@ index db64deaa3..5d80e7e31 100644
  	q->dev = vfe->camss->dev;
  	ret = vb2_queue_init(q);
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h
-index a151f4ac9..d3a436ce7 100644
+index a151f4ac9513..d3a436ce7185 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h
 @@ -25,6 +25,7 @@ bool vfe17x_meta_epoch(struct vfe_device *vfe, bool next_written, u64 now);
@@ -178,7 +178,7 @@ index a151f4ac9..d3a436ce7 100644
  void vfe17x_meta_unlock(struct vfe_device *vfe);
  bool vfe17x_meta_join_open_locked(struct vfe_device *vfe);
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x.c b/drivers/media/platform/qcom/camss/camss-vfe-17x.c
-index c175b3231..e0f17d04e 100644
+index 9cc119446082..a5d86e89515f 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe-17x.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x.c
 @@ -1941,7 +1941,9 @@ static void vfe_disp_drain(struct vfe_pix_disp *disp)
@@ -192,7 +192,7 @@ index c175b3231..e0f17d04e 100644
  
  	spin_lock_irqsave(&vfe->output_lock, flags);
  	if (disp->output.state == VFE_OUTPUT_STOPPING) {
-@@ -2903,9 +2905,18 @@ static void vfe_isr_wm_done(struct vfe_device *vfe, u8 wm)
+@@ -2889,9 +2891,18 @@ static void vfe_isr_wm_done(struct vfe_device *vfe, u8 wm)
  	/*
  	 * While the pixel path runs, the RDI lines of the same VFE number
  	 * their frames by its epochs too, so that RAW and processed buffers of
@@ -213,7 +213,7 @@ index c175b3231..e0f17d04e 100644
  	bad = output->error;
  	output->error = false;
  
-@@ -3100,6 +3111,10 @@ static int vfe17x_pix_register(struct vfe_device *vfe, struct v4l2_device *v4l2_
+@@ -3086,6 +3097,10 @@ static int vfe17x_pix_register(struct vfe_device *vfe, struct v4l2_device *v4l2_
  {
  	int ret, err;
  
@@ -225,10 +225,10 @@ index c175b3231..e0f17d04e 100644
  	err = vfe17x_disp_register(vfe, v4l2_dev);
  	if (err < 0)
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe.c b/drivers/media/platform/qcom/camss/camss-vfe.c
-index cca637f35..1694a0821 100644
+index 08f4666810d9..a81d425203d3 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe.c
-@@ -1294,6 +1294,24 @@ void vfe_line_fatal_error(struct vfe_line *line)
+@@ -1284,6 +1284,24 @@ void vfe_line_fatal_error(struct vfe_line *line)
  		vfe->res->hw_ops->fatal_error(vfe);
  }
  
@@ -254,7 +254,7 @@ index cca637f35..1694a0821 100644
   * vfe_line_frame_error - The frame a line is writing came in corrupt
   * @line: VFE line
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe.h b/drivers/media/platform/qcom/camss/camss-vfe.h
-index 21fdb4daa..83e2e98dd 100644
+index 21fdb4daadb5..83e2e98dd1ab 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe.h
 +++ b/drivers/media/platform/qcom/camss/camss-vfe.h
 @@ -263,6 +263,7 @@ struct camss_buffer *vfe_buf_get_pending(struct vfe_output *output);

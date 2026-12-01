@@ -29,10 +29,10 @@ Upstream-Status: Pending
  1 file changed, 4 insertions(+)
 
 diff --git a/drivers/net/wireless/ath/ath11k/wmi.c b/drivers/net/wireless/ath/ath11k/wmi.c
-index 61b1adcdbf..91d8f1f233 100644
+index 82d1c135eed7..51ec9aae69f9 100644
 --- a/drivers/net/wireless/ath/ath11k/wmi.c
 +++ b/drivers/net/wireless/ath/ath11k/wmi.c
-@@ -7711,6 +7711,10 @@ static void ath11k_mgmt_rx_event(struct ath11k_base *ab, struct sk_buff *skb)
+@@ -7726,6 +7726,10 @@ static void ath11k_mgmt_rx_event(struct ath11k_base *ab, struct sk_buff *skb)
  	if (ieee80211_is_beacon(hdr->frame_control))
  		ath11k_mac_handle_beacon(ar, skb);
  

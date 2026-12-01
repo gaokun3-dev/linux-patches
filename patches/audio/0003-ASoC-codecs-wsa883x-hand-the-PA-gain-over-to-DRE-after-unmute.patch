@@ -27,7 +27,7 @@ Upstream-Status: Pending
  1 file changed, 14 insertions(+)
 
 diff --git a/sound/soc/codecs/wsa883x.c b/sound/soc/codecs/wsa883x.c
-index 468d2b38a..4d812f879 100644
+index 64391d654a08..9d68f3b9f396 100644
 --- a/sound/soc/codecs/wsa883x.c
 +++ b/sound/soc/codecs/wsa883x.c
 @@ -1381,6 +1381,7 @@ static int wsa883x_set_sdw_stream(struct snd_soc_dai *dai,

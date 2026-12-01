@@ -24,7 +24,7 @@ Upstream-Status: Pending
  3 files changed, 22 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/media/platform/qcom/iris/iris_core.h b/drivers/media/platform/qcom/iris/iris_core.h
-index 3e4cf652bf3..7912c88adfa 100644
+index 3e4cf652bf39..7912c88adfa1 100644
 --- a/drivers/media/platform/qcom/iris/iris_core.h
 +++ b/drivers/media/platform/qcom/iris/iris_core.h
 @@ -77,6 +77,8 @@ struct qcom_ubwc_cfg_data;
@@ -45,7 +45,7 @@ index 3e4cf652bf3..7912c88adfa 100644
  	struct list_head			instances;
  	/* encoder and decoder have overlapping caps, so two different arrays are required */
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_common.c b/drivers/media/platform/qcom/iris/iris_hfi_common.c
-index dad906d03fd..85726b349a2 100644
+index dad906d03fdc..85726b349a20 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_common.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_common.c
 @@ -105,6 +105,21 @@ irqreturn_t iris_hfi_isr_handler(int irq, void *data)
@@ -79,7 +79,7 @@ index dad906d03fd..85726b349a2 100644
  		enable_irq(irq);
  
 diff --git a/drivers/media/platform/qcom/iris/iris_vpu_common.c b/drivers/media/platform/qcom/iris/iris_vpu_common.c
-index 243bd845349..d08a3e5786a 100644
+index 243bd845349f..d08a3e5786a9 100644
 --- a/drivers/media/platform/qcom/iris/iris_vpu_common.c
 +++ b/drivers/media/platform/qcom/iris/iris_vpu_common.c
 @@ -234,13 +234,14 @@ void iris_vpu_power_off_hw(struct iris_core *core)

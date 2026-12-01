@@ -34,7 +34,7 @@ Upstream-Status: Pending
  2 files changed, 114 insertions(+), 20 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/camss/camss.c b/drivers/media/platform/qcom/camss/camss.c
-index e9c874ae26..8c2d89651d 100644
+index e9c874ae2644..8c2d89651d54 100644
 --- a/drivers/media/platform/qcom/camss/camss.c
 +++ b/drivers/media/platform/qcom/camss/camss.c
 @@ -36,14 +36,15 @@
@@ -277,7 +277,7 @@ index e9c874ae26..8c2d89651d 100644
  
  	if (atomic_read(&camss->ref_count) == 0)
 diff --git a/drivers/media/platform/qcom/camss/camss.h b/drivers/media/platform/qcom/camss/camss.h
-index 9cb35d2435..e342c6d650 100644
+index 9cb35d243550..e342c6d650e8 100644
 --- a/drivers/media/platform/qcom/camss/camss.h
 +++ b/drivers/media/platform/qcom/camss/camss.h
 @@ -144,6 +144,11 @@ struct camss {

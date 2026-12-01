@@ -19,7 +19,7 @@ Upstream-Status: Submitted [v6, https://patch.msgid.link/20260830160025.211384-2
  1 file changed, 2 insertions(+)
 
 diff --git a/drivers/media/i2c/hi846.c b/drivers/media/i2c/hi846.c
-index a3f77b843..7f069aca0 100644
+index 7ca899c80bfc..eeb4a74e10f5 100644
 --- a/drivers/media/i2c/hi846.c
 +++ b/drivers/media/i2c/hi846.c
 @@ -1271,6 +1271,8 @@ static void hi846_write_reg_16(struct hi846 *hi846, u16 reg, u16 val, int *err)

@@ -22,7 +22,7 @@ Upstream-Status: Pending
  2 files changed, 112 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/media/platform/qcom/camss/camss.c b/drivers/media/platform/qcom/camss/camss.c
-index f8e5cf9f3f..a5215ad861 100644
+index f8e5cf9f3ff0..a5215ad861d3 100644
 --- a/drivers/media/platform/qcom/camss/camss.c
 +++ b/drivers/media/platform/qcom/camss/camss.c
 @@ -20,6 +20,7 @@
@@ -219,7 +219,7 @@ index f8e5cf9f3f..a5215ad861 100644
  	v4l2_async_nf_cleanup(&camss->notifier);
  	camss_unregister_entities(camss);
 diff --git a/drivers/media/platform/qcom/camss/camss.h b/drivers/media/platform/qcom/camss/camss.h
-index 7dc2fd9f03..f87987cd80 100644
+index 7dc2fd9f03e0..f87987cd80b0 100644
 --- a/drivers/media/platform/qcom/camss/camss.h
 +++ b/drivers/media/platform/qcom/camss/camss.h
 @@ -125,6 +125,11 @@ struct camss_resources {

@@ -22,10 +22,10 @@ Upstream-Status: Pending
  1 file changed, 21 insertions(+)
 
 diff --git a/drivers/usb/host/xhci.c b/drivers/usb/host/xhci.c
-index 5c759ad28..92b50d01c 100644
+index fc1b0a6b0429..9ac5c7c5d457 100644
 --- a/drivers/usb/host/xhci.c
 +++ b/drivers/usb/host/xhci.c
-@@ -959,6 +959,20 @@ int xhci_suspend(struct xhci_hcd *xhci, bool do_wakeup)
+@@ -960,6 +960,20 @@ int xhci_suspend(struct xhci_hcd *xhci, bool do_wakeup)
  	if (!hcd->state)
  		return 0;
  
@@ -46,7 +46,7 @@ index 5c759ad28..92b50d01c 100644
  	if (hcd->state != HC_STATE_SUSPENDED ||
  	    (xhci->shared_hcd && xhci->shared_hcd->state != HC_STATE_SUSPENDED))
  		return -EINVAL;
-@@ -1088,6 +1102,13 @@ int xhci_resume(struct xhci_hcd *xhci, bool power_lost, bool is_auto_resume)
+@@ -1089,6 +1103,13 @@ int xhci_resume(struct xhci_hcd *xhci, bool power_lost, bool is_auto_resume)
  	if (!hcd->state)
  		return 0;
  

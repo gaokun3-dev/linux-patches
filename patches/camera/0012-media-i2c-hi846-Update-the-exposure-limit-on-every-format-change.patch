@@ -20,10 +20,10 @@ Upstream-Status: Pending
  1 file changed, 11 insertions(+)
 
 diff --git a/drivers/media/i2c/hi846.c b/drivers/media/i2c/hi846.c
-index edd279563..704892eaa 100644
+index ea617f9401df..41be561e0529 100644
 --- a/drivers/media/i2c/hi846.c
 +++ b/drivers/media/i2c/hi846.c
-@@ -1900,6 +1900,7 @@ static int hi846_set_format(struct v4l2_subdev *sd,
+@@ -1901,6 +1901,7 @@ static int hi846_set_format(struct v4l2_subdev *sd,
  	const struct hi846_datafmt *fmt = hi846_find_datafmt(mf->code);
  	u32 tgt_fps;
  	s32 vblank_def, h_blank;
@@ -31,7 +31,7 @@ index edd279563..704892eaa 100644
  
  	if (!fmt) {
  		mf->code = hi846_colour_fmts[0].code;
-@@ -1960,6 +1961,16 @@ static int hi846_set_format(struct v4l2_subdev *sd,
+@@ -1961,6 +1962,16 @@ static int hi846_set_format(struct v4l2_subdev *sd,
  				 HI846_FLL_MAX - hi846->cur_mode->height, 1,
  				 vblank_def);
  	__v4l2_ctrl_s_ctrl(hi846->vblank, vblank_def);

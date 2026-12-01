@@ -41,7 +41,7 @@ Upstream-Status: Pending
  2 files changed, 123 insertions(+), 5 deletions(-)
 
 diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscreen/himax-spi-core.c
-index 975c00ace0..00601deef7 100644
+index 3301c5ac46c8..b3366ff2d91c 100644
 --- a/drivers/input/touchscreen/himax-spi-core.c
 +++ b/drivers/input/touchscreen/himax-spi-core.c
 @@ -138,6 +138,10 @@ struct himax_ts_data {
@@ -233,7 +233,7 @@ index 975c00ace0..00601deef7 100644
  	 * spi_xfer_max_sz is the largest *total* SPI transfer, header
  	 * included, so max_trunk_sz (which subtracts the header) came out
 diff --git a/drivers/input/touchscreen/hx-algo.h b/drivers/input/touchscreen/hx-algo.h
-index 4a7fcc5e66..d4f018d58f 100644
+index 4a7fcc5e6624..d4f018d58ff9 100644
 --- a/drivers/input/touchscreen/hx-algo.h
 +++ b/drivers/input/touchscreen/hx-algo.h
 @@ -167,6 +167,10 @@ struct hx_macro_zone {

@@ -33,10 +33,10 @@ Upstream-Status: Pending
  2 files changed, 16 insertions(+)
 
 diff --git a/drivers/hid/usbhid/hid-core.c b/drivers/hid/usbhid/hid-core.c
-index 96b0181cf..9b73158c7 100644
+index d7cf2b56e117..f00566db2add 100644
 --- a/drivers/hid/usbhid/hid-core.c
 +++ b/drivers/hid/usbhid/hid-core.c
-@@ -1659,6 +1659,20 @@ static int hid_resume(struct usb_interface *intf)
+@@ -1666,6 +1666,20 @@ static int hid_resume(struct usb_interface *intf)
  
  	status = hid_resume_common(hid, true);
  	dev_dbg(&intf->dev, "resume status %d\n", status);
@@ -58,7 +58,7 @@ index 96b0181cf..9b73158c7 100644
  }
  
 diff --git a/include/linux/hid.h b/include/linux/hid.h
-index 4e2422ec0..968fc2311 100644
+index 8d17b741638c..f6a387c1012d 100644
 --- a/include/linux/hid.h
 +++ b/include/linux/hid.h
 @@ -388,6 +388,7 @@ struct hid_item {

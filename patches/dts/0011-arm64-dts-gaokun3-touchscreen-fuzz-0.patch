@@ -13,13 +13,18 @@ node so touchscreen_parse_properties() overrides the driver default at probe.
 Origin: local
 Upstream-Status: Inappropriate [Android-specific]
 ---
+ .../boot/dts/qcom/sc8280xp-huawei-gaokun3.dts  | 18 ++++++++++++++++++
+ 1 file changed, 18 insertions(+)
+
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
+index 9f27b6adf529..9589f27c45a6 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-@@ -668,6 +668,24 @@
+@@ -670,6 +670,24 @@ touchscreen@0 {
+ 		touchscreen-size-x = <2560>;
  		touchscreen-size-y = <1600>;
  
- 		/*
++		/*
 +		 * The driver hard-codes a fuzz of 8, a value picked so that libinput
 +		 * would not turn a resting finger into a swipe.  Android applies its
 +		 * own touch slop (~24 units here) and the driver runs an IIR filter of
@@ -37,7 +42,6 @@ diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/b
 +		touchscreen-fuzz-x = <0>;
 +		touchscreen-fuzz-y = <0>;
 +
-+		/*
+ 		/*
  		 * internally handle invert first, two transformations are
  		 * non-comutative even if we can swap first.
- 		 */

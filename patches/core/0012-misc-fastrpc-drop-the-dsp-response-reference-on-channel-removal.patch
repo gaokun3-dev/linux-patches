@@ -32,7 +32,7 @@ Upstream-Status: Backport [https://patch.msgid.link/20261117-interrupted-invoke-
  1 file changed, 7 insertions(+)
 
 diff --git a/drivers/misc/fastrpc.c b/drivers/misc/fastrpc.c
-index 7e84230d2e..307ade6dbd 100644
+index 7e84230d2ec2..307ade6dbdc0 100644
 --- a/drivers/misc/fastrpc.c
 +++ b/drivers/misc/fastrpc.c
 @@ -2658,6 +2658,13 @@ static void fastrpc_notify_users(struct fastrpc_user *user)

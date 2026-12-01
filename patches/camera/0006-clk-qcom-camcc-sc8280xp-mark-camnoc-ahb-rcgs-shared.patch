@@ -18,8 +18,11 @@ Fixes: ff93872a9c61 ("clk: qcom: camcc-sc8280xp: Add sc8280xp CAMCC")
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/clk/qcom/camcc-sc8280xp.c | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
 diff --git a/drivers/clk/qcom/camcc-sc8280xp.c b/drivers/clk/qcom/camcc-sc8280xp.c
-index e4ec7e3..5ba6e54 100644
+index e8d465693dd8..6c7a508488bf 100644
 --- a/drivers/clk/qcom/camcc-sc8280xp.c
 +++ b/drivers/clk/qcom/camcc-sc8280xp.c
 @@ -667,7 +667,7 @@ static struct clk_rcg2 camcc_camnoc_axi_clk_src = {

@@ -41,7 +41,7 @@ Upstream-Status: Pending
  1 file changed, 42 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/pci/controller/dwc/pcie-designware-host.c b/drivers/pci/controller/dwc/pcie-designware-host.c
-index 55c9582b9d..99c0c79008 100644
+index 55c9582b9deb..99c0c79008b3 100644
 --- a/drivers/pci/controller/dwc/pcie-designware-host.c
 +++ b/drivers/pci/controller/dwc/pcie-designware-host.c
 @@ -1241,10 +1241,28 @@ static int dw_pcie_pme_turn_off(struct dw_pcie *pci)

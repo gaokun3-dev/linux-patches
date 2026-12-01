@@ -14,8 +14,11 @@ coordinates stay within 0..2559 and 0..1599.
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/input/touchscreen/hx-algo.c | 10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+
 diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-algo.c
-index a1eff6d..d284481 100644
+index a1eff6de0b51..d284481bfd6e 100644
 --- a/drivers/input/touchscreen/hx-algo.c
 +++ b/drivers/input/touchscreen/hx-algo.c
 @@ -1278,11 +1278,15 @@ static void hx_edge_compensate(struct hx_algo *algo, struct hx_contact *ct)

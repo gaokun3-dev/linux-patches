@@ -28,7 +28,7 @@ Upstream-Status: Pending
  1 file changed, 10 insertions(+)
 
 diff --git a/drivers/gpu/drm/panel/panel-himax-hx83121a.c b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
-index a37d875b862..1ff4606c542 100644
+index a37d875b862f..1ff4606c5426 100644
 --- a/drivers/gpu/drm/panel/panel-himax-hx83121a.c
 +++ b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
 @@ -189,6 +189,16 @@ static int himax_unprepare(struct drm_panel *panel)

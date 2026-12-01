@@ -39,7 +39,7 @@ Upstream-Status: Pending
  7 files changed, 130 insertions(+), 100 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
-index 23c1f8fc8..9fb9977c3 100644
+index 05b430bacbe8..9f1cbd64acc5 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
 @@ -792,7 +792,13 @@ static int _dpu_crtc_check_and_setup_lm_bounds(struct drm_crtc *crtc,
@@ -198,7 +198,7 @@ index 23c1f8fc8..9fb9977c3 100644
  	init_completion(&dpu_crtc->frame_done_comp);
  
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.h
-index c9f5ad157..8fc47e5b3 100644
+index c9f5ad157cfb..8fc47e5b3b8d 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.h
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.h
 @@ -176,8 +176,8 @@ struct dpu_crtc {
@@ -213,7 +213,7 @@ index c9f5ad157..8fc47e5b3 100644
  
  	/* for handling internal event thread */
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dspp.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dspp.h
-index 9fe7daaf1..15c89e77e 100644
+index 9fe7daaf1208..15c89e77e9d4 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dspp.h
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dspp.h
 @@ -121,6 +121,9 @@ struct dpu_hw_dspp {
@@ -227,7 +227,7 @@ index 9fe7daaf1..15c89e77e 100644
  
  /**
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
-index 060ea6356..3c0b0c8ce 100644
+index 463f1104e8f4..038af781a3fb 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
 @@ -31,6 +31,7 @@
@@ -252,7 +252,7 @@ index 060ea6356..3c0b0c8ce 100644
  	if (rc && rc != -ENODEV)
  		DPU_ERROR("factory panel calibration unusable: %d\n", rc);
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.h
-index 4dab93625..a214ab106 100644
+index 4dab93625152..a214ab106c49 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.h
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.h
 @@ -83,7 +83,7 @@ struct dpu_kms {
@@ -265,7 +265,7 @@ index 4dab93625..a214ab106 100644
  	/* picks the gamut, stays valid while the display is off */
  	struct drm_connector *panel_connector;
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_panel_cal.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_panel_cal.c
-index 07ec5663c..892614d02 100644
+index 07ec5663c10b..892614d022e4 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_panel_cal.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_panel_cal.c
 @@ -7,10 +7,9 @@
@@ -467,7 +467,7 @@ index 07ec5663c..892614d02 100644
  
  	ret = found == GENMASK(DPU_PANEL_CAL_GAMUTS - 1, 0) ? 0 : -EINVAL;
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_panel_cal.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_panel_cal.h
-index 2fb2f1daa..b2dc9affd 100644
+index 2fb2f1daa418..b2dc9affd7af 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_panel_cal.h
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_panel_cal.h
 @@ -5,16 +5,15 @@

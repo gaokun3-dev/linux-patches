@@ -20,7 +20,7 @@ Upstream-Status: Pending
  1 file changed, 27 insertions(+)
 
 diff --git a/drivers/net/wireless/ath/ath11k/core.c b/drivers/net/wireless/ath/ath11k/core.c
-index 0029500ff..57d2be112 100644
+index 73f54439005f..64fd9ab45a1a 100644
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
 @@ -2534,6 +2534,31 @@ static void ath11k_core_post_reconfigure_recovery(struct ath11k_base *ab)

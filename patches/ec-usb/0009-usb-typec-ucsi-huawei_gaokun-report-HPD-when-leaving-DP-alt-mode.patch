@@ -24,7 +24,7 @@ Upstream-Status: Pending
  1 file changed, 16 insertions(+), 6 deletions(-)
 
 diff --git a/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c b/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
-index 04608af..fa1775f 100644
+index 468367df4d70..b4fba9835dc9 100644
 --- a/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
 +++ b/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
 @@ -98,6 +98,7 @@ struct gaokun_ucsi_port {

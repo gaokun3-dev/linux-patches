@@ -39,10 +39,10 @@ Assisted-by: Claude:claude-opus-5-5
  2 files changed, 99 insertions(+), 23 deletions(-)
 
 diff --git a/drivers/iommu/arm/arm-smmu/arm-smmu-qcom.c b/drivers/iommu/arm/arm-smmu/arm-smmu-qcom.c
-index 8fe910cbbd..29754164ba 100644
+index 65a95f1dc951..689039a2b74d 100644
 --- a/drivers/iommu/arm/arm-smmu/arm-smmu-qcom.c
 +++ b/drivers/iommu/arm/arm-smmu/arm-smmu-qcom.c
-@@ -462,8 +462,9 @@ static int qcom_smmu_init_context(struct arm_smmu_domain *smmu_domain,
+@@ -463,8 +463,9 @@ static int qcom_smmu_init_context(struct arm_smmu_domain *smmu_domain,
   * no 16-bit VMIDs, so the VMID lives in CBAR[7:0] alone. Windows' qcsmmu8280
   * sets this up from the host; mainline arm-smmu has no secure-VMID support,
   * so build the bank here for this SoC's apps_smmu and let the iris driver map
@@ -54,7 +54,7 @@ index 8fe910cbbd..29754164ba 100644
   */
  #define QCOM_CPNP_CB_IDX	15
  #define QCOM_CPNP_CBAR		0x0001a20b	/* S1 trans, VMID 0xb = CP_NON_PIXEL */
-@@ -472,11 +473,20 @@ static int qcom_smmu_init_context(struct arm_smmu_domain *smmu_domain,
+@@ -473,11 +474,20 @@ static int qcom_smmu_init_context(struct arm_smmu_domain *smmu_domain,
  #define QCOM_VMID_CP_NON_PIXEL	0xb
  #define QCOM_CPNP_SMMU_BASE	0x15000000	/* the apps_smmu that serves iris */
  
@@ -76,7 +76,7 @@ index 8fe910cbbd..29754164ba 100644
  } qcom_cpnp = { .lock = __MUTEX_INITIALIZER(qcom_cpnp.lock) };
  
  /* Table pages are shared with CP_NON_PIXEL, like qcsmmu8280 does. */
-@@ -555,10 +565,11 @@ static irqreturn_t qcom_cpnp_fault(int irq, void *data)
+@@ -556,10 +566,11 @@ static irqreturn_t qcom_cpnp_fault(int irq, void *data)
  }
  
  /*
@@ -92,7 +92,7 @@ index 8fe910cbbd..29754164ba 100644
   */
  static void qcom_cpnp_program(struct arm_smmu_device *smmu)
  {
-@@ -584,6 +595,8 @@ static void qcom_cpnp_program(struct arm_smmu_device *smmu)
+@@ -585,6 +596,8 @@ static void qcom_cpnp_program(struct arm_smmu_device *smmu)
  	arm_smmu_cb_write(smmu, QCOM_CPNP_CB_IDX, ARM_SMMU_CB_FSR, ARM_SMMU_CB_FSR_FAULT);
  	qcom_cpnp_tlb_inv(smmu);
  	arm_smmu_cb_write(smmu, QCOM_CPNP_CB_IDX, ARM_SMMU_CB_SCTLR, sctlr);
@@ -101,7 +101,7 @@ index 8fe910cbbd..29754164ba 100644
  }
  
  static int qcom_cpnp_init(struct arm_smmu_device *smmu)
-@@ -623,18 +636,44 @@ bool qcom_iommu_cp_nonpixel_available(void)
+@@ -624,18 +637,44 @@ bool qcom_iommu_cp_nonpixel_available(void)
  EXPORT_SYMBOL_GPL(qcom_iommu_cp_nonpixel_available);
  
  /*
@@ -150,7 +150,7 @@ index 8fe910cbbd..29754164ba 100644
  
  	mutex_lock(&qcom_cpnp.lock);
  	if (!qcom_cpnp.ops) {
-@@ -642,15 +681,32 @@ int qcom_iommu_cp_nonpixel_map(unsigned long iova, phys_addr_t pa, size_t size)
+@@ -643,15 +682,32 @@ int qcom_iommu_cp_nonpixel_map(unsigned long iova, phys_addr_t pa, size_t size)
  		if (ret)
  			goto out;
  	}
@@ -188,7 +188,7 @@ index 8fe910cbbd..29754164ba 100644
  out:
  	mutex_unlock(&qcom_cpnp.lock);
  	return ret;
-@@ -660,13 +716,27 @@ EXPORT_SYMBOL_GPL(qcom_iommu_cp_nonpixel_map);
+@@ -661,13 +717,27 @@ EXPORT_SYMBOL_GPL(qcom_iommu_cp_nonpixel_map);
  void qcom_iommu_cp_nonpixel_unmap(unsigned long iova, size_t size)
  {
  	struct arm_smmu_device *smmu = qcom_cpnp.smmu;
@@ -218,7 +218,7 @@ index 8fe910cbbd..29754164ba 100644
  }
  EXPORT_SYMBOL_GPL(qcom_iommu_cp_nonpixel_unmap);
 diff --git a/include/linux/qcom_iommu_cp_nonpixel.h b/include/linux/qcom_iommu_cp_nonpixel.h
-index 5dab092e93..c21994537e 100644
+index 5dab092e93ac..c21994537e4e 100644
 --- a/include/linux/qcom_iommu_cp_nonpixel.h
 +++ b/include/linux/qcom_iommu_cp_nonpixel.h
 @@ -5,8 +5,10 @@

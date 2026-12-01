@@ -18,7 +18,7 @@ Upstream-Status: Submitted [v6, https://patch.msgid.link/20260830160025.211384-5
  1 file changed, 151 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/media/i2c/hi846.c b/drivers/media/i2c/hi846.c
-index 28bc553c3..14e58c84e 100644
+index 9b33917a446c..744d8740ea80 100644
 --- a/drivers/media/i2c/hi846.c
 +++ b/drivers/media/i2c/hi846.c
 @@ -1027,6 +1027,106 @@ static const struct hi846_reg mode_1632x1224_mipi_4lane[] = {

@@ -22,11 +22,14 @@ under-allocated the packet by 4 bytes (heap out-of-bounds write).
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/media/platform/qcom/iris/iris_ctrls.c | 97 ++++++++++++++++++-
+ 1 file changed, 92 insertions(+), 5 deletions(-)
+
 diff --git a/drivers/media/platform/qcom/iris/iris_ctrls.c b/drivers/media/platform/qcom/iris/iris_ctrls.c
-index 391e1fc5f..d33b82c4b 100644
+index 4f2633bbb49f..1411c4a235f0 100644
 --- a/drivers/media/platform/qcom/iris/iris_ctrls.c
 +++ b/drivers/media/platform/qcom/iris/iris_ctrls.c
-@@ -581,6 +581,93 @@ int iris_set_level(struct iris_inst *inst, enum platform_inst_fw_cap_type cap_id
+@@ -606,6 +606,93 @@ int iris_set_level(struct iris_inst *inst, enum platform_inst_fw_cap_type cap_id
  					     &hfi_value, sizeof(u32));
  }
  
@@ -120,7 +123,7 @@ index 391e1fc5f..d33b82c4b 100644
  int iris_set_profile_level_gen1(struct iris_inst *inst, enum platform_inst_fw_cap_type cap_id)
  {
  	const struct iris_hfi_session_ops *hfi_ops = inst->hfi_session_ops;
-@@ -588,18 +675,18 @@ int iris_set_profile_level_gen1(struct iris_inst *inst, enum platform_inst_fw_ca
+@@ -613,18 +700,18 @@ int iris_set_profile_level_gen1(struct iris_inst *inst, enum platform_inst_fw_ca
  	struct hfi_profile_level pl;
  
  	if (inst->codec == V4L2_PIX_FMT_H264) {

@@ -37,7 +37,7 @@ Upstream-Status: Pending
  1 file changed, 53 insertions(+), 6 deletions(-)
 
 diff --git a/drivers/media/i2c/hi846.c b/drivers/media/i2c/hi846.c
-index 09b8dd60e..d68412691 100644
+index 3ccd7c4a51e2..49e434fd71a1 100644
 --- a/drivers/media/i2c/hi846.c
 +++ b/drivers/media/i2c/hi846.c
 @@ -1305,6 +1305,7 @@ struct hi846 {
@@ -142,7 +142,7 @@ index 09b8dd60e..d68412691 100644
  	hi846->vblank = v4l2_ctrl_new_std(ctrl_hdlr, &hi846_ctrl_ops,
  					  V4L2_CID_VBLANK,
  					  hi846->cur_mode->frame_len -
-@@ -1901,8 +1949,7 @@ static int hi846_set_format(struct v4l2_subdev *sd,
+@@ -1902,8 +1950,7 @@ static int hi846_set_format(struct v4l2_subdev *sd,
  	mf->code = HI846_MEDIA_BUS_FORMAT;
  	mf->field = V4L2_FIELD_NONE;
  

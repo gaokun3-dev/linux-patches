@@ -52,7 +52,7 @@ Upstream-Status: Pending
  create mode 100644 drivers/input/touchscreen/himax-cascade.h
 
 diff --git a/drivers/input/touchscreen/Kconfig b/drivers/input/touchscreen/Kconfig
-index 26337661808..93309f4b57d 100644
+index 263376618083..93309f4b57d0 100644
 --- a/drivers/input/touchscreen/Kconfig
 +++ b/drivers/input/touchscreen/Kconfig
 @@ -1434,6 +1434,7 @@ config TOUCHSCREEN_HIMAX_HX83121A_SPI
@@ -65,7 +65,7 @@ index 26337661808..93309f4b57d 100644
  	  Say Y here to enable the pen-sensing cascade slave of the Himax
 diff --git a/drivers/input/touchscreen/himax-cascade.h b/drivers/input/touchscreen/himax-cascade.h
 new file mode 100644
-index 00000000000..3c077d67ba5
+index 000000000000..3c077d67ba50
 --- /dev/null
 +++ b/drivers/input/touchscreen/himax-cascade.h
 @@ -0,0 +1,24 @@
@@ -94,7 +94,7 @@ index 00000000000..3c077d67ba5
 +
 +#endif
 diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscreen/himax-spi-core.c
-index 1879a539bc3..ef9fa25186f 100644
+index 1879a539bc33..ef9fa25186f0 100644
 --- a/drivers/input/touchscreen/himax-spi-core.c
 +++ b/drivers/input/touchscreen/himax-spi-core.c
 @@ -32,6 +32,7 @@ MODULE_PARM_DESC(disable_pressure, "Disable ABS_MT_TOUCH_MAJOR and ABS_MT_PRESSU
@@ -383,7 +383,7 @@ index 1879a539bc3..ef9fa25186f 100644
  	mutex_unlock(&ts->op_lock);
  	return irq_ret;
 diff --git a/drivers/input/touchscreen/himax_hx83121a_pen.c b/drivers/input/touchscreen/himax_hx83121a_pen.c
-index 76188015c4e..95898a70e1f 100644
+index 76188015c4ec..95898a70e1f5 100644
 --- a/drivers/input/touchscreen/himax_hx83121a_pen.c
 +++ b/drivers/input/touchscreen/himax_hx83121a_pen.c
 @@ -19,7 +19,12 @@
@@ -537,7 +537,7 @@ index 76188015c4e..95898a70e1f 100644
  	init_waitqueue_head(&p->wq);
  	spi_set_drvdata(spi, p);
 diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-algo.c
-index 0682fca1734..3f2ce8e2d09 100644
+index 0682fca17344..3f2ce8e2d09b 100644
 --- a/drivers/input/touchscreen/hx-algo.c
 +++ b/drivers/input/touchscreen/hx-algo.c
 @@ -102,6 +102,7 @@ void hx_algo_init_defaults(struct hx_algo *algo)
@@ -549,7 +549,7 @@ index 0682fca1734..3f2ce8e2d09 100644
  
  /* ======================================================================== */
 diff --git a/drivers/input/touchscreen/hx-algo.h b/drivers/input/touchscreen/hx-algo.h
-index 5d7c8f2d75e..7aeb024f631 100644
+index 5d7c8f2d75e7..7aeb024f6318 100644
 --- a/drivers/input/touchscreen/hx-algo.h
 +++ b/drivers/input/touchscreen/hx-algo.h
 @@ -171,6 +171,8 @@ struct hx_stats {

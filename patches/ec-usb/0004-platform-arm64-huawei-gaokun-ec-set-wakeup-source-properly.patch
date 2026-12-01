@@ -13,7 +13,7 @@ Upstream-Status: Pending
  2 files changed, 2 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/platform/arm64/huawei-gaokun-ec.c b/drivers/platform/arm64/huawei-gaokun-ec.c
-index b51dbd36e..e9c4e7247 100644
+index 3f776909bb9d..a59b234be037 100644
 --- a/drivers/platform/arm64/huawei-gaokun-ec.c
 +++ b/drivers/platform/arm64/huawei-gaokun-ec.c
 @@ -780,6 +780,7 @@ static int gaokun_ec_probe(struct i2c_client *client)
@@ -25,7 +25,7 @@ index b51dbd36e..e9c4e7247 100644
  
  	ec->enable_gpio = devm_gpiod_get_optional(dev, "enable",
 diff --git a/drivers/power/supply/huawei-gaokun-battery.c b/drivers/power/supply/huawei-gaokun-battery.c
-index c8bef3a1d..6212b0068 100644
+index 04203fc2f17b..933cceffb111 100644
 --- a/drivers/power/supply/huawei-gaokun-battery.c
 +++ b/drivers/power/supply/huawei-gaokun-battery.c
 @@ -613,6 +613,7 @@ static int gaokun_psy_probe(struct auxiliary_device *adev,

@@ -31,7 +31,7 @@ Upstream-Status: Pending
  2 files changed, 29 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/pci/controller/dwc/pcie-designware-host.c b/drivers/pci/controller/dwc/pcie-designware-host.c
-index c70e4daae68..0ab32f09d36 100644
+index c70e4daae68d..0ab32f09d364 100644
 --- a/drivers/pci/controller/dwc/pcie-designware-host.c
 +++ b/drivers/pci/controller/dwc/pcie-designware-host.c
 @@ -24,6 +24,12 @@
@@ -106,7 +106,7 @@ index c70e4daae68..0ab32f09d36 100644
  		pci->pp.ops->post_init(&pci->pp);
  
 diff --git a/drivers/pci/controller/dwc/pcie-designware.h b/drivers/pci/controller/dwc/pcie-designware.h
-index 6d788aa0001..a072c61574f 100644
+index 6d788aa00011..a072c61574ff 100644
 --- a/drivers/pci/controller/dwc/pcie-designware.h
 +++ b/drivers/pci/controller/dwc/pcie-designware.h
 @@ -577,6 +577,7 @@ struct dw_pcie {

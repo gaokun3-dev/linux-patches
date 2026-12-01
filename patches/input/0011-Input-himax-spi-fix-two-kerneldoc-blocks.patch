@@ -8,10 +8,14 @@ six W=1 kernel-doc warnings.
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/input/touchscreen/himax-spi-core.c | 19 +++++++++++--------
+ 1 file changed, 11 insertions(+), 8 deletions(-)
+
 diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscreen/himax-spi-core.c
+index 4d86e784a09a..4f07724da8b6 100644
 --- a/drivers/input/touchscreen/himax-spi-core.c
 +++ b/drivers/input/touchscreen/himax-spi-core.c
-@@ -434,11 +434,14 @@
+@@ -434,11 +434,14 @@ static void himax_mcu_ic_reset(struct himax_ts_data *ts, bool int_off)
  }
  
  /**
@@ -30,7 +34,7 @@ diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscr
   */
  static int himax_sense_off(struct himax_ts_data *ts, bool check_en)
  {
-@@ -528,11 +531,11 @@
+@@ -528,11 +531,11 @@ static int hx83102j_sense_off(struct himax_ts_data *ts, bool check_en)
  }
  
  /**

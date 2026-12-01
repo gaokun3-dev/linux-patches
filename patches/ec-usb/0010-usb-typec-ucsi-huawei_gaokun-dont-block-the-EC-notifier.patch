@@ -30,7 +30,7 @@ Upstream-Status: Pending
  1 file changed, 38 insertions(+), 38 deletions(-)
 
 diff --git a/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c b/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
-index fa1775f..2d8b249 100644
+index b4fba9835dc9..cb4f4360fb8a 100644
 --- a/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
 +++ b/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
 @@ -8,7 +8,6 @@
@@ -173,7 +173,7 @@ index fa1775f..2d8b249 100644
  
  		return NOTIFY_OK;
  
-@@ -442,7 +441,6 @@ static int gaokun_ucsi_ports_init(struct gaokun_ucsi *uec)
+@@ -441,7 +440,6 @@ static int gaokun_ucsi_ports_init(struct gaokun_ucsi *uec)
  		ucsi_port->ccx = USBC_CCX_NONE;
  		ucsi_port->idx = i;
  		ucsi_port->ucsi = uec;
@@ -181,7 +181,7 @@ index fa1775f..2d8b249 100644
  		spin_lock_init(&ucsi_port->lock);
  	}
  
-@@ -529,6 +527,7 @@ static int gaokun_ucsi_probe(struct auxiliary_device *adev,
+@@ -528,6 +526,7 @@ static int gaokun_ucsi_probe(struct auxiliary_device *adev,
  	uec->nb.notifier_call = gaokun_ucsi_notify;
  
  	INIT_DELAYED_WORK(&uec->work, gaokun_ucsi_register_worker);
@@ -189,7 +189,7 @@ index fa1775f..2d8b249 100644
  
  	ret = gaokun_ucsi_ports_init(uec);
  	if (ret)
-@@ -553,10 +552,11 @@ static void gaokun_ucsi_remove(struct auxiliary_device *adev)
+@@ -552,10 +551,11 @@ static void gaokun_ucsi_remove(struct auxiliary_device *adev)
  	int i;
  
  	disable_delayed_work_sync(&uec->work);

@@ -19,7 +19,7 @@ Upstream-Status: Pending
  1 file changed, 56 insertions(+), 16 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-camera.dtsi b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-camera.dtsi
-index bd629db171..ab2002fd9d 100644
+index bd629db171ed..ab2002fd9d85 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-camera.dtsi
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-camera.dtsi
 @@ -151,12 +151,14 @@ &camss {

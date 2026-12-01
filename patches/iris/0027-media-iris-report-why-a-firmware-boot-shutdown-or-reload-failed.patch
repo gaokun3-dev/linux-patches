@@ -27,7 +27,7 @@ Upstream-Status: Pending
  3 files changed, 38 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/iris/iris_core.c b/drivers/media/platform/qcom/iris/iris_core.c
-index d0e13c81d45..cce4e4c2b47 100644
+index d0e13c81d452..cce4e4c2b478 100644
 --- a/drivers/media/platform/qcom/iris/iris_core.c
 +++ b/drivers/media/platform/qcom/iris/iris_core.c
 @@ -179,11 +179,17 @@ int iris_core_init(struct iris_core *core)
@@ -50,7 +50,7 @@ index d0e13c81d45..cce4e4c2b47 100644
  
  	mutex_unlock(&core->init_lock);
 diff --git a/drivers/media/platform/qcom/iris/iris_firmware.c b/drivers/media/platform/qcom/iris/iris_firmware.c
-index 21f57d37da1..8582cb0f466 100644
+index 21f57d37da18..8582cb0f466d 100644
 --- a/drivers/media/platform/qcom/iris/iris_firmware.c
 +++ b/drivers/media/platform/qcom/iris/iris_firmware.c
 @@ -247,7 +247,7 @@ int iris_fw_load(struct iris_core *core)
@@ -78,7 +78,7 @@ index 21f57d37da1..8582cb0f466 100644
  
  int iris_set_hw_state(struct iris_core *core, bool resume)
 diff --git a/drivers/media/platform/qcom/iris/iris_vpu_common.c b/drivers/media/platform/qcom/iris/iris_vpu_common.c
-index b640dc8fec1..713d115e211 100644
+index b640dc8fec17..713d115e2111 100644
 --- a/drivers/media/platform/qcom/iris/iris_vpu_common.c
 +++ b/drivers/media/platform/qcom/iris/iris_vpu_common.c
 @@ -71,12 +71,33 @@ static void iris_vpu_setup_ucregion_memory_map(struct iris_core *core)

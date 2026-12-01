@@ -13,8 +13,11 @@ explicitly so gdsc_init() preserves the hardware clock-disable wait window.
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/clk/qcom/camcc-sc8280xp.c | 24 ++++++++++++++++++++++++
+ 1 file changed, 24 insertions(+)
+
 diff --git a/drivers/clk/qcom/camcc-sc8280xp.c b/drivers/clk/qcom/camcc-sc8280xp.c
-index 660d865..e4ec7e3 100644
+index b0f1d40d1df5..e8d465693dd8 100644
 --- a/drivers/clk/qcom/camcc-sc8280xp.c
 +++ b/drivers/clk/qcom/camcc-sc8280xp.c
 @@ -2711,6 +2711,9 @@ static struct gdsc titan_top_gdsc;

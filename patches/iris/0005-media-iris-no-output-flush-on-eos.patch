@@ -17,8 +17,13 @@ m2m stopped state in iris_vdec_start_cmd().
 Origin: local
 Upstream-Status: Inappropriate [firmware workaround]
 ---
+ .../qcom/iris/iris_hfi_gen1_response.c        | 25 +++++++++++++------
+ .../media/platform/qcom/iris/iris_instance.h  |  2 ++
+ drivers/media/platform/qcom/iris/iris_vdec.c  | 18 +++++++++++++
+ 3 files changed, 37 insertions(+), 8 deletions(-)
+
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c
-index bfd7495..314167f 100644
+index ffa98139f0eb..f22655890db3 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c
 @@ -425,14 +425,23 @@ static void iris_hfi_gen1_session_ftb_done(struct iris_inst *inst, void *packet)
@@ -54,10 +59,10 @@ index bfd7495..314167f 100644
  		iris_inst_sub_state_change_drain_last(inst);
  	}
 diff --git a/drivers/media/platform/qcom/iris/iris_instance.h b/drivers/media/platform/qcom/iris/iris_instance.h
-index c157a01..71ed2ea 100644
+index 9929aa5e2f38..8f9b4a1fc144 100644
 --- a/drivers/media/platform/qcom/iris/iris_instance.h
 +++ b/drivers/media/platform/qcom/iris/iris_instance.h
-@@ -36,6 +36,8 @@ enum iris_fmt_type_cap {
+@@ -24,6 +24,8 @@ struct iris_hfi_session_ops;
   * then both streamon) is carried out; see iris_vdec.c.
   */
  extern unsigned int iris_seek_mode;
@@ -67,10 +72,10 @@ index c157a01..71ed2ea 100644
  /**
   * struct iris_inst - holds per video instance parameters
 diff --git a/drivers/media/platform/qcom/iris/iris_vdec.c b/drivers/media/platform/qcom/iris/iris_vdec.c
-index f25b7da..15e2164 100644
+index 6a9c379d8081..f422f873d35f 100644
 --- a/drivers/media/platform/qcom/iris/iris_vdec.c
 +++ b/drivers/media/platform/qcom/iris/iris_vdec.c
-@@ -378,6 +378,15 @@ unsigned int iris_seek_mode = 1;
+@@ -386,6 +386,15 @@ unsigned int iris_seek_mode = 1;
  module_param_named(seek_mode, iris_seek_mode, uint, 0644);
  MODULE_PARM_DESC(seek_mode, "gaokun3: decoder seek (OUTPUT streamoff after CAPTURE streamoff): 1 flush and continue like venus (default), 0 upstream STOP + restart");
  
@@ -86,7 +91,7 @@ index f25b7da..15e2164 100644
  int iris_vdec_streamon_input(struct iris_inst *inst)
  {
  	int ret;
-@@ -561,6 +570,15 @@ int iris_vdec_start_cmd(struct iris_inst *inst)
+@@ -569,6 +578,15 @@ int iris_vdec_start_cmd(struct iris_inst *inst)
  		return -EBUSY;
  	}
  

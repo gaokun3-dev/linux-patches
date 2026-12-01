@@ -27,7 +27,7 @@ Upstream-Status: Backport [https://patch.msgid.link/20261119-work-fs-pid1_unshar
  1 file changed, 21 insertions(+), 11 deletions(-)
 
 diff --git a/fs/fs_struct.c b/fs/fs_struct.c
-index 34699f3b6f..538eaaecba 100644
+index 34699f3b6f88..538eaaecbadf 100644
 --- a/fs/fs_struct.c
 +++ b/fs/fs_struct.c
 @@ -53,6 +53,21 @@ static inline int replace_path(struct path *p, const struct path *old, const str
@@ -79,6 +79,3 @@ index 34699f3b6f..538eaaecba 100644
  	while (count--)
  		path_put(old_root);
  }
--- 
-2.53.0
-

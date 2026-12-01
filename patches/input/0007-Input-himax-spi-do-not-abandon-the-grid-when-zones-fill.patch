@@ -13,10 +13,15 @@ replace the weakest existing zone if the new zone has a larger signal_sum.
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/input/touchscreen/hx-algo.c | 37 +++++++++++++++++++++++++----
+ drivers/input/touchscreen/hx-algo.h |  3 +++
+ 2 files changed, 36 insertions(+), 4 deletions(-)
+
 diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-algo.c
+index a683618fe15f..5cb5f6a13f01 100644
 --- a/drivers/input/touchscreen/hx-algo.c
 +++ b/drivers/input/touchscreen/hx-algo.c
-@@ -343,15 +343,40 @@
+@@ -343,15 +343,40 @@ void hx_detect_macro_zones(struct hx_algo *algo)
  		for (c = 0; c < HX_COLS; c++) {
  			int idx = r * HX_COLS + c;
  			struct hx_macro_zone *zone;
@@ -60,7 +65,7 @@ diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-
  			zone->area       = 0;
  			zone->signal_sum = 0;
  			zone->min_r = r;  zone->max_r = r;
-@@ -398,7 +423,11 @@
+@@ -398,7 +423,11 @@ void hx_detect_macro_zones(struct hx_algo *algo)
  				}
  			}
  
@@ -74,9 +79,10 @@ diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-
  	}
  }
 diff --git a/drivers/input/touchscreen/hx-algo.h b/drivers/input/touchscreen/hx-algo.h
+index ef1db27c165b..79fc3574b489 100644
 --- a/drivers/input/touchscreen/hx-algo.h
 +++ b/drivers/input/touchscreen/hx-algo.h
-@@ -114,6 +114,9 @@
+@@ -114,6 +114,9 @@ struct hx_algo {
  	/* ---- Detection results ---- */
  	struct hx_macro_zone zones[HX_MAX_ZONES];
  	u8   zone_count;

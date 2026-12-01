@@ -30,7 +30,7 @@ Upstream-Status: Pending
  1 file changed, 28 insertions(+), 7 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
-index af8106071..b43d86c57 100644
+index 0e9bce2111db..04af8cec3990 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
 @@ -842,20 +842,41 @@ static int iris_hfi_gen1_set_resolution(struct iris_inst *inst, u32 plane)

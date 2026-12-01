@@ -36,7 +36,7 @@ Upstream-Status: Pending
  5 files changed, 30 insertions(+)
 
 diff --git a/net/mac80211/agg-rx.c b/net/mac80211/agg-rx.c
-index 9629e0006..98bba1603 100644
+index 01d6703767c6..78bea9cd0a22 100644
 --- a/net/mac80211/agg-rx.c
 +++ b/net/mac80211/agg-rx.c
 @@ -460,6 +460,7 @@ void __ieee80211_start_rx_ba_session(struct sta_info *sta,
@@ -72,10 +72,10 @@ index 9629e0006..98bba1603 100644
  				     struct sta_info *sta,
  				     struct ieee80211_mgmt *mgmt,
 diff --git a/net/mac80211/ieee80211_i.h b/net/mac80211/ieee80211_i.h
-index 056437041..a36574cb5 100644
+index 7a64aef6890d..9f853345655a 100644
 --- a/net/mac80211/ieee80211_i.h
 +++ b/net/mac80211/ieee80211_i.h
-@@ -2288,6 +2288,7 @@ void __ieee80211_start_rx_ba_session(struct sta_info *sta,
+@@ -2328,6 +2328,7 @@ void __ieee80211_start_rx_ba_session(struct sta_info *sta,
  				     u16 buf_size, bool tx, bool auto_seq,
  				     bool req_ndp,
  				     const u8 addba_ext_data);
@@ -84,7 +84,7 @@ index 056437041..a36574cb5 100644
  					 enum ieee80211_agg_stop_reason reason);
  void ieee80211_process_delba(struct ieee80211_sub_if_data *sdata,
 diff --git a/net/mac80211/pm.c b/net/mac80211/pm.c
-index c6dc494ad..f239e6355 100644
+index c6dc494ada91..f239e6355b91 100644
 --- a/net/mac80211/pm.c
 +++ b/net/mac80211/pm.c
 @@ -44,6 +44,11 @@ int __ieee80211_suspend(struct ieee80211_hw *hw, struct cfg80211_wowlan *wowlan,
@@ -108,10 +108,10 @@ index c6dc494ad..f239e6355 100644
  			}
  			ieee80211_wake_queues_by_reason(hw,
 diff --git a/net/mac80211/sta_info.h b/net/mac80211/sta_info.h
-index 5da3142d8..29c785a10 100644
+index 8942541375b2..62c43e5532ea 100644
 --- a/net/mac80211/sta_info.h
 +++ b/net/mac80211/sta_info.h
-@@ -275,6 +275,8 @@ struct tid_ampdu_rx {
+@@ -276,6 +276,8 @@ struct tid_ampdu_rx {
   * @agg_session_valid: bitmap indicating which TID has a rx BA session open on
   * @unexpected_agg: bitmap indicating which TID already sent a delBA due to
   *	unexpected aggregation related frames outside a session
@@ -120,7 +120,7 @@ index 5da3142d8..29c785a10 100644
   * @work: work struct for starting/stopping aggregation
   * @tid_tx: aggregation info for Tx per TID
   * @tid_start_tx: sessions where start was requested, not just protected
-@@ -292,6 +294,7 @@ struct sta_ampdu_mlme {
+@@ -293,6 +295,7 @@ struct sta_ampdu_mlme {
  	unsigned long tid_rx_manage_offl[BITS_TO_LONGS(2 * IEEE80211_NUM_TIDS)];
  	unsigned long agg_session_valid[BITS_TO_LONGS(IEEE80211_NUM_TIDS)];
  	unsigned long unexpected_agg[BITS_TO_LONGS(IEEE80211_NUM_TIDS)];
@@ -129,10 +129,10 @@ index 5da3142d8..29c785a10 100644
  	struct wiphy_work work;
  	struct tid_ampdu_tx __rcu *tid_tx[IEEE80211_NUM_TIDS];
 diff --git a/net/mac80211/util.c b/net/mac80211/util.c
-index 59f73dabe..af88319a1 100644
+index 44feb80274c6..f919c69cb982 100644
 --- a/net/mac80211/util.c
 +++ b/net/mac80211/util.c
-@@ -2318,6 +2318,8 @@ int ieee80211_reconfig(struct ieee80211_local *local)
+@@ -2340,6 +2340,8 @@ int ieee80211_reconfig(struct ieee80211_local *local)
  				ieee80211_sta_tear_down_BA_sessions(
  						sta, AGG_STOP_LOCAL_REQUEST);
  			clear_sta_flag(sta, WLAN_STA_BLOCK_BA);

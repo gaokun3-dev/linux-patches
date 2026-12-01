@@ -39,7 +39,7 @@ Upstream-Status: Pending
  1 file changed, 144 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp.dtsi b/arch/arm64/boot/dts/qcom/sc8280xp.dtsi
-index 3155e2830e..f6a742422d 100644
+index 3155e2830e1b..f6a742422d37 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp.dtsi
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp.dtsi
 @@ -7127,9 +7127,27 @@ aoss-critical {

@@ -35,7 +35,7 @@ Upstream-Status: Pending
  1 file changed, 11 insertions(+), 11 deletions(-)
 
 diff --git a/drivers/media/i2c/hi846.c b/drivers/media/i2c/hi846.c
-index 5117be0bba..245407721e 100644
+index fb69aa4d08a8..57a701162c9f 100644
 --- a/drivers/media/i2c/hi846.c
 +++ b/drivers/media/i2c/hi846.c
 @@ -1170,8 +1170,8 @@ static const struct hi846_mode supported_modes[] = {
@@ -93,7 +93,7 @@ index 5117be0bba..245407721e 100644
  			.width = 3264,
  			.height = 2448,
  		},
-@@ -2062,7 +2062,6 @@ static int hi846_get_selection(struct v4l2_subdev *sd,
+@@ -2064,7 +2064,6 @@ static int hi846_get_selection(struct v4l2_subdev *sd,
  
  	switch (sel->target) {
  	case V4L2_SEL_TGT_CROP:
@@ -101,7 +101,7 @@ index 5117be0bba..245407721e 100644
  		mutex_lock(&hi846->mutex);
  		switch (sel->which) {
  		case V4L2_SUBDEV_FORMAT_TRY:
-@@ -2074,6 +2073,7 @@ static int hi846_get_selection(struct v4l2_subdev *sd,
+@@ -2076,6 +2075,7 @@ static int hi846_get_selection(struct v4l2_subdev *sd,
  		}
  		mutex_unlock(&hi846->mutex);
  		return 0;

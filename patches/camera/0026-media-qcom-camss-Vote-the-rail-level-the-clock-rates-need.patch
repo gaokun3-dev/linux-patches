@@ -38,7 +38,7 @@ Upstream-Status: Pending
  7 files changed, 190 insertions(+), 11 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/camss/camss-csid.c b/drivers/media/platform/qcom/camss/camss-csid.c
-index 3ee13045e75..23678e4803c 100644
+index 3ee13045e75b..23678e4803cd 100644
 --- a/drivers/media/platform/qcom/camss/camss-csid.c
 +++ b/drivers/media/platform/qcom/camss/camss-csid.c
 @@ -728,7 +728,7 @@ static int csid_set_power(struct v4l2_subdev *sd, int on)
@@ -60,7 +60,7 @@ index 3ee13045e75..23678e4803c 100644
  				       csid->supplies);
  		pm_runtime_put_sync(dev);
 diff --git a/drivers/media/platform/qcom/camss/camss-csiphy.c b/drivers/media/platform/qcom/camss/camss-csiphy.c
-index 88e7ab310e4..068b0fefd1c 100644
+index 88e7ab310e42..068b0fefd1c0 100644
 --- a/drivers/media/platform/qcom/camss/camss-csiphy.c
 +++ b/drivers/media/platform/qcom/camss/camss-csiphy.c
 @@ -245,7 +245,7 @@ static int csiphy_set_power_legacy(struct v4l2_subdev *sd, int on)
@@ -73,7 +73,7 @@ index 88e7ab310e4..068b0fefd1c 100644
  		regulator_bulk_disable(csiphy->num_supplies, csiphy->supplies);
  
 diff --git a/drivers/media/platform/qcom/camss/camss-ispif.c b/drivers/media/platform/qcom/camss/camss-ispif.c
-index 4f08c6de43c..e71b15d5f1b 100644
+index 4f08c6de43c6..e71b15d5f1b6 100644
 --- a/drivers/media/platform/qcom/camss/camss-ispif.c
 +++ b/drivers/media/platform/qcom/camss/camss-ispif.c
 @@ -341,7 +341,8 @@ static int ispif_reset(struct ispif_device *ispif, u8 vfe_id)
@@ -105,7 +105,7 @@ index 4f08c6de43c..e71b15d5f1b 100644
  		}
  
 diff --git a/drivers/media/platform/qcom/camss/camss-tpg.c b/drivers/media/platform/qcom/camss/camss-tpg.c
-index 3caa95819b3..1b0630a9fdb 100644
+index 3caa95819b39..1b0630a9fdbf 100644
 --- a/drivers/media/platform/qcom/camss/camss-tpg.c
 +++ b/drivers/media/platform/qcom/camss/camss-tpg.c
 @@ -180,7 +180,7 @@ static int tpg_set_power(struct v4l2_subdev *sd, int on)
@@ -118,7 +118,7 @@ index 3caa95819b3..1b0630a9fdb 100644
  		pm_runtime_put_sync(dev);
  	}
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe.c b/drivers/media/platform/qcom/camss/camss-vfe.c
-index 29bca513da1..ac0a5a90862 100644
+index 29bca513da1a..ac0a5a908621 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe.c
 @@ -1219,7 +1219,7 @@ int vfe_get(struct vfe_device *vfe)
@@ -140,7 +140,7 @@ index 29bca513da1..ac0a5a90862 100644
  		vfe->res->hw_ops->pm_domain_off(vfe);
  	}
 diff --git a/drivers/media/platform/qcom/camss/camss.c b/drivers/media/platform/qcom/camss/camss.c
-index 78839a06c9b..96078168962 100644
+index 78839a06c9b3..960781689627 100644
 --- a/drivers/media/platform/qcom/camss/camss.c
 +++ b/drivers/media/platform/qcom/camss/camss.c
 @@ -8,6 +8,7 @@
@@ -376,7 +376,7 @@ index 78839a06c9b..96078168962 100644
  
  static const struct camss_resources sc7280_resources = {
 diff --git a/drivers/media/platform/qcom/camss/camss.h b/drivers/media/platform/qcom/camss/camss.h
-index f87987cd80b..f5756ad8118 100644
+index f87987cd80b0..f5756ad8118f 100644
 --- a/drivers/media/platform/qcom/camss/camss.h
 +++ b/drivers/media/platform/qcom/camss/camss.h
 @@ -104,6 +104,20 @@ enum icc_count {

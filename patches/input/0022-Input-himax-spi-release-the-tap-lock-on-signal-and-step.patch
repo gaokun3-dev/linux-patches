@@ -16,8 +16,13 @@ cross the full tap radius while lift-off centroid drift stays locked:
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/input/touchscreen/himax-spi-core.c |  8 +++
+ drivers/input/touchscreen/hx-algo.c        | 68 ++++++++++++++++++----
+ drivers/input/touchscreen/hx-algo.h        | 22 +++++--
+ 3 files changed, 80 insertions(+), 18 deletions(-)
+
 diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscreen/himax-spi-core.c
-index 17f8ad0..9d9e118 100644
+index d2f242f41a47..dc3f038d2157 100644
 --- a/drivers/input/touchscreen/himax-spi-core.c
 +++ b/drivers/input/touchscreen/himax-spi-core.c
 @@ -1117,6 +1117,10 @@ HX_ALGO_ATTR_BOOL_RW(zone_split);
@@ -43,7 +48,7 @@ index 17f8ad0..9d9e118 100644
  	&dev_attr_track_filter_beta.attr,
  	&dev_attr_track_filter_dcutoff.attr,
 diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-algo.c
-index 17fe45d..0bd19a6 100644
+index 17fe45de5242..0bd19a6a44e9 100644
 --- a/drivers/input/touchscreen/hx-algo.c
 +++ b/drivers/input/touchscreen/hx-algo.c
 @@ -93,8 +93,12 @@ void hx_algo_init_defaults(struct hx_algo *algo)
@@ -165,7 +170,7 @@ index 17fe45d..0bd19a6 100644
  		/* Record what this contact looked like when it was born. */
  		algo->stats.tracks_new++;
 diff --git a/drivers/input/touchscreen/hx-algo.h b/drivers/input/touchscreen/hx-algo.h
-index df4d205..75fbfcd 100644
+index df4d205b700c..75fbfcdb566d 100644
 --- a/drivers/input/touchscreen/hx-algo.h
 +++ b/drivers/input/touchscreen/hx-algo.h
 @@ -100,18 +100,21 @@ struct hx_track {

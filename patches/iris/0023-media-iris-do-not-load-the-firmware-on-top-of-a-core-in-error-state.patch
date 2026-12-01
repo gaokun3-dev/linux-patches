@@ -46,7 +46,7 @@ Upstream-Status: Pending
  3 files changed, 87 insertions(+), 16 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/iris/iris_core.c b/drivers/media/platform/qcom/iris/iris_core.c
-index d558475986f..cfb69290387 100644
+index d558475986ff..cfb69290387d 100644
 --- a/drivers/media/platform/qcom/iris/iris_core.c
 +++ b/drivers/media/platform/qcom/iris/iris_core.c
 @@ -11,28 +11,45 @@
@@ -193,7 +193,7 @@ index d558475986f..cfb69290387 100644
 +	mutex_unlock(&core->init_lock);
 +}
 diff --git a/drivers/media/platform/qcom/iris/iris_core.h b/drivers/media/platform/qcom/iris/iris_core.h
-index a65d5da6c02..fdce3e106d6 100644
+index a65d5da6c022..fdce3e106d67 100644
 --- a/drivers/media/platform/qcom/iris/iris_core.h
 +++ b/drivers/media/platform/qcom/iris/iris_core.h
 @@ -71,6 +71,8 @@ struct qcom_ubwc_cfg_data;
@@ -221,7 +221,7 @@ index a65d5da6c02..fdce3e106d6 100644
  
  #endif
 diff --git a/drivers/media/platform/qcom/iris/iris_probe.c b/drivers/media/platform/qcom/iris/iris_probe.c
-index 79e78e50761..ba635b33a89 100644
+index 79e78e50761d..ba635b33a89b 100644
 --- a/drivers/media/platform/qcom/iris/iris_probe.c
 +++ b/drivers/media/platform/qcom/iris/iris_probe.c
 @@ -269,6 +269,7 @@ static void iris_remove(struct platform_device *pdev)

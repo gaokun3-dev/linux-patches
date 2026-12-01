@@ -9,11 +9,14 @@ streaming.
 Origin: local
 Upstream-Status: Pending
 ---
+ .../boot/dts/qcom/sc8280xp-huawei-gaokun3-camera.dtsi  | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-camera.dtsi b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-camera.dtsi
-index 44b09c8..9c511c8 100644
+index 10d0e3d71e10..d41f2ec66cea 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-camera.dtsi
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-camera.dtsi
-@@ -225,6 +225,16 @@
+@@ -225,6 +225,16 @@ camera_rear: camera@36 {
  
  		lens-focus = <&voice_coil_motor>;
  
@@ -30,6 +33,3 @@ index 44b09c8..9c511c8 100644
  		orientation = <1>;
  		/* Counter-clockwise (video-interface-devices.yaml). Confirmed on
  		 * device 2026-09-24: preview upright, SENSOR_ORIENTATION 180. */
--- 
-2.50.1 (Apple Git-155)
-

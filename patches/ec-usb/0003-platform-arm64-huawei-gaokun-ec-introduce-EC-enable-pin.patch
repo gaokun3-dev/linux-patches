@@ -12,7 +12,7 @@ Upstream-Status: Pending
  1 file changed, 33 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/platform/arm64/huawei-gaokun-ec.c b/drivers/platform/arm64/huawei-gaokun-ec.c
-index fd8a30bd8..b51dbd36e 100644
+index 30585a8d1fcf..3f776909bb9d 100644
 --- a/drivers/platform/arm64/huawei-gaokun-ec.c
 +++ b/drivers/platform/arm64/huawei-gaokun-ec.c
 @@ -9,6 +9,7 @@

@@ -45,7 +45,7 @@ Upstream-Status: Pending
  4 files changed, 52 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/iris/iris_buffer.c b/drivers/media/platform/qcom/iris/iris_buffer.c
-index 563b37be6..2b23d4bb5 100644
+index b3574762d97b..4433d70d1972 100644
 --- a/drivers/media/platform/qcom/iris/iris_buffer.c
 +++ b/drivers/media/platform/qcom/iris/iris_buffer.c
 @@ -493,6 +493,26 @@ static u32 iris_dec_bitstream_buffer_size(struct iris_inst *inst)
@@ -76,7 +76,7 @@ index 563b37be6..2b23d4bb5 100644
  {
  	u32 aligned_width, aligned_height, bitstream_size, yuv_size;
 diff --git a/drivers/media/platform/qcom/iris/iris_buffer.h b/drivers/media/platform/qcom/iris/iris_buffer.h
-index cbc7678ae..e97faa28a 100644
+index 37cce5f047ef..ac4c96e1f490 100644
 --- a/drivers/media/platform/qcom/iris/iris_buffer.h
 +++ b/drivers/media/platform/qcom/iris/iris_buffer.h
 @@ -113,6 +113,7 @@ struct iris_buffers {
@@ -88,7 +88,7 @@ index cbc7678ae..e97faa28a 100644
  int iris_create_internal_buffers(struct iris_inst *inst, u32 plane);
  int iris_queue_internal_buffers(struct iris_inst *inst, u32 plane);
 diff --git a/drivers/media/platform/qcom/iris/iris_vb2.c b/drivers/media/platform/qcom/iris/iris_vb2.c
-index 8faf709c2..936d00cc2 100644
+index 8faf709c26c1..936d00cc2a47 100644
 --- a/drivers/media/platform/qcom/iris/iris_vb2.c
 +++ b/drivers/media/platform/qcom/iris/iris_vb2.c
 @@ -272,9 +272,21 @@ int iris_vb2_buf_prepare(struct vb2_buffer *vb)
@@ -117,10 +117,10 @@ index 8faf709c2..936d00cc2 100644
  	return 0;
  }
 diff --git a/drivers/media/platform/qcom/iris/iris_vdec.c b/drivers/media/platform/qcom/iris/iris_vdec.c
-index 5874dc6cb..a5537b315 100644
+index 68f1289b2351..d9a921969861 100644
 --- a/drivers/media/platform/qcom/iris/iris_vdec.c
 +++ b/drivers/media/platform/qcom/iris/iris_vdec.c
-@@ -205,6 +205,20 @@ int iris_vdec_try_fmt(struct iris_inst *inst, struct v4l2_format *f)
+@@ -213,6 +213,20 @@ int iris_vdec_try_fmt(struct iris_inst *inst, struct v4l2_format *f)
  	return 0;
  }
  
@@ -141,7 +141,7 @@ index 5874dc6cb..a5537b315 100644
  int iris_vdec_s_fmt(struct iris_inst *inst, struct v4l2_format *f)
  {
  	struct v4l2_format *fmt, *output_fmt;
-@@ -241,7 +255,8 @@ int iris_vdec_s_fmt(struct iris_inst *inst, struct v4l2_format *f)
+@@ -249,7 +263,8 @@ int iris_vdec_s_fmt(struct iris_inst *inst, struct v4l2_format *f)
  		fmt->fmt.pix_mp.height = ALIGN(f->fmt.pix_mp.height, codec_align);
  		fmt->fmt.pix_mp.num_planes = 1;
  		fmt->fmt.pix_mp.plane_fmt[0].bytesperline = 0;

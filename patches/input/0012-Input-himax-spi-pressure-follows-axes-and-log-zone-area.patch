@@ -13,10 +13,16 @@ hx_contact and include it in algo/contacts_log.
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/input/touchscreen/himax-spi-core.c | 14 +++++++++++---
+ drivers/input/touchscreen/hx-algo.c        | 10 ++++++++++
+ drivers/input/touchscreen/hx-algo.h        |  2 ++
+ 3 files changed, 23 insertions(+), 3 deletions(-)
+
 diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscreen/himax-spi-core.c
+index 4f07724da8b6..12ab187b25c0 100644
 --- a/drivers/input/touchscreen/himax-spi-core.c
 +++ b/drivers/input/touchscreen/himax-spi-core.c
-@@ -1126,16 +1126,17 @@
+@@ -1126,16 +1126,17 @@ static ssize_t contacts_log_show(struct device *dev,
  	struct hx_algo *algo = ((struct himax_ts_data *)dev_get_drvdata(dev))->algo;
  	int n = 0, k;
  
@@ -37,7 +43,7 @@ diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscr
  	}
  	return n;
  }
-@@ -1627,6 +1628,13 @@
+@@ -1627,6 +1628,13 @@ static int himax_spi_probe(struct spi_device *spi)
  	if (!ts->algo)
  		return -ENOMEM;
  	hx_algo_init_defaults(ts->algo);
@@ -52,9 +58,10 @@ diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscr
  	spin_lock_init(&ts->irq_lock);
  	mutex_init(&ts->op_lock);
 diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-algo.c
+index 404a22e3e37f..acbcd6ac00d7 100644
 --- a/drivers/input/touchscreen/hx-algo.c
 +++ b/drivers/input/touchscreen/hx-algo.c
-@@ -1005,6 +1005,14 @@
+@@ -1005,6 +1005,14 @@ void hx_expand_and_resolve(struct hx_algo *algo,
  		clean = hx_expand_single_peak(algo, i, ct);
  		if (!clean)
  			hx_local_centroid(algo, i, ct);
@@ -69,7 +76,7 @@ diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-
  
  		/*
  		 * Per-contact palm test.  ct->area counts only cells at or above
-@@ -1267,6 +1275,8 @@
+@@ -1267,6 +1275,8 @@ void hx_track_contacts(struct hx_algo *algo,
  			lg->area       = j < algo->contact_count ?
  					     algo->contacts[j].area : 0;
  			lg->signal_sum = trk->signal_sum;
@@ -79,9 +86,10 @@ diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-
  					     algo->contacts[j].is_edge;
  			if (lg->is_edge)
 diff --git a/drivers/input/touchscreen/hx-algo.h b/drivers/input/touchscreen/hx-algo.h
+index 6158ebfa926b..86dd5012c9f1 100644
 --- a/drivers/input/touchscreen/hx-algo.h
 +++ b/drivers/input/touchscreen/hx-algo.h
-@@ -54,6 +54,7 @@
+@@ -54,6 +54,7 @@ struct hx_contact {
  	u16  area;
  	s32  signal_sum;
  	bool is_edge;
@@ -89,7 +97,7 @@ diff --git a/drivers/input/touchscreen/hx-algo.h b/drivers/input/touchscreen/hx-
  };
  
  /**
-@@ -145,6 +146,7 @@
+@@ -145,6 +146,7 @@ struct hx_newlog {
  	u16  area;
  	s32  signal_sum;
  	bool is_edge;

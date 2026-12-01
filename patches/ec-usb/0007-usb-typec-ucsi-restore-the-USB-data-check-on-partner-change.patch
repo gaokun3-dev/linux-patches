@@ -32,7 +32,7 @@ Upstream-Status: Pending
  1 file changed, 8 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/usb/typec/ucsi/ucsi.c b/drivers/usb/typec/ucsi/ucsi.c
-index c145063..9c4eaf4 100644
+index 9e453d216c16..131e79787c64 100644
 --- a/drivers/usb/typec/ucsi/ucsi.c
 +++ b/drivers/usb/typec/ucsi/ucsi.c
 @@ -1367,10 +1367,14 @@ static void ucsi_partner_change(struct ucsi_connector *con)

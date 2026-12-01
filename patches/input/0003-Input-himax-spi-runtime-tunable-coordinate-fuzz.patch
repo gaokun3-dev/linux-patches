@@ -16,7 +16,7 @@ Upstream-Status: Pending
  1 file changed, 49 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscreen/himax-spi-core.c
-index 4be8f6d4e90..9f4f7876b0d 100644
+index 4be8f6d4e908..9f4f7876b0dd 100644
 --- a/drivers/input/touchscreen/himax-spi-core.c
 +++ b/drivers/input/touchscreen/himax-spi-core.c
 @@ -592,6 +592,50 @@ static int hx83121a_chip_detect(struct himax_ts_data *ts)

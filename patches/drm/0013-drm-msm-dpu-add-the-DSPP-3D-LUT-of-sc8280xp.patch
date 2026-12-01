@@ -27,7 +27,7 @@ Upstream-Status: Pending
  6 files changed, 132 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/catalog/dpu_8_0_sc8280xp.h b/drivers/gpu/drm/msm/disp/dpu1/catalog/dpu_8_0_sc8280xp.h
-index 0ba907711..ae8d77506 100644
+index 0ba907711d36..ae8d775061e3 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/catalog/dpu_8_0_sc8280xp.h
 +++ b/drivers/gpu/drm/msm/disp/dpu1/catalog/dpu_8_0_sc8280xp.h
 @@ -184,19 +184,19 @@ static const struct dpu_dspp_cfg sc8280xp_dspp[] = {
@@ -55,7 +55,7 @@ index 0ba907711..ae8d77506 100644
  };
  
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_catalog.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_catalog.c
-index 8b075b674..a062fc7f7 100644
+index 9e09d1ecac9b..168dbbc05f99 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_catalog.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_catalog.c
 @@ -429,6 +429,15 @@ static const struct dpu_dspp_sub_blks sdm845_dspp_sblk = {
@@ -75,7 +75,7 @@ index 8b075b674..a062fc7f7 100644
  	.pcc = {.name = "pcc", .base = 0x1700,
  		.len = 0x90, .version = 0x60000},
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_catalog.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_catalog.h
-index f45faf873..d51a3f106 100644
+index f45faf87333e..d51a3f106980 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_catalog.h
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_catalog.h
 @@ -78,10 +78,12 @@ enum {
@@ -105,7 +105,7 @@ index f45faf873..d51a3f106 100644
  
  struct dpu_pingpong_sub_blks {
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_ctl.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_ctl.c
-index e8729fe1c..dd13ead2d 100644
+index e8729fe1cfef..dd13ead2d80e 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_ctl.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_ctl.c
 @@ -403,6 +403,9 @@ static void dpu_hw_ctl_update_pending_flush_dspp_sub_blocks(
@@ -119,7 +119,7 @@ index e8729fe1c..dd13ead2d 100644
  		return;
  	}
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dspp.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dspp.c
-index 23dcbe1ce..9f248a6dd 100644
+index 23dcbe1ce1b8..9f248a6dd8ea 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dspp.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dspp.c
 @@ -36,6 +36,85 @@
@@ -220,7 +220,7 @@ index 23dcbe1ce..9f248a6dd 100644
  	return c;
  }
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dspp.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dspp.h
-index b47b77880..9fe7daaf1 100644
+index b47b7788064b..9fe7daaf1208 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dspp.h
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dspp.h
 @@ -52,6 +52,19 @@ struct dpu_hw_gc_lut {

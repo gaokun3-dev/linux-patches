@@ -23,7 +23,7 @@ Upstream-Status: Pending
  2 files changed, 35 insertions(+), 45 deletions(-)
 
 diff --git a/Documentation/devicetree/bindings/clock/qcom,sa8775p-camcc.yaml b/Documentation/devicetree/bindings/clock/qcom,sa8775p-camcc.yaml
-index f42ccb6627..4a6bf75084 100644
+index f42ccb6627a3..4a6bf750844f 100644
 --- a/Documentation/devicetree/bindings/clock/qcom,sa8775p-camcc.yaml
 +++ b/Documentation/devicetree/bindings/clock/qcom,sa8775p-camcc.yaml
 @@ -34,13 +34,16 @@ properties:
@@ -49,7 +49,7 @@ index f42ccb6627..4a6bf75084 100644
  required:
    - compatible
 diff --git a/drivers/clk/qcom/camcc-sc8280xp.c b/drivers/clk/qcom/camcc-sc8280xp.c
-index 6c7a508488..6e23d7e099 100644
+index 6c7a508488bf..6e23d7e0990e 100644
 --- a/drivers/clk/qcom/camcc-sc8280xp.c
 +++ b/drivers/clk/qcom/camcc-sc8280xp.c
 @@ -68,6 +68,7 @@ static struct alpha_pll_config camcc_pll0_config = {

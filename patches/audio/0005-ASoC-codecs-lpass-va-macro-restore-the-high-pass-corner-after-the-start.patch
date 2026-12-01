@@ -21,7 +21,7 @@ Upstream-Status: Pending
  1 file changed, 50 insertions(+)
 
 diff --git a/sound/soc/codecs/lpass-va-macro.c b/sound/soc/codecs/lpass-va-macro.c
-index 8dc96dbc48b..1c91a56d4f0 100644
+index 8dc96dbc48b8..1c91a56d4f0b 100644
 --- a/sound/soc/codecs/lpass-va-macro.c
 +++ b/sound/soc/codecs/lpass-va-macro.c
 @@ -172,6 +172,7 @@

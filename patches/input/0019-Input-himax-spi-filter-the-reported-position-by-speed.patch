@@ -14,8 +14,13 @@ smoothed while fast flicks experience minimal lag.
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/input/touchscreen/himax-spi-core.c |  6 ++
+ drivers/input/touchscreen/hx-algo.c        | 82 +++++++++++++++++++---
+ drivers/input/touchscreen/hx-algo.h        | 21 +++++-
+ 3 files changed, 98 insertions(+), 11 deletions(-)
+
 diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscreen/himax-spi-core.c
-index e764d4d..7599e68 100644
+index acd681f05842..f1bfcc8c01c0 100644
 --- a/drivers/input/touchscreen/himax-spi-core.c
 +++ b/drivers/input/touchscreen/himax-spi-core.c
 @@ -1101,6 +1101,9 @@ HX_ALGO_ATTR_S16_RW(edge_blend_q8);
@@ -39,7 +44,7 @@ index e764d4d..7599e68 100644
  	&dev_attr_contacts_log.attr,
  	NULL,
 diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-algo.c
-index 81732f8..5946609 100644
+index 81732f8c8a59..5946609eef7d 100644
 --- a/drivers/input/touchscreen/hx-algo.c
 +++ b/drivers/input/touchscreen/hx-algo.c
 @@ -79,6 +79,9 @@ void hx_algo_init_defaults(struct hx_algo *algo)
@@ -154,7 +159,7 @@ index 81732f8..5946609 100644
  			trk->signal_sum = algo->contacts[j].signal_sum;
  
 diff --git a/drivers/input/touchscreen/hx-algo.h b/drivers/input/touchscreen/hx-algo.h
-index 09aa801..f5de68e 100644
+index 09aa801c27b8..f5de68e4d060 100644
 --- a/drivers/input/touchscreen/hx-algo.h
 +++ b/drivers/input/touchscreen/hx-algo.h
 @@ -102,6 +102,14 @@ struct hx_track {

@@ -37,7 +37,7 @@ Upstream-Status: Pending
  1 file changed, 19 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/cpuidle/cpuidle-psci.c b/drivers/cpuidle/cpuidle-psci.c
-index b250d0dde..193373e4a 100644
+index 3c48876aef85..3997a07f1412 100644
 --- a/drivers/cpuidle/cpuidle-psci.c
 +++ b/drivers/cpuidle/cpuidle-psci.c
 @@ -13,6 +13,7 @@

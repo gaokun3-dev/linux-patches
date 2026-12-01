@@ -33,10 +33,10 @@ Upstream-Status: Pending
  1 file changed, 21 insertions(+)
 
 diff --git a/drivers/media/platform/qcom/iris/iris_probe.c b/drivers/media/platform/qcom/iris/iris_probe.c
-index b1ac4a87d8..d6d729103f 100644
+index ba635b33a89b..618825e8c2ad 100644
 --- a/drivers/media/platform/qcom/iris/iris_probe.c
 +++ b/drivers/media/platform/qcom/iris/iris_probe.c
-@@ -222,8 +222,29 @@ static void iris_sys_error_handler(struct work_struct *work)
+@@ -277,8 +277,29 @@ static void iris_sys_error_handler(struct work_struct *work)
  {
  	struct iris_core *core =
  			container_of(work, struct iris_core, sys_error_handler.work);

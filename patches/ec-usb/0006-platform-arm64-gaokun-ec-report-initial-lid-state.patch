@@ -13,8 +13,11 @@ thread.
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/platform/arm64/huawei-gaokun-ec.c | 28 +++++++++++++++++++++++
+ 1 file changed, 28 insertions(+)
+
 diff --git a/drivers/platform/arm64/huawei-gaokun-ec.c b/drivers/platform/arm64/huawei-gaokun-ec.c
-index e9c4e72..4c74447 100644
+index a59b234be037..cda119d24dd1 100644
 --- a/drivers/platform/arm64/huawei-gaokun-ec.c
 +++ b/drivers/platform/arm64/huawei-gaokun-ec.c
 @@ -764,6 +764,32 @@ static irqreturn_t gaokun_ec_irq_handler(int irq, void *data)
@@ -59,6 +62,3 @@ index e9c4e72..4c74447 100644
  	ret = gaokun_aux_init(dev, GAOKUN_DEV_PSY, ec);
  	if (ret)
  		return ret;
--- 
-2.50.1 (Apple Git-155)
-

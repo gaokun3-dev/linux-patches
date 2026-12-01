@@ -12,7 +12,7 @@ Upstream-Status: Pending
  1 file changed, 4 insertions(+)
 
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_catalog.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_catalog.c
-index 9a993cdfa..8b075b674 100644
+index 107150a8553f..9e09d1ecac9b 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_catalog.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_catalog.c
 @@ -118,6 +118,8 @@ static const uint32_t plane_formats[] = {

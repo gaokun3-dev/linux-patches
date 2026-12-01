@@ -14,8 +14,14 @@ state transitions, driven by the userspace USB port HAL.
 Origin: local
 Upstream-Status: Inappropriate [Android-specific]
 ---
+ drivers/usb/gadget/Kconfig             | 13 ++++
+ drivers/usb/gadget/Makefile            |  2 +
+ drivers/usb/gadget/android_usb_state.c | 91 ++++++++++++++++++++++++++
+ 3 files changed, 106 insertions(+)
+ create mode 100644 drivers/usb/gadget/android_usb_state.c
+
 diff --git a/drivers/usb/gadget/Kconfig b/drivers/usb/gadget/Kconfig
-index 76521555e..b46303c8d 100644
+index 76521555e3c1..b46303c8d956 100644
 --- a/drivers/usb/gadget/Kconfig
 +++ b/drivers/usb/gadget/Kconfig
 @@ -378,6 +378,19 @@ config USB_CONFIGFS_F_FS
@@ -39,7 +45,7 @@ index 76521555e..b46303c8d 100644
  	bool "Audio Class 1.0"
  	depends on USB_CONFIGFS
 diff --git a/drivers/usb/gadget/Makefile b/drivers/usb/gadget/Makefile
-index 33f1ef91b..66a4c0dab 100644
+index 33f1ef91b046..66a4c0dabe69 100644
 --- a/drivers/usb/gadget/Makefile
 +++ b/drivers/usb/gadget/Makefile
 @@ -9,4 +9,6 @@ obj-$(CONFIG_USB_LIBCOMPOSITE)	+= libcomposite.o
@@ -51,7 +57,7 @@ index 33f1ef91b..66a4c0dab 100644
  obj-$(CONFIG_USB_GADGET)	+= udc/ function/ legacy/
 diff --git a/drivers/usb/gadget/android_usb_state.c b/drivers/usb/gadget/android_usb_state.c
 new file mode 100644
-index 000000000..c89311a69
+index 000000000000..c89311a6967c
 --- /dev/null
 +++ b/drivers/usb/gadget/android_usb_state.c
 @@ -0,0 +1,91 @@

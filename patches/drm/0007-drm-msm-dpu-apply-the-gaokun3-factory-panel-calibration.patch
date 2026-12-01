@@ -33,10 +33,10 @@ Upstream-Status: Pending
  create mode 100644 drivers/gpu/drm/msm/disp/dpu1/dpu_panel_cal.h
 
 diff --git a/drivers/gpu/drm/msm/Makefile b/drivers/gpu/drm/msm/Makefile
-index d0c3a4c67..139d5d6f1 100644
+index 1e246616f83f..6419043f36f1 100644
 --- a/drivers/gpu/drm/msm/Makefile
 +++ b/drivers/gpu/drm/msm/Makefile
-@@ -95,6 +95,7 @@ msm-display-$(CONFIG_DRM_MSM_DPU) += \
+@@ -97,6 +97,7 @@ msm-display-$(CONFIG_DRM_MSM_DPU) += \
  	disp/dpu1/dpu_hw_vbif.o \
  	disp/dpu1/dpu_hw_wb.o \
  	disp/dpu1/dpu_kms.o \
@@ -45,7 +45,7 @@ index d0c3a4c67..139d5d6f1 100644
  	disp/dpu1/dpu_rm.o \
  	disp/dpu1/dpu_vbif.o \
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
-index 6e90bbcd2..23c1f8fc8 100644
+index 63d10a0b2fab..05b430bacbe8 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
 @@ -42,6 +42,10 @@
@@ -158,7 +158,7 @@ index 6e90bbcd2..23c1f8fc8 100644
  			}
  
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.h
-index 6eaba5696..c9f5ad157 100644
+index 6eaba5696e8e..c9f5ad157cfb 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.h
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.h
 @@ -175,6 +175,9 @@ struct dpu_crtc {
@@ -172,7 +172,7 @@ index 6eaba5696..c9f5ad157 100644
  
  	/* for handling internal event thread */
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
-index da3556eb6..060ea6356 100644
+index 1b6286dccfc0..463f1104e8f4 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
 @@ -1135,6 +1135,29 @@ unsigned long dpu_kms_get_clk_rate(struct dpu_kms *dpu_kms, char *clock_name)
@@ -228,7 +228,7 @@ index da3556eb6..060ea6356 100644
  
  	pm_runtime_put_sync(&dpu_kms->pdev->dev);
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.h
-index e39831a39..4dab93625 100644
+index e39831a397b1..4dab93625152 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.h
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.h
 @@ -23,6 +23,7 @@
@@ -254,7 +254,7 @@ index e39831a39..4dab93625 100644
  
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_panel_cal.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_panel_cal.c
 new file mode 100644
-index 000000000..07ec5663c
+index 000000000000..07ec5663c10b
 --- /dev/null
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_panel_cal.c
 @@ -0,0 +1,246 @@
@@ -506,7 +506,7 @@ index 000000000..07ec5663c
 +}
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_panel_cal.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_panel_cal.h
 new file mode 100644
-index 000000000..2fb2f1daa
+index 000000000000..2fb2f1daa418
 --- /dev/null
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_panel_cal.h
 @@ -0,0 +1,20 @@

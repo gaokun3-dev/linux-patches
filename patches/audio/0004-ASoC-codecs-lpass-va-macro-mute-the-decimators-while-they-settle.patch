@@ -22,7 +22,11 @@ starts and the second about 40 ms after it. Both transients are gone by 12 ms.
 Origin: local
 Upstream-Status: Pending
 ---
+ sound/soc/codecs/lpass-va-macro.c | 66 ++++++++++++++++++++-----------
+ 1 file changed, 42 insertions(+), 24 deletions(-)
+
 diff --git a/sound/soc/codecs/lpass-va-macro.c b/sound/soc/codecs/lpass-va-macro.c
+index 61b24a1e4dde..8dc96dbc48b8 100644
 --- a/sound/soc/codecs/lpass-va-macro.c
 +++ b/sound/soc/codecs/lpass-va-macro.c
 @@ -14,6 +14,7 @@

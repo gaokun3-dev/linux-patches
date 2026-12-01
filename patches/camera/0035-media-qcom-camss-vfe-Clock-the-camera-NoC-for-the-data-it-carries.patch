@@ -19,10 +19,10 @@ Upstream-Status: Pending
  1 file changed, 44 insertions(+), 45 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe.c b/drivers/media/platform/qcom/camss/camss-vfe.c
-index 3d9f128da..fa74e0cc2 100644
+index 80fbde1b2005..561d250b1d08 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe.c
-@@ -1049,6 +1049,47 @@ static bool vfe_check_clock_levels(struct camss_clock *clock)
+@@ -1039,6 +1039,47 @@ static bool vfe_check_clock_levels(struct camss_clock *clock)
  	return false;
  }
  
@@ -70,7 +70,7 @@ index 3d9f128da..fa74e0cc2 100644
  /*
   * vfe_set_clock_rates - Calculate and set clock rates on VFE module
   * @vfe: VFE device
-@@ -1073,30 +1114,9 @@ static int vfe_set_clock_rates(struct vfe_device *vfe)
+@@ -1063,30 +1104,9 @@ static int vfe_set_clock_rates(struct vfe_device *vfe)
  		struct camss_clock *clock = &vfe->clock[i];
  
  		if (vfe_match_clock_names(vfe, clock) && vfe_check_clock_levels(clock)) {
@@ -102,7 +102,7 @@ index 3d9f128da..fa74e0cc2 100644
  			for (j = 0; j < clock->nfreqs; j++)
  				if (min_rate < clock->freq[j])
  					break;
-@@ -1140,7 +1160,7 @@ static int vfe_set_clock_rates(struct vfe_device *vfe)
+@@ -1130,7 +1150,7 @@ static int vfe_set_clock_rates(struct vfe_device *vfe)
  static int vfe_check_clock_rates(struct vfe_device *vfe)
  {
  	u64 pixel_clock[VFE_LINE_NUM_MAX];
@@ -111,7 +111,7 @@ index 3d9f128da..fa74e0cc2 100644
  	int ret;
  
  	for (i = VFE_LINE_RDI0; i < vfe->res->line_num; i++) {
-@@ -1154,30 +1174,9 @@ static int vfe_check_clock_rates(struct vfe_device *vfe)
+@@ -1144,30 +1164,9 @@ static int vfe_check_clock_rates(struct vfe_device *vfe)
  		struct camss_clock *clock = &vfe->clock[i];
  
  		if (vfe_match_clock_names(vfe, clock) && vfe_check_clock_levels(clock)) {

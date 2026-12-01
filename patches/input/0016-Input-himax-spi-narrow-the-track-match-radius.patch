@@ -14,8 +14,11 @@ preventing adjacent alternating taps from being swallowed.
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/input/touchscreen/hx-algo.c | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
 diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-algo.c
-index 6de0bfe80..a1eff6de0 100644
+index 6de0bfe80897..a1eff6de0b51 100644
 --- a/drivers/input/touchscreen/hx-algo.c
 +++ b/drivers/input/touchscreen/hx-algo.c
 @@ -23,8 +23,15 @@

@@ -18,7 +18,7 @@ Upstream-Status: Inappropriate [removes GPIO 175 from the SoC-wide PDC wakeup ma
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/drivers/pinctrl/qcom/pinctrl-sc8280xp.c b/drivers/pinctrl/qcom/pinctrl-sc8280xp.c
-index e018bd116..b609b757a 100644
+index e018bd11626c..b609b757a501 100644
 --- a/drivers/pinctrl/qcom/pinctrl-sc8280xp.c
 +++ b/drivers/pinctrl/qcom/pinctrl-sc8280xp.c
 @@ -1884,7 +1884,7 @@ static const struct msm_gpio_wakeirq_map sc8280xp_pdc_map[] = {

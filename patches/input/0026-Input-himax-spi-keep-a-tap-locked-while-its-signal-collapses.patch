@@ -33,7 +33,7 @@ Upstream-Status: Pending
  3 files changed, 22 insertions(+), 5 deletions(-)
 
 diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscreen/himax-spi-core.c
-index 00601deef7..7d264238a2 100644
+index b3366ff2d91c..1879a539bc33 100644
 --- a/drivers/input/touchscreen/himax-spi-core.c
 +++ b/drivers/input/touchscreen/himax-spi-core.c
 @@ -1137,6 +1137,7 @@ HX_ALGO_ATTR_S32_RW(track_tap_radius);
@@ -53,7 +53,7 @@ index 00601deef7..7d264238a2 100644
  	&dev_attr_track_filter_mincutoff.attr,
  	&dev_attr_track_filter_beta.attr,
 diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-algo.c
-index 9e58aefa57..0682fca173 100644
+index 9e58aefa57b4..0682fca17344 100644
 --- a/drivers/input/touchscreen/hx-algo.c
 +++ b/drivers/input/touchscreen/hx-algo.c
 @@ -97,6 +97,7 @@ void hx_algo_init_defaults(struct hx_algo *algo)
@@ -99,7 +99,7 @@ index 9e58aefa57..0682fca173 100644
  	if (algo->track_tap_fall > 0 &&
  	    (s64)trk->signal_sum * 100 < (s64)algo->track_tap_fall * trk->sig_peak)
 diff --git a/drivers/input/touchscreen/hx-algo.h b/drivers/input/touchscreen/hx-algo.h
-index d4f018d58f..5d7c8f2d75 100644
+index d4f018d58ff9..5d7c8f2d75e7 100644
 --- a/drivers/input/touchscreen/hx-algo.h
 +++ b/drivers/input/touchscreen/hx-algo.h
 @@ -392,7 +392,11 @@ struct hx_algo {

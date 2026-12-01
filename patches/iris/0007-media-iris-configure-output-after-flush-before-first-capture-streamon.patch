@@ -14,11 +14,14 @@ IRIS_INST_SUB_FIRST_IPSC is set.
 Origin: local
 Upstream-Status: Inappropriate [firmware workaround]
 ---
+ drivers/media/platform/qcom/iris/iris_vdec.c | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
 diff --git a/drivers/media/platform/qcom/iris/iris_vdec.c b/drivers/media/platform/qcom/iris/iris_vdec.c
-index 15e2164d3..b638d58c3 100644
+index f422f873d35f..56c36bb942cc 100644
 --- a/drivers/media/platform/qcom/iris/iris_vdec.c
 +++ b/drivers/media/platform/qcom/iris/iris_vdec.c
-@@ -432,8 +432,12 @@ int iris_vdec_streamon_output(struct iris_inst *inst)
+@@ -440,8 +440,12 @@ int iris_vdec_streamon_output(struct iris_inst *inst)
  	const struct iris_hfi_session_ops *hfi_ops = inst->hfi_session_ops;
  	int ret;
  

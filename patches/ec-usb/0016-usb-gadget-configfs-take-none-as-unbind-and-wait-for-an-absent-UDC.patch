@@ -19,8 +19,11 @@ Update gadget_dev_desc_UDC_store() to:
 Origin: local
 Upstream-Status: Inappropriate [Android-specific]
 ---
+ drivers/usb/gadget/configfs.c | 20 ++++++++++++++++----
+ 1 file changed, 16 insertions(+), 4 deletions(-)
+
 diff --git a/drivers/usb/gadget/configfs.c b/drivers/usb/gadget/configfs.c
-index dd6d6b111..151b6f1e1 100644
+index 568b2a0a6df8..b55f90f735d4 100644
 --- a/drivers/usb/gadget/configfs.c
 +++ b/drivers/usb/gadget/configfs.c
 @@ -286,15 +286,28 @@ static ssize_t gadget_dev_desc_UDC_store(struct config_item *item,
@@ -55,7 +58,7 @@ index dd6d6b111..151b6f1e1 100644
  		}
  		gi->composite.gadget_driver.udc_name = name;
  		ret = usb_gadget_register_driver(&gi->composite.gadget_driver);
-@@ -1982,7 +1995,6 @@ static const struct usb_gadget_driver configfs_driver_template = {
+@@ -1983,7 +1996,6 @@ static const struct usb_gadget_driver configfs_driver_template = {
  	.driver = {
  		.owner          = THIS_MODULE,
  	},

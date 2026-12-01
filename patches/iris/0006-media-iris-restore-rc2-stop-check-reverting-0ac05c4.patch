@@ -14,6 +14,9 @@ V4L2_DEC_CMD_STOP.
 Origin: local
 Upstream-Status: Inappropriate [firmware workaround]
 ---
+ drivers/media/platform/qcom/iris/iris_state.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
 diff --git a/drivers/media/platform/qcom/iris/iris_state.c b/drivers/media/platform/qcom/iris/iris_state.c
 index 5552725c614e..e991f34916ec 100644
 --- a/drivers/media/platform/qcom/iris/iris_state.c

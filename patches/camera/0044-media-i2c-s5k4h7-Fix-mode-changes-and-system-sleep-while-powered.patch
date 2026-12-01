@@ -27,7 +27,7 @@ Upstream-Status: Pending
  1 file changed, 15 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/media/i2c/s5k4h7.c b/drivers/media/i2c/s5k4h7.c
-index fa811ee46c..ffba28affd 100644
+index 6945fcf54ee5..17352ecfb9ec 100644
 --- a/drivers/media/i2c/s5k4h7.c
 +++ b/drivers/media/i2c/s5k4h7.c
 @@ -422,6 +422,14 @@ static int s5k4h7_set_ctrl(struct v4l2_ctrl *ctrl)
@@ -45,7 +45,7 @@ index fa811ee46c..ffba28affd 100644
  	if (ctrl->id == V4L2_CID_VBLANK)
  		s5k4h7_update_exposure_range(s5k4h7, ctrl->val);
  
-@@ -634,6 +642,10 @@ static int s5k4h7_set_pad_format(struct v4l2_subdev *sd,
+@@ -635,6 +643,10 @@ static int s5k4h7_set_pad_format(struct v4l2_subdev *sd,
  	s64 hblank, vblank;
  	int ret;
  
@@ -56,7 +56,7 @@ index fa811ee46c..ffba28affd 100644
  	mode = v4l2_find_nearest_size(s5k4h7_modes, ARRAY_SIZE(s5k4h7_modes),
  				      width, height, fmt->format.width,
  				      fmt->format.height);
-@@ -1082,9 +1094,8 @@ static void s5k4h7_remove(struct i2c_client *client)
+@@ -1084,9 +1096,8 @@ static void s5k4h7_remove(struct i2c_client *client)
  	}
  }
  
@@ -68,7 +68,7 @@ index fa811ee46c..ffba28affd 100644
  
  static const struct of_device_id s5k4h7_of_match[] = {
  	{ .compatible = "samsung,s5k4h7" },
-@@ -1095,7 +1106,7 @@ MODULE_DEVICE_TABLE(of, s5k4h7_of_match);
+@@ -1097,7 +1108,7 @@ MODULE_DEVICE_TABLE(of, s5k4h7_of_match);
  static struct i2c_driver s5k4h7_i2c_driver = {
  	.driver = {
  		.name = "s5k4h7",

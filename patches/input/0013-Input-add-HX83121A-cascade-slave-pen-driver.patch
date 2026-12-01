@@ -22,8 +22,14 @@ Add a dedicated driver (himax_hx83121a_pen) for the cascade slave IC:
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/input/touchscreen/Kconfig             |   17 +
+ drivers/input/touchscreen/Makefile            |    1 +
+ .../input/touchscreen/himax_hx83121a_pen.c    | 1168 +++++++++++++++++
+ 3 files changed, 1186 insertions(+)
+ create mode 100644 drivers/input/touchscreen/himax_hx83121a_pen.c
+
 diff --git a/drivers/input/touchscreen/Kconfig b/drivers/input/touchscreen/Kconfig
-index 0aa769562..263376618 100644
+index 0aa769562107..263376618083 100644
 --- a/drivers/input/touchscreen/Kconfig
 +++ b/drivers/input/touchscreen/Kconfig
 @@ -1430,4 +1430,21 @@ config TOUCHSCREEN_HIMAX_HX83121A_SPI
@@ -49,7 +55,7 @@ index 0aa769562..263376618 100644
 +
  endif
 diff --git a/drivers/input/touchscreen/Makefile b/drivers/input/touchscreen/Makefile
-index 329afd486..5c3d544ec 100644
+index 329afd486dbd..5c3d544ec316 100644
 --- a/drivers/input/touchscreen/Makefile
 +++ b/drivers/input/touchscreen/Makefile
 @@ -121,3 +121,4 @@ obj-$(CONFIG_TOUCHSCREEN_ZINITIX)	+= zinitix.o
@@ -59,7 +65,7 @@ index 329afd486..5c3d544ec 100644
 +obj-$(CONFIG_TOUCHSCREEN_HIMAX_HX83121A_PEN)	+= himax_hx83121a_pen.o
 diff --git a/drivers/input/touchscreen/himax_hx83121a_pen.c b/drivers/input/touchscreen/himax_hx83121a_pen.c
 new file mode 100644
-index 000000000..f7f513c8c
+index 000000000000..76188015c4ec
 --- /dev/null
 +++ b/drivers/input/touchscreen/himax_hx83121a_pen.c
 @@ -0,0 +1,1168 @@

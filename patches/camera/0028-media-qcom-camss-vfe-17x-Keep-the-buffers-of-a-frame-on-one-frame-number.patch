@@ -53,7 +53,7 @@ Upstream-Status: Pending
  5 files changed, 313 insertions(+), 14 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c
-index c75751cf91c..ad2b2fdf478 100644
+index c75751cf91c5..ad2b2fdf4782 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c
 @@ -145,6 +145,17 @@ struct vfe_pix_meta {
@@ -243,7 +243,7 @@ index c75751cf91c..ad2b2fdf478 100644
  	if (done && meta->dual_slave &&
  	    meta->slave_stats_ts + VFE_DUAL_MATCH_NS <= ktime_get_ns()) {
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h
-index 74dc1dc20bd..beefbab58fe 100644
+index 74dc1dc20bdc..beefbab58fec 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h
 @@ -18,7 +18,14 @@ void vfe17x_meta_unregister(struct vfe_device *vfe);
@@ -263,7 +263,7 @@ index 74dc1dc20bd..beefbab58fe 100644
  void vfe17x_meta_sequence(struct vfe_device *vfe, u32 *sequence);
  
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x.c b/drivers/media/platform/qcom/camss/camss-vfe-17x.c
-index 7aaf6a4ab3a..a55bf61f97e 100644
+index 7aaf6a4ab3a5..a55bf61f97e9 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe-17x.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x.c
 @@ -1048,6 +1048,7 @@ static int vfe_pix_enable_output(struct vfe_line *line)
@@ -495,7 +495,7 @@ index 7aaf6a4ab3a..a55bf61f97e 100644
  };
  
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe.c b/drivers/media/platform/qcom/camss/camss-vfe.c
-index ac0a5a90862..36f6864ec3b 100644
+index ac0a5a908621..36f6864ec3be 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe.c
 @@ -633,6 +633,7 @@ int vfe_enable_output_v2(struct vfe_line *line)
@@ -516,7 +516,7 @@ index ac0a5a90862..36f6864ec3b 100644
  }
  
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe.h b/drivers/media/platform/qcom/camss/camss-vfe.h
-index 16b0700878f..3a7460ee136 100644
+index 16b0700878fc..3a7460ee136a 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe.h
 +++ b/drivers/media/platform/qcom/camss/camss-vfe.h
 @@ -78,6 +78,7 @@ struct vfe_output {

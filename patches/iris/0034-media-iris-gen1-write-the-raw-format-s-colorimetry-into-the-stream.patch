@@ -43,7 +43,7 @@ Assisted-by: Claude:claude-opus-5-5
  4 files changed, 178 insertions(+), 15 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1.c
-index 03da19b9a27..d8f518383f0 100644
+index 03da19b9a275..d8f518383f05 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1.c
 @@ -405,6 +405,7 @@ static const u32 sm8250_venc_input_config_param[] = {
@@ -55,7 +55,7 @@ index 03da19b9a27..d8f518383f0 100644
  
  static const u32 sm8250_dec_ip_int_buf_tbl[] = {
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
-index 528b613c2d1..8657509a43e 100644
+index 528b613c2d1e..8657509a43e9 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
 @@ -828,6 +828,13 @@ iris_hfi_gen1_packet_session_set_property(struct hfi_session_set_property_pkt *p
@@ -201,7 +201,7 @@ index 528b613c2d1..8657509a43e 100644
  
  	if (inst->domain == DECODER) {
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_defines.h b/drivers/media/platform/qcom/iris/iris_hfi_gen1_defines.h
-index 75a0cdf9683..ae84d7ac475 100644
+index 75a0cdf9683b..ae84d7ac4756 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_defines.h
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_defines.h
 @@ -160,6 +160,7 @@
@@ -238,7 +238,7 @@ index 75a0cdf9683..ae84d7ac475 100644
  	u32 error;
  	u32 height;
 diff --git a/drivers/media/platform/qcom/iris/iris_venc.c b/drivers/media/platform/qcom/iris/iris_venc.c
-index 505d6a0d13f..6bafc8c4c2b 100644
+index 505d6a0d13f6..6bafc8c4c2bf 100644
 --- a/drivers/media/platform/qcom/iris/iris_venc.c
 +++ b/drivers/media/platform/qcom/iris/iris_venc.c
 @@ -213,6 +213,38 @@ int iris_venc_enum_fmt(struct iris_inst *inst, struct v4l2_fmtdesc *f)

@@ -25,7 +25,7 @@ Upstream-Status: Inappropriate [firmware workaround]
  4 files changed, 76 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
-index dfa47e39aa..776de8c9b8 100644
+index dfa47e39aa04..776de8c9b870 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
 @@ -222,7 +222,31 @@ static int iris_hfi_gen1_session_stop(struct iris_inst *inst, u32 plane)
@@ -61,7 +61,7 @@ index dfa47e39aa..776de8c9b8 100644
  			iris_hfi_gen1_packet_session_cmd(inst, &pkt, HFI_CMD_SESSION_STOP);
  			ret = iris_hfi_queue_cmd_write(core, &pkt, pkt.shdr.hdr.size);
 diff --git a/drivers/media/platform/qcom/iris/iris_instance.h b/drivers/media/platform/qcom/iris/iris_instance.h
-index 80778f5da7..9929aa5e2f 100644
+index 80778f5da746..9929aa5e2f38 100644
 --- a/drivers/media/platform/qcom/iris/iris_instance.h
 +++ b/drivers/media/platform/qcom/iris/iris_instance.h
 @@ -19,6 +19,12 @@
@@ -86,7 +86,7 @@ index 80778f5da7..9929aa5e2f 100644
  	u32				frame_counter;
  	u32				frame_rate;
 diff --git a/drivers/media/platform/qcom/iris/iris_vdec.c b/drivers/media/platform/qcom/iris/iris_vdec.c
-index 452ba3a488..6a9c379d80 100644
+index 452ba3a48834..6a9c379d8081 100644
 --- a/drivers/media/platform/qcom/iris/iris_vdec.c
 +++ b/drivers/media/platform/qcom/iris/iris_vdec.c
 @@ -3,6 +3,7 @@
@@ -158,7 +158,7 @@ index 452ba3a488..6a9c379d80 100644
  
  error:
 diff --git a/drivers/media/platform/qcom/iris/iris_vidc.c b/drivers/media/platform/qcom/iris/iris_vidc.c
-index b08df80eb3..37eb0400c1 100644
+index b08df80eb33c..37eb0400c1f9 100644
 --- a/drivers/media/platform/qcom/iris/iris_vidc.c
 +++ b/drivers/media/platform/qcom/iris/iris_vidc.c
 @@ -324,6 +324,18 @@ int iris_close(struct file *filp)

@@ -30,7 +30,7 @@ Upstream-Status: Pending
  2 files changed, 100 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen2.c b/drivers/media/platform/qcom/camss/camss-csid-gen2.c
-index eadcb2f7e..a427333c2 100644
+index eadcb2f7e3aa..a427333c24d9 100644
 --- a/drivers/media/platform/qcom/camss/camss-csid-gen2.c
 +++ b/drivers/media/platform/qcom/camss/camss-csid-gen2.c
 @@ -25,6 +25,28 @@
@@ -163,7 +163,7 @@ index eadcb2f7e..a427333c2 100644
  			writel_relaxed(val, csid->base + CSID_CSI2_RDIN_IRQ_CLEAR(i));
  		}
 diff --git a/drivers/media/platform/qcom/camss/camss-csid.h b/drivers/media/platform/qcom/camss/camss-csid.h
-index 5296b10f6..cfc5601eb 100644
+index 5296b10f6bac..cfc5601eb70b 100644
 --- a/drivers/media/platform/qcom/camss/camss-csid.h
 +++ b/drivers/media/platform/qcom/camss/camss-csid.h
 @@ -141,6 +141,8 @@ struct csid_hw_ops {

@@ -34,7 +34,7 @@ Upstream-Status: Inappropriate [ashmem is not upstream]
  create mode 100644 include/linux/ashmem.h
 
 diff --git a/drivers/staging/android/ashmem.c b/drivers/staging/android/ashmem.c
-index 7e939504e7..912398994a 100644
+index 7e939504e788..912398994a97 100644
 --- a/drivers/staging/android/ashmem.c
 +++ b/drivers/staging/android/ashmem.c
 @@ -24,6 +24,7 @@
@@ -116,7 +116,7 @@ index 7e939504e7..912398994a 100644
  	.open = ashmem_open,
 diff --git a/include/linux/ashmem.h b/include/linux/ashmem.h
 new file mode 100644
-index 0000000000..697afc22fa
+index 000000000000..697afc22fa89
 --- /dev/null
 +++ b/include/linux/ashmem.h
 @@ -0,0 +1,18 @@
@@ -139,7 +139,7 @@ index 0000000000..697afc22fa
 +
 +#endif /* _LINUX_ASHMEM_MMAP_H */
 diff --git a/mm/mmap.c b/mm/mmap.c
-index 7618e72766..573fe94a40 100644
+index 7618e72766a5..573fe94a4054 100644
 --- a/mm/mmap.c
 +++ b/mm/mmap.c
 @@ -48,6 +48,7 @@

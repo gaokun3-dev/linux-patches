@@ -24,7 +24,7 @@ Upstream-Status: Pending
  1 file changed, 64 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/firmware/efi/efi-pstore.c b/drivers/firmware/efi/efi-pstore.c
-index 19a7e4fe5b5..52ce06af715 100644
+index 19a7e4fe5b52..52ce06af7159 100644
 --- a/drivers/firmware/efi/efi-pstore.c
 +++ b/drivers/firmware/efi/efi-pstore.c
 @@ -5,6 +5,8 @@

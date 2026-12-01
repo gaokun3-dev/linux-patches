@@ -14,10 +14,10 @@ Upstream-Status: Pending
  1 file changed, 8 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/camss/camss-csiphy.c b/drivers/media/platform/qcom/camss/camss-csiphy.c
-index 539ac4888..55c15caeb 100644
+index cdb803843792..88e7ab310e42 100644
 --- a/drivers/media/platform/qcom/camss/camss-csiphy.c
 +++ b/drivers/media/platform/qcom/camss/camss-csiphy.c
-@@ -728,12 +728,17 @@ static int csiphy_link_setup(struct media_entity *entity,
+@@ -860,12 +860,17 @@ static int csiphy_link_setup(struct media_entity *entity,
  		struct csiphy_device *csiphy;
  		struct csid_device *csid;
  

@@ -23,7 +23,7 @@ Upstream-Status: Pending
  5 files changed, 73 insertions(+), 13 deletions(-)
 
 diff --git a/drivers/bus/mhi/host/boot.c b/drivers/bus/mhi/host/boot.c
-index 19c84913cfb..0de0a56d54c 100644
+index 19c84913cfb9..0de0a56d54cb 100644
 --- a/drivers/bus/mhi/host/boot.c
 +++ b/drivers/bus/mhi/host/boot.c
 @@ -302,8 +302,8 @@ static int mhi_fw_load_bhi(struct mhi_controller *mhi_cntrl,
@@ -103,7 +103,7 @@ index 19c84913cfb..0de0a56d54c 100644
  
  		/* Load the firmware into BHIE vec table */
 diff --git a/drivers/bus/mhi/host/init.c b/drivers/bus/mhi/host/init.c
-index fd305088941..6219971a9bf 100644
+index fd3050889412..6219971a9bfa 100644
 --- a/drivers/bus/mhi/host/init.c
 +++ b/drivers/bus/mhi/host/init.c
 @@ -1067,6 +1067,20 @@ void mhi_unregister_controller(struct mhi_controller *mhi_cntrl)
@@ -167,7 +167,7 @@ index fd305088941..6219971a9bf 100644
  	mhi_cntrl->bhie = NULL;
  
 diff --git a/drivers/bus/mhi/host/internal.h b/drivers/bus/mhi/host/internal.h
-index 7b0ee5e3a12..31447811fe6 100644
+index 7b0ee5e3a12d..31447811fe61 100644
 --- a/drivers/bus/mhi/host/internal.h
 +++ b/drivers/bus/mhi/host/internal.h
 @@ -323,6 +323,8 @@ void mhi_create_devices(struct mhi_controller *mhi_cntrl);
@@ -180,7 +180,7 @@ index 7b0ee5e3a12..31447811fe6 100644
  			 struct image_info *image_info);
  
 diff --git a/drivers/net/wireless/ath/ath11k/mhi.c b/drivers/net/wireless/ath/ath11k/mhi.c
-index a6c9ff112c6..e678a236026 100644
+index a6c9ff112c68..e678a2360263 100644
 --- a/drivers/net/wireless/ath/ath11k/mhi.c
 +++ b/drivers/net/wireless/ath/ath11k/mhi.c
 @@ -382,6 +382,10 @@ int ath11k_mhi_register(struct ath11k_pci *ab_pci)
@@ -195,7 +195,7 @@ index a6c9ff112c6..e678a236026 100644
  	mhi_ctrl->runtime_put = ath11k_mhi_op_runtime_put;
  	mhi_ctrl->status_cb = ath11k_mhi_op_status_cb;
 diff --git a/include/linux/mhi.h b/include/linux/mhi.h
-index 65e8a397cc5..4d1da3fba0e 100644
+index 65e8a397cc50..4d1da3fba0e8 100644
 --- a/include/linux/mhi.h
 +++ b/include/linux/mhi.h
 @@ -329,6 +329,7 @@ struct mhi_controller_config {

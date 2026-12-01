@@ -38,14 +38,14 @@ specialized process, and init must not publish ro.kernel.version.
 Origin: local
 Upstream-Status: Inappropriate [Android-specific]
 ---
- kernel/sys.c | 96 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ kernel/sys.c | 96 ++++++++++++++++++++++++++++++++++++++++++++++++++++
  1 file changed, 96 insertions(+)
 
 diff --git a/kernel/sys.c b/kernel/sys.c
-index 35b538ba8..12bdfcaac 100644
+index 755bfa5ccd92..9f29ca50dfc3 100644
 --- a/kernel/sys.c
 +++ b/kernel/sys.c
-@@ -1316,6 +1316,93 @@ DECLARE_RWSEM(uts_sem);
+@@ -1319,6 +1319,93 @@ DECLARE_RWSEM(uts_sem);
  #define override_architecture(name)	0
  #endif
  
@@ -139,7 +139,7 @@ index 35b538ba8..12bdfcaac 100644
  /*
   * Work around broken programs that cannot handle "Linux 3.0".
   * Instead we map 3.x to 2.6.40+x, so e.g. 3.0 would be 2.6.40
-@@ -1324,8 +1411,17 @@ DECLARE_RWSEM(uts_sem);
+@@ -1327,8 +1414,17 @@ DECLARE_RWSEM(uts_sem);
   */
  static int override_release(char __user *release, size_t len)
  {

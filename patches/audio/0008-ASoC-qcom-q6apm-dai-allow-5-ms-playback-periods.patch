@@ -28,10 +28,10 @@ Upstream-Status: Inappropriate [tested only with the SC8280XP ADSP firmware]
  1 file changed, 13 insertions(+), 3 deletions(-)
 
 diff --git a/sound/soc/qcom/qdsp6/q6apm-dai.c b/sound/soc/qcom/qdsp6/q6apm-dai.c
-index 8b23cd911..b9c729883 100644
+index d69e939dc701..77a150fc51e8 100644
 --- a/sound/soc/qcom/qdsp6/q6apm-dai.c
 +++ b/sound/soc/qcom/qdsp6/q6apm-dai.c
-@@ -28,6 +28,13 @@
+@@ -33,6 +33,13 @@
  #define CAPTURE_MAX_NUM_PERIODS		8
  #define CAPTURE_MAX_PERIOD_SIZE		65536
  #define CAPTURE_MIN_PERIOD_SIZE		6144
@@ -45,7 +45,7 @@ index 8b23cd911..b9c729883 100644
  #define BUFFER_BYTES_MAX (PLAYBACK_MAX_NUM_PERIODS * PLAYBACK_MAX_PERIOD_SIZE)
  #define BUFFER_BYTES_MIN (PLAYBACK_MIN_NUM_PERIODS * PLAYBACK_MIN_PERIOD_SIZE)
  #define COMPR_PLAYBACK_MAX_FRAGMENT_SIZE (128 * 1024)
-@@ -387,6 +394,7 @@ static int q6apm_dai_open(struct snd_soc_component *component,
+@@ -496,6 +503,7 @@ static int q6apm_dai_open(struct snd_soc_component *component,
  	struct q6apm_dai_data *pdata;
  	struct q6apm_dai_rtd *prtd;
  	int graph_id, ret;
@@ -53,7 +53,7 @@ index 8b23cd911..b9c729883 100644
  
  	graph_id = cpu_dai->driver->id;
  
-@@ -430,14 +438,16 @@ static int q6apm_dai_open(struct snd_soc_component *component,
+@@ -542,14 +550,16 @@ static int q6apm_dai_open(struct snd_soc_component *component,
  		}
  	}
  

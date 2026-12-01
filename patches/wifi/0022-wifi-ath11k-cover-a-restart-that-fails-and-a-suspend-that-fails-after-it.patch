@@ -43,10 +43,10 @@ Upstream-Status: Pending
  4 files changed, 62 insertions(+), 8 deletions(-)
 
 diff --git a/drivers/net/wireless/ath/ath11k/core.c b/drivers/net/wireless/ath/ath11k/core.c
-index 0ab40343b..2c46a1292 100644
+index 0d6de3466917..6a1e872c67b4 100644
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
-@@ -1258,13 +1258,14 @@ int ath11k_core_suspend(struct ath11k_base *ab)
+@@ -1260,13 +1260,14 @@ int ath11k_core_suspend(struct ath11k_base *ab)
  	/*
  	 * Crash recovery frees and rebuilds the rings that the suspend below
  	 * reaps, so wait for one in flight. If one failed, the rings are gone
@@ -63,7 +63,7 @@ index 0ab40343b..2c46a1292 100644
  		ret = 0;
  	} else if (ab->actual_pm_policy == ATH11K_PM_WOW) {
  		ret = ath11k_core_suspend_wow(ab);
-@@ -1324,6 +1325,7 @@ static int ath11k_core_resume_default(struct ath11k_base *ab)
+@@ -1323,6 +1324,7 @@ static int ath11k_core_resume_default(struct ath11k_base *ab)
  {
  	struct ath11k *ar;
  	long time_left;
@@ -71,7 +71,7 @@ index 0ab40343b..2c46a1292 100644
  	int ret;
  
  	time_left = wait_for_completion_timeout(&ab->restart_completed,
-@@ -1333,6 +1335,16 @@ static int ath11k_core_resume_default(struct ath11k_base *ab)
+@@ -1332,6 +1334,16 @@ static int ath11k_core_resume_default(struct ath11k_base *ab)
  		return -ETIMEDOUT;
  	}
  
@@ -88,7 +88,7 @@ index 0ab40343b..2c46a1292 100644
  	/* So far only single_pdev_only devices can reach here,
  	 * so it is valid to handle the first, and the only, pdev.
  	 */
-@@ -2099,7 +2111,9 @@ static int ath11k_core_pdev_create(struct ath11k_base *ab)
+@@ -2098,7 +2110,9 @@ static int ath11k_core_pdev_create(struct ath11k_base *ab)
  err_thermal_unregister:
  	ath11k_thermal_unregister(ab);
  err_mac_unregister:
@@ -99,7 +99,7 @@ index 0ab40343b..2c46a1292 100644
  err_dp_pdev_free:
  	ath11k_dp_pdev_free(ab);
  err_pdev_debug:
-@@ -2560,6 +2574,15 @@ static void ath11k_core_end_reset_without_restart(struct ath11k_base *ab)
+@@ -2561,6 +2575,15 @@ static void ath11k_core_end_reset_without_restart(struct ath11k_base *ab)
  	complete(&ab->reset_complete);
  }
  
@@ -115,7 +115,7 @@ index 0ab40343b..2c46a1292 100644
  static void ath11k_core_restart(struct work_struct *work)
  {
  	struct ath11k_base *ab = container_of(work, struct ath11k_base, restart_work);
-@@ -2571,6 +2594,21 @@ static void ath11k_core_restart(struct work_struct *work)
+@@ -2572,6 +2595,21 @@ static void ath11k_core_restart(struct work_struct *work)
  	ret = ath11k_core_reconfigure_on_crash(ab);
  	if (ret) {
  		ath11k_err(ab, "failed to reconfigure driver on crash recovery\n");
@@ -138,7 +138,7 @@ index 0ab40343b..2c46a1292 100644
  	}
  
 diff --git a/drivers/net/wireless/ath/ath11k/core.h b/drivers/net/wireless/ath/ath11k/core.h
-index 6355ea0be..3dca739ce 100644
+index 6355ea0be592..3dca739cee28 100644
 --- a/drivers/net/wireless/ath/ath11k/core.h
 +++ b/drivers/net/wireless/ath/ath11k/core.h
 @@ -76,8 +76,9 @@ extern bool ath11k_ftm_mode;
@@ -153,7 +153,7 @@ index 6355ea0be..3dca739ce 100644
  #define ATH11K_RECOVERY_WAKEUP_MS (60 * MSEC_PER_SEC)
  #define ATH11K_RECOVERY_SETTLE_MS (10 * MSEC_PER_SEC)
 diff --git a/drivers/net/wireless/ath/ath11k/mac.c b/drivers/net/wireless/ath/ath11k/mac.c
-index 8516bcacf..76591a45d 100644
+index d0c5e9d8b5f3..9b7a8b2c8b19 100644
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
 @@ -6647,11 +6647,21 @@ static void ath11k_mac_wait_reconfigure(struct ath11k_base *ab)
@@ -181,7 +181,7 @@ index 8516bcacf..76591a45d 100644
  
  static int ath11k_mac_op_start(struct ieee80211_hw *hw)
 diff --git a/drivers/net/wireless/ath/ath11k/wow.c b/drivers/net/wireless/ath/ath11k/wow.c
-index bfd76c302..cf4b2c129 100644
+index bfd76c3024b4..cf4b2c1291e8 100644
 --- a/drivers/net/wireless/ath/ath11k/wow.c
 +++ b/drivers/net/wireless/ath/ath11k/wow.c
 @@ -726,11 +726,17 @@ static void ath11k_wow_undo_setup(struct ath11k *ar)

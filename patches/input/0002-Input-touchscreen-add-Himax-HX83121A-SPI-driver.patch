@@ -35,7 +35,7 @@ Upstream-Status: Pending
  create mode 100644 drivers/input/touchscreen/hx-algo.h
 
 diff --git a/drivers/input/touchscreen/Kconfig b/drivers/input/touchscreen/Kconfig
-index 9b9ae8ac3f7..0aa76956210 100644
+index 9b9ae8ac3f7f..0aa769562107 100644
 --- a/drivers/input/touchscreen/Kconfig
 +++ b/drivers/input/touchscreen/Kconfig
 @@ -1414,4 +1414,20 @@ config TOUCHSCREEN_HIMAX_HX83112B
@@ -60,7 +60,7 @@ index 9b9ae8ac3f7..0aa76956210 100644
 +	  module will be called himax_hx83121a_spi.
  endif
 diff --git a/drivers/input/touchscreen/Makefile b/drivers/input/touchscreen/Makefile
-index bfd9de83389..329afd486db 100644
+index bfd9de83389d..329afd486dbd 100644
 --- a/drivers/input/touchscreen/Makefile
 +++ b/drivers/input/touchscreen/Makefile
 @@ -119,3 +119,5 @@ obj-$(CONFIG_TOUCHSCREEN_IQS5XX)	+= iqs5xx.o
@@ -71,7 +71,7 @@ index bfd9de83389..329afd486db 100644
 +himax_hx83121a_spi-y			:= himax-spi-core.o hx-algo.o
 diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscreen/himax-spi-core.c
 new file mode 100644
-index 00000000000..4be8f6d4e90
+index 000000000000..4be8f6d4e908
 --- /dev/null
 +++ b/drivers/input/touchscreen/himax-spi-core.c
 @@ -0,0 +1,1478 @@
@@ -1555,7 +1555,7 @@ index 00000000000..4be8f6d4e90
 +MODULE_DESCRIPTION("Himax HX83121A SPI touchscreen driver");
 diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-algo.c
 new file mode 100644
-index 00000000000..74cd7ab7ed2
+index 000000000000..74cd7ab7ed23
 --- /dev/null
 +++ b/drivers/input/touchscreen/hx-algo.c
 @@ -0,0 +1,1133 @@
@@ -2694,7 +2694,7 @@ index 00000000000..74cd7ab7ed2
 +}
 diff --git a/drivers/input/touchscreen/hx-algo.h b/drivers/input/touchscreen/hx-algo.h
 new file mode 100644
-index 00000000000..5e52aead8ba
+index 000000000000..5e52aead8ba8
 --- /dev/null
 +++ b/drivers/input/touchscreen/hx-algo.h
 @@ -0,0 +1,191 @@

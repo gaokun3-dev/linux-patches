@@ -22,7 +22,7 @@ Upstream-Status: Pending
  2 files changed, 8 insertions(+)
 
 diff --git a/drivers/net/wireless/ath/ath11k/core.h b/drivers/net/wireless/ath/ath11k/core.h
-index 49e032f75..cdc5816ca 100644
+index 49e032f75cb0..cdc5816cab40 100644
 --- a/drivers/net/wireless/ath/ath11k/core.h
 +++ b/drivers/net/wireless/ath/ath11k/core.h
 @@ -72,6 +72,7 @@ extern bool ath11k_ftm_mode;
@@ -34,10 +34,10 @@ index 49e032f75..cdc5816ca 100644
  enum ath11k_supported_bw {
  	ATH11K_BW_20	= 0,
 diff --git a/drivers/net/wireless/ath/ath11k/mac.c b/drivers/net/wireless/ath/ath11k/mac.c
-index 3360299fc..8b8c3eb58 100644
+index a6ea4b4da464..51dce362cc09 100644
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -9293,7 +9293,14 @@ ath11k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
+@@ -9295,7 +9295,14 @@ ath11k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
  				complete(&ab->reset_complete);
  				ab->is_reset = false;
  				atomic_set(&ab->fail_cont_count, 0);

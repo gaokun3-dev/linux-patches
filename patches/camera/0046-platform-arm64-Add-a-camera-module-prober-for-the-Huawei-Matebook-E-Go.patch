@@ -31,7 +31,7 @@ Upstream-Status: Pending
  create mode 100644 drivers/platform/arm64/huawei-gaokun3-camera-prober.c
 
 diff --git a/drivers/platform/arm64/Kconfig b/drivers/platform/arm64/Kconfig
-index 3f879410b31..5437fd9c29d 100644
+index 3f879410b311..5437fd9c29d2 100644
 --- a/drivers/platform/arm64/Kconfig
 +++ b/drivers/platform/arm64/Kconfig
 @@ -69,6 +69,22 @@ config EC_HUAWEI_GAOKUN
@@ -58,7 +58,7 @@ index 3f879410b31..5437fd9c29d 100644
  	tristate "Lenovo Yoga C630 Embedded Controller driver"
  	depends on ARCH_QCOM || COMPILE_TEST
 diff --git a/drivers/platform/arm64/Makefile b/drivers/platform/arm64/Makefile
-index 3bc3d4669c2..df75eecbcac 100644
+index 3bc3d4669c27..df75eecbcacf 100644
 --- a/drivers/platform/arm64/Makefile
 +++ b/drivers/platform/arm64/Makefile
 @@ -8,6 +8,7 @@
@@ -71,7 +71,7 @@ index 3bc3d4669c2..df75eecbcac 100644
  obj-$(CONFIG_EC_LENOVO_YOGA_SLIM7X_GEN11) += lenovo-yoga-slim7x-gen11-ec.o
 diff --git a/drivers/platform/arm64/huawei-gaokun3-camera-prober.c b/drivers/platform/arm64/huawei-gaokun3-camera-prober.c
 new file mode 100644
-index 00000000000..cf2db2015a5
+index 000000000000..cf2db2015a50
 --- /dev/null
 +++ b/drivers/platform/arm64/huawei-gaokun3-camera-prober.c
 @@ -0,0 +1,363 @@

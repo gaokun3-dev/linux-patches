@@ -32,10 +32,10 @@ Upstream-Status: Pending
  2 files changed, 20 insertions(+)
 
 diff --git a/drivers/net/wireless/ath/ath11k/core.c b/drivers/net/wireless/ath/ath11k/core.c
-index 1a22d9cd2..1cf3ac8f5 100644
+index b6ba82be82c0..9d91f776150f 100644
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
-@@ -1361,6 +1361,13 @@ static int ath11k_core_resume_wow(struct ath11k_base *ab)
+@@ -1360,6 +1360,13 @@ static int ath11k_core_resume_wow(struct ath11k_base *ab)
  
  	ret = ath11k_hif_resume(ab);
  	if (ret) {
@@ -50,7 +50,7 @@ index 1a22d9cd2..1cf3ac8f5 100644
  		return ret;
  	}
 diff --git a/drivers/net/wireless/ath/ath11k/mhi.c b/drivers/net/wireless/ath/ath11k/mhi.c
-index a12382e55..58109aa28 100644
+index a12382e55c87..58109aa28839 100644
 --- a/drivers/net/wireless/ath/ath11k/mhi.c
 +++ b/drivers/net/wireless/ath/ath11k/mhi.c
 @@ -489,6 +489,19 @@ int ath11k_mhi_resume(struct ath11k_pci *ab_pci)

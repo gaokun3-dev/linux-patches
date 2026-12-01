@@ -13,10 +13,10 @@ Upstream-Status: Pending
  1 file changed, 4 insertions(+), 2 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp.dtsi b/arch/arm64/boot/dts/qcom/sc8280xp.dtsi
-index 1b2d9cdd4..c9ebcd061 100644
+index f6a742422d37..934d5db5b0ea 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp.dtsi
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp.dtsi
-@@ -4722,8 +4722,10 @@ camcc: clock-controller@ad00000 {
+@@ -4741,8 +4741,10 @@ camcc: clock-controller@ad00000 {
  				 <&rpmhcc RPMH_CXO_CLK>,
  				 <&rpmhcc RPMH_CXO_CLK_A>,
  				 <&sleep_clk>;

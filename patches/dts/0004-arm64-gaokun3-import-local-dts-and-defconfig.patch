@@ -13,7 +13,7 @@ Upstream-Status: Inappropriate [imports a downstream board device tree and defco
 
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-camera.dtsi b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-camera.dtsi
 new file mode 100644
-index 00000000000..69fa4db9b1a
+index 000000000000..69fa4db9b1a1
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-camera.dtsi
 @@ -0,0 +1,307 @@
@@ -325,7 +325,7 @@ index 00000000000..69fa4db9b1a
 +	};
 +};
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-index 43bd2e09119..52e03206e6d 100644
+index 43bd2e09119e..52e03206e6d3 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 @@ -11,6 +11,7 @@
@@ -1099,7 +1099,7 @@ index 43bd2e09119..52e03206e6d 100644
 +#include "sc8280xp-huawei-gaokun3-camera.dtsi"
 diff --git a/arch/arm64/configs/gaokun3_defconfig b/arch/arm64/configs/gaokun3_defconfig
 new file mode 100644
-index 00000000000..f95adc9bfad
+index 000000000000..f95adc9bfada
 --- /dev/null
 +++ b/arch/arm64/configs/gaokun3_defconfig
 @@ -0,0 +1,490 @@

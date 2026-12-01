@@ -13,7 +13,7 @@ Upstream-Status: Pending
  1 file changed, 16 insertions(+)
 
 diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscreen/himax-spi-core.c
-index 158be8ce25c..4d86e784a09 100644
+index 158be8ce25c3..4d86e784a09a 100644
 --- a/drivers/input/touchscreen/himax-spi-core.c
 +++ b/drivers/input/touchscreen/himax-spi-core.c
 @@ -41,6 +41,8 @@ MODULE_PARM_DESC(disable_pressure, "Disable ABS_MT_TOUCH_MAJOR and ABS_MT_PRESSU

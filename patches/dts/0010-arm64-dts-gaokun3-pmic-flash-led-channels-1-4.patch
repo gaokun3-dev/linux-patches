@@ -9,11 +9,14 @@ aggregating channels 1 and 4 (led-sources = <1>, <4>) exposed as white:flash.
 Origin: local
 Upstream-Status: Pending
 ---
+ .../qcom/sc8280xp-huawei-gaokun3-camera.dtsi  | 42 ++++++++++++-------
+ 1 file changed, 28 insertions(+), 14 deletions(-)
+
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-camera.dtsi b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-camera.dtsi
-index 937eda9..b87f09e 100644
+index e3275de7dfd4..126ab1bfe2fc 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-camera.dtsi
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-camera.dtsi
-@@ -22,7 +22,7 @@
+@@ -22,7 +22,7 @@ aliases {
  	leds {
  		compatible = "gpio-leds";
  
@@ -22,7 +25,7 @@ index 937eda9..b87f09e 100644
  		pinctrl-names = "default";
  
  		privacy_led: privacy-led {
-@@ -33,13 +33,10 @@
+@@ -33,13 +33,10 @@ privacy_led: privacy-led {
  			panic-indicator;
  		};
  
@@ -40,7 +43,7 @@ index 937eda9..b87f09e 100644
  	};
  
  	vreg_camf_1p2: regulator-camf-1p2 {
-@@ -112,6 +109,29 @@
+@@ -112,6 +109,29 @@ vreg_l11c: ldo11 {
  	};
  };
  
@@ -70,7 +73,7 @@ index 937eda9..b87f09e 100644
  &camss {
  	/*
  	 * CSIPHY0, CSIPHY1 1.2v = l4d, 0.88v = l6d
-@@ -272,12 +292,6 @@
+@@ -272,12 +292,6 @@ cam_indicator_en: cam-indicator-en-state {
  		bias-disable;
  	};
  

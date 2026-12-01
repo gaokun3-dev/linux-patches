@@ -12,8 +12,11 @@ peaks are skipped and the strongest HIMAX_MAX_TOUCH peaks are expanded.
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/input/touchscreen/hx-algo.c | 11 +++++++++--
+ 1 file changed, 9 insertions(+), 2 deletions(-)
+
 diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-algo.c
-index acbcd6ac0..0d2b8dbb1 100644
+index acbcd6ac00d7..0d2b8dbb12f3 100644
 --- a/drivers/input/touchscreen/hx-algo.c
 +++ b/drivers/input/touchscreen/hx-algo.c
 @@ -996,9 +996,16 @@ void hx_expand_and_resolve(struct hx_algo *algo,

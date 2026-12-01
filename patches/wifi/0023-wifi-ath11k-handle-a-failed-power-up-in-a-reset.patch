@@ -28,7 +28,7 @@ Upstream-Status: Pending
  3 files changed, 17 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/net/wireless/ath/ath11k/core.c b/drivers/net/wireless/ath/ath11k/core.c
-index 6a1e872c67b..74127aa5a55 100644
+index 6a1e872c67b4..74127aa5a554 100644
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
 @@ -2674,6 +2674,7 @@ static void ath11k_core_reset(struct work_struct *work)
@@ -55,7 +55,7 @@ index 6a1e872c67b..74127aa5a55 100644
  	ath11k_dbg(ab, ATH11K_DBG_BOOT, "reset started\n");
  }
 diff --git a/drivers/net/wireless/ath/ath11k/mhi.c b/drivers/net/wireless/ath/ath11k/mhi.c
-index 58109aa2883..24081483007 100644
+index 58109aa28839..24081483007e 100644
 --- a/drivers/net/wireless/ath/ath11k/mhi.c
 +++ b/drivers/net/wireless/ath/ath11k/mhi.c
 @@ -446,6 +446,7 @@ int ath11k_mhi_start(struct ath11k_pci *ab_pci)
@@ -81,7 +81,7 @@ index 58109aa2883..24081483007 100644
  	 * workaround, otherwise ath11k_core_resume() will timeout
  	 * during resume.
 diff --git a/drivers/net/wireless/ath/ath11k/pci.h b/drivers/net/wireless/ath/ath11k/pci.h
-index 1e3005a4b64..1e811245c1a 100644
+index 1e3005a4b64c..1e811245c1a5 100644
 --- a/drivers/net/wireless/ath/ath11k/pci.h
 +++ b/drivers/net/wireless/ath/ath11k/pci.h
 @@ -55,6 +55,7 @@

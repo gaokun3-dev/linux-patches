@@ -25,7 +25,7 @@ Upstream-Status: Submitted [v6, https://patch.msgid.link/20260830160025.211384-3
  1 file changed, 36 insertions(+), 36 deletions(-)
 
 diff --git a/drivers/media/i2c/hi846.c b/drivers/media/i2c/hi846.c
-index 7f069aca0..28bc553c3 100644
+index eeb4a74e10f5..9b33917a446c 100644
 --- a/drivers/media/i2c/hi846.c
 +++ b/drivers/media/i2c/hi846.c
 @@ -219,8 +219,8 @@ struct hi846_mode {
@@ -162,7 +162,7 @@ index 7f069aca0..28bc553c3 100644
  
  	do_div(link_freq, fps);
  	frame_length = link_freq;
-@@ -1749,7 +1749,6 @@ static int hi846_set_format(struct v4l2_subdev *sd,
+@@ -1750,7 +1750,6 @@ static int hi846_set_format(struct v4l2_subdev *sd,
  	mf->code = HI846_MEDIA_BUS_FORMAT;
  	mf->field = V4L2_FIELD_NONE;
  
@@ -170,7 +170,7 @@ index 7f069aca0..28bc553c3 100644
  	__v4l2_ctrl_s_ctrl_int64(hi846->pixel_rate,
  				 hi846_calc_pixel_rate(hi846));
  
-@@ -1950,16 +1949,17 @@ static int hi846_identify_module(struct hi846 *hi846)
+@@ -1952,16 +1951,17 @@ static int hi846_identify_module(struct hi846 *hi846)
  static s64 hi846_check_link_freqs(struct hi846 *hi846,
  				  struct v4l2_fwnode_endpoint *ep)
  {

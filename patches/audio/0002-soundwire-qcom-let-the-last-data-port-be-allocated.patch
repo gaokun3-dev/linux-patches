@@ -25,10 +25,10 @@ Upstream-Status: Pending
  1 file changed, 2 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/soundwire/qcom.c b/drivers/soundwire/qcom.c
-index b288218f6..65b92069a 100644
+index a4cb62897192..5eec1ec5cf39 100644
 --- a/drivers/soundwire/qcom.c
 +++ b/drivers/soundwire/qcom.c
-@@ -1259,7 +1259,8 @@ static int qcom_swrm_stream_alloc_ports(struct qcom_swrm_ctrl *ctrl,
+@@ -1338,7 +1338,8 @@ static int qcom_swrm_stream_alloc_ports(struct qcom_swrm_ctrl *ctrl,
  			continue;
  
  		port_mask = &ctrl->port_mask;

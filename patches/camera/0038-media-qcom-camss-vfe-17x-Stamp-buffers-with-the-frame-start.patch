@@ -23,7 +23,7 @@ Upstream-Status: Pending
  3 files changed, 39 insertions(+), 27 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c
-index 52f475532..870d5d921 100644
+index 1cf7625274e2..f684fe1bd074 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c
 @@ -285,7 +285,7 @@ struct vfe_pix_meta {
@@ -135,7 +135,7 @@ index 52f475532..870d5d921 100644
  	}
  	spin_unlock(&meta->lock);
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h
-index ac4e50338..a151f4ac9 100644
+index ac4e5033808e..a151f4ac9513 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h
 @@ -21,7 +21,7 @@ void vfe17x_meta_stop(struct vfe_device *vfe);
@@ -156,7 +156,7 @@ index ac4e50338..a151f4ac9 100644
  
  #endif /* QC_MSM_CAMSS_VFE_17X_META_H */
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x.c b/drivers/media/platform/qcom/camss/camss-vfe-17x.c
-index 71de6bc55..c175b3231 100644
+index 04631c40efea..9cc119446082 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe-17x.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x.c
 @@ -2330,15 +2330,16 @@ void vfe17x_disp_stop(struct vfe_pix_disp *disp)
@@ -196,7 +196,7 @@ index 71de6bc55..c175b3231 100644
  			spin_lock(&vfe->output_lock);
  			vfe_reg_update(vfe, VFE_LINE_PIX);
  			spin_unlock(&vfe->output_lock);
-@@ -2901,9 +2903,9 @@ static void vfe_isr_wm_done(struct vfe_device *vfe, u8 wm)
+@@ -2887,9 +2889,9 @@ static void vfe_isr_wm_done(struct vfe_device *vfe, u8 wm)
  	/*
  	 * While the pixel path runs, the RDI lines of the same VFE number
  	 * their frames by its epochs too, so that RAW and processed buffers of

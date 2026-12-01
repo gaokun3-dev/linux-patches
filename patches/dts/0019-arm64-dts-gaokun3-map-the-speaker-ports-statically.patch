@@ -26,10 +26,10 @@ Upstream-Status: Pending
  1 file changed, 2 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-index b88dfce0a..e5be4f8f5 100644
+index 075744804ccf..03bf88139b6a 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-@@ -1288,6 +1288,7 @@ left_spkr: wsa8830-left@0,1 {
+@@ -1293,6 +1293,7 @@ left_spkr: wsa8830-left@0,1 {
  		sound-name-prefix = "SpkrLeft";
  		#sound-dai-cells = <0>;
  		vdd-supply = <&vreg_s10b>;
@@ -37,7 +37,7 @@ index b88dfce0a..e5be4f8f5 100644
  	};
  
  	right_spkr: wsa8830-right@0,2 {
-@@ -1300,6 +1301,7 @@ right_spkr: wsa8830-right@0,2 {
+@@ -1305,6 +1306,7 @@ right_spkr: wsa8830-right@0,2 {
  		sound-name-prefix = "SpkrRight";
  		#sound-dai-cells = <0>;
  		vdd-supply = <&vreg_s10b>;

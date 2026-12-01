@@ -17,7 +17,7 @@ Upstream-Status: Pending
  1 file changed, 7 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/camss/camss-video.c b/drivers/media/platform/qcom/camss/camss-video.c
-index 0852eb6f1..fc990ae29 100644
+index 0852eb6f1315..fc990ae29760 100644
 --- a/drivers/media/platform/qcom/camss/camss-video.c
 +++ b/drivers/media/platform/qcom/camss/camss-video.c
 @@ -23,6 +23,8 @@

@@ -28,7 +28,7 @@ Upstream-Status: Pending
  2 files changed, 37 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/net/wireless/ath/ath11k/wow.c b/drivers/net/wireless/ath/ath11k/wow.c
-index fa3fa4724..5b79530d8 100644
+index fa3fa4724a2b..79e88d33fa10 100644
 --- a/drivers/net/wireless/ath/ath11k/wow.c
 +++ b/drivers/net/wireless/ath/ath11k/wow.c
 @@ -60,7 +60,8 @@ int ath11k_wow_enable(struct ath11k_base *ab)
@@ -99,7 +99,7 @@ index fa3fa4724..5b79530d8 100644
  	return ret ? 1 : 0;
  }
 diff --git a/drivers/net/wireless/ath/ath11k/wow.h b/drivers/net/wireless/ath/ath11k/wow.h
-index 13dbcfec9..dca7bc690 100644
+index 13dbcfec9227..dca7bc6905af 100644
 --- a/drivers/net/wireless/ath/ath11k/wow.h
 +++ b/drivers/net/wireless/ath/ath11k/wow.h
 @@ -11,6 +11,8 @@ struct ath11k_wow {

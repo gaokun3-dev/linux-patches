@@ -55,7 +55,7 @@ Upstream-Status: Pending
  7 files changed, 86 insertions(+), 23 deletions(-)
 
 diff --git a/drivers/net/wireless/ath/ath11k/ce.c b/drivers/net/wireless/ath/ath11k/ce.c
-index c56dd8a86..4c3076289 100644
+index 1e08b0970b14..32b82c1cb60d 100644
 --- a/drivers/net/wireless/ath/ath11k/ce.c
 +++ b/drivers/net/wireless/ath/ath11k/ce.c
 @@ -701,8 +701,14 @@ void ath11k_ce_poll_send_completed(struct ath11k_base *ab, u8 pipe_id)
@@ -76,10 +76,10 @@ index c56dd8a86..4c3076289 100644
  EXPORT_SYMBOL(ath11k_ce_per_engine_service);
  
 diff --git a/drivers/net/wireless/ath/ath11k/core.c b/drivers/net/wireless/ath/ath11k/core.c
-index 98de10352..5f39aff5e 100644
+index 6d285fd5f425..2127058d4564 100644
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
-@@ -2376,9 +2376,9 @@ static int ath11k_core_reconfigure_on_crash(struct ath11k_base *ab)
+@@ -2377,9 +2377,9 @@ static int ath11k_core_reconfigure_on_crash(struct ath11k_base *ab)
  	clear_bit(ATH11K_FLAG_CRASH_FLUSH, &ab->dev_flags);
  
  	/*
@@ -92,7 +92,7 @@ index 98de10352..5f39aff5e 100644
  	 */
  	ret = ath11k_core_qmi_firmware_ready(ab);
  	if (ret)
-@@ -2554,10 +2554,10 @@ static void ath11k_core_end_reset_without_restart(struct ath11k_base *ab)
+@@ -2555,10 +2555,10 @@ static void ath11k_core_end_reset_without_restart(struct ath11k_base *ab)
  			return;
  	}
  
@@ -105,7 +105,7 @@ index 98de10352..5f39aff5e 100644
  }
  
  static void ath11k_core_restart(struct work_struct *work)
-@@ -2727,6 +2727,8 @@ void ath11k_core_schedule_reset(struct ath11k_base *ab)
+@@ -2725,6 +2725,8 @@ void ath11k_core_schedule_reset(struct ath11k_base *ab)
  
  	set_bit(ATH11K_FLAG_CRASH_FLUSH, &ab->dev_flags);
  	wake_up(&ab->wmi_ab.tx_credits_wq);
@@ -115,7 +115,7 @@ index 98de10352..5f39aff5e 100644
  		ar = ab->pdevs[i].ar;
  		if (!ar)
 diff --git a/drivers/net/wireless/ath/ath11k/core.h b/drivers/net/wireless/ath/ath11k/core.h
-index 99b64befb..6355ea0be 100644
+index 99b64befb793..6355ea0be592 100644
 --- a/drivers/net/wireless/ath/ath11k/core.h
 +++ b/drivers/net/wireless/ath/ath11k/core.h
 @@ -73,7 +73,11 @@ extern bool ath11k_ftm_mode;
@@ -132,7 +132,7 @@ index 99b64befb..6355ea0be 100644
  #define ATH11K_RECOVERY_WAKEUP_MS (60 * MSEC_PER_SEC)
  #define ATH11K_RECOVERY_SETTLE_MS (10 * MSEC_PER_SEC)
 diff --git a/drivers/net/wireless/ath/ath11k/mac.c b/drivers/net/wireless/ath/ath11k/mac.c
-index dd5f5ea15..8516bcacf 100644
+index 3bf2e03a2141..d0c5e9d8b5f3 100644
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
 @@ -6641,6 +6641,19 @@ static void ath11k_mac_wait_reconfigure(struct ath11k_base *ab)
@@ -155,7 +155,7 @@ index dd5f5ea15..8516bcacf 100644
  static int ath11k_mac_op_start(struct ieee80211_hw *hw)
  {
  	struct ath11k *ar = hw->priv;
-@@ -6768,7 +6781,11 @@ static int ath11k_mac_op_start(struct ieee80211_hw *hw)
+@@ -6769,7 +6782,11 @@ static int ath11k_mac_op_start(struct ieee80211_hw *hw)
  	return 0;
  
  err:
@@ -168,7 +168,7 @@ index dd5f5ea15..8516bcacf 100644
  	mutex_unlock(&ar->conf_mutex);
  
  	return ret;
-@@ -7357,10 +7374,14 @@ static int ath11k_mac_op_add_interface(struct ieee80211_hw *hw,
+@@ -7358,10 +7375,14 @@ static int ath11k_mac_op_add_interface(struct ieee80211_hw *hw,
  err_vdev_del:
  	ath11k_mac_vdev_delete(ar, arvif);
  	spin_lock_bh(&ar->data_lock);
@@ -184,7 +184,7 @@ index dd5f5ea15..8516bcacf 100644
  	mutex_unlock(&ar->conf_mutex);
  
  	return ret;
-@@ -9283,6 +9304,7 @@ ath11k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
+@@ -9284,6 +9305,7 @@ ath11k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
  	struct ath11k_base *ab = ar->ab;
  	int recovery_count;
  	struct ath11k_vif *arvif;
@@ -192,7 +192,7 @@ index dd5f5ea15..8516bcacf 100644
  
  	if (reconfig_type != IEEE80211_RECONFIG_TYPE_RESTART)
  		return;
-@@ -9290,8 +9312,13 @@ ath11k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
+@@ -9291,8 +9313,13 @@ ath11k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
  	mutex_lock(&ar->conf_mutex);
  
  	if (ar->state == ATH11K_STATE_RESTARTED) {
@@ -208,7 +208,7 @@ index dd5f5ea15..8516bcacf 100644
  		ar->state = ATH11K_STATE_ON;
  		ieee80211_wake_queues(ar->hw);
  
-@@ -9313,9 +9340,12 @@ ath11k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
+@@ -9314,9 +9341,12 @@ ath11k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
  				 * that has only just restarted crashes it again,
  				 * and the connection needs a moment to return.
  				 */
@@ -225,7 +225,7 @@ index dd5f5ea15..8516bcacf 100644
  				complete(&ab->reset_complete);
  				ath11k_dbg(ab, ATH11K_DBG_BOOT, "reset success\n");
 diff --git a/drivers/net/wireless/ath/ath11k/pci.c b/drivers/net/wireless/ath/ath11k/pci.c
-index 6a35f5b18..3a95c0130 100644
+index 6a35f5b18c5d..3a95c01304d7 100644
 --- a/drivers/net/wireless/ath/ath11k/pci.c
 +++ b/drivers/net/wireless/ath/ath11k/pci.c
 @@ -1182,6 +1182,7 @@ static void ath11k_pci_remove(struct pci_dev *pdev)
@@ -247,7 +247,7 @@ index 6a35f5b18..3a95c0130 100644
  	cancel_work_sync(&ab->reset_work);
  	cancel_delayed_work_sync(&ab->reset_retry_work);
 diff --git a/drivers/net/wireless/ath/ath11k/qmi.c b/drivers/net/wireless/ath/ath11k/qmi.c
-index 7dc07339b..141e13ffe 100644
+index 7dc07339b957..141e13ffe52f 100644
 --- a/drivers/net/wireless/ath/ath11k/qmi.c
 +++ b/drivers/net/wireless/ath/ath11k/qmi.c
 @@ -3291,10 +3291,11 @@ static void ath11k_qmi_driver_event_work(struct work_struct *work)
@@ -266,7 +266,7 @@ index 7dc07339b..141e13ffe 100644
  				if (ret) {
  					set_bit(ATH11K_FLAG_QMI_FAIL, &ab->dev_flags);
 diff --git a/drivers/net/wireless/ath/ath11k/wow.c b/drivers/net/wireless/ath/ath11k/wow.c
-index 79e88d33f..bfd76c302 100644
+index 79e88d33fa10..bfd76c3024b4 100644
 --- a/drivers/net/wireless/ath/ath11k/wow.c
 +++ b/drivers/net/wireless/ath/ath11k/wow.c
 @@ -699,8 +699,8 @@ static void ath11k_wow_suspend_crashed(struct ath11k *ar)

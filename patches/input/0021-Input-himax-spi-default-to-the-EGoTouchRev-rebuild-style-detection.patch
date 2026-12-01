@@ -14,8 +14,11 @@ detection pipeline, tap lock, and One Euro filter configuration:
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/input/touchscreen/hx-algo.c | 33 +++++++++++++++--------------
+ 1 file changed, 17 insertions(+), 16 deletions(-)
+
 diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-algo.c
-index ffdeff5..17fe45d 100644
+index ffdeff574cd7..17fe45de5242 100644
 --- a/drivers/input/touchscreen/hx-algo.c
 +++ b/drivers/input/touchscreen/hx-algo.c
 @@ -41,24 +41,24 @@

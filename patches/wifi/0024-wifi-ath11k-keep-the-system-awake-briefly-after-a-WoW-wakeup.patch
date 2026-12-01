@@ -27,7 +27,7 @@ Upstream-Status: Pending
  3 files changed, 22 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/net/wireless/ath/ath11k/core.c b/drivers/net/wireless/ath/ath11k/core.c
-index 50e15b17b..7ef3a829b 100644
+index 74127aa5a554..2545728330ca 100644
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
 @@ -38,6 +38,11 @@ bool ath11k_ftm_mode;
@@ -42,7 +42,7 @@ index 50e15b17b..7ef3a829b 100644
  static const struct ath11k_hw_params ath11k_hw_params[] = {
  	{
  		.hw_rev = ATH11K_HW_IPQ8074,
-@@ -2954,6 +2959,7 @@ void ath11k_core_free(struct ath11k_base *ab)
+@@ -2952,6 +2957,7 @@ void ath11k_core_free(struct ath11k_base *ab)
  	destroy_workqueue(ab->workqueue);
  	wakeup_source_unregister(ab->recovery_ws);
  	wakeup_source_unregister(ab->scan_ws);
@@ -50,7 +50,7 @@ index 50e15b17b..7ef3a829b 100644
  
  	kfree(ab);
  }
-@@ -2982,6 +2988,8 @@ struct ath11k_base *ath11k_core_alloc(struct device *dev, size_t priv_size,
+@@ -2980,6 +2986,8 @@ struct ath11k_base *ath11k_core_alloc(struct device *dev, size_t priv_size,
  	ab->recovery_ws = wakeup_source_register(dev, "ath11k_recovery");
  	/* Same for scans, see ath11k_mac_op_hw_scan(). */
  	ab->scan_ws = wakeup_source_register(dev, "ath11k_scan");
@@ -60,7 +60,7 @@ index 50e15b17b..7ef3a829b 100644
  	mutex_init(&ab->core_lock);
  	mutex_init(&ab->tbl_mtx_lock);
 diff --git a/drivers/net/wireless/ath/ath11k/core.h b/drivers/net/wireless/ath/ath11k/core.h
-index 3dca739ce..ee4eaca55 100644
+index 3dca739cee28..ee4eaca55c52 100644
 --- a/drivers/net/wireless/ath/ath11k/core.h
 +++ b/drivers/net/wireless/ath/ath11k/core.h
 @@ -61,6 +61,7 @@
@@ -80,10 +80,10 @@ index 3dca739ce..ee4eaca55 100644
  	atomic_t reset_count;
  	atomic_t recovery_count;
 diff --git a/drivers/net/wireless/ath/ath11k/wmi.c b/drivers/net/wireless/ath/ath11k/wmi.c
-index e46f4d7dd..61b1adcdb 100644
+index 08fd6795ed9e..82d1c135eed7 100644
 --- a/drivers/net/wireless/ath/ath11k/wmi.c
 +++ b/drivers/net/wireless/ath/ath11k/wmi.c
-@@ -8631,7 +8631,8 @@ static int ath11k_wmi_tlv_wow_wakeup_host_parse(struct ath11k_base *ab,
+@@ -8646,7 +8646,8 @@ static int ath11k_wmi_tlv_wow_wakeup_host_parse(struct ath11k_base *ab,
  
  static void ath11k_wmi_event_wow_wakeup_host(struct ath11k_base *ab, struct sk_buff *skb)
  {
@@ -93,7 +93,7 @@ index e46f4d7dd..61b1adcdb 100644
  	int ret;
  
  	ret = ath11k_wmi_tlv_iter(ab, skb->data, skb->len,
-@@ -8644,6 +8645,16 @@ static void ath11k_wmi_event_wow_wakeup_host(struct ath11k_base *ab, struct sk_b
+@@ -8659,6 +8660,16 @@ static void ath11k_wmi_event_wow_wakeup_host(struct ath11k_base *ab, struct sk_b
  
  	ath11k_dbg(ab, ATH11K_DBG_WMI, "event wow wakeup host");
  

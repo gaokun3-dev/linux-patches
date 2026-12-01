@@ -45,10 +45,10 @@ Upstream-Status: Pending
  1 file changed, 6 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/base/power/main.c b/drivers/base/power/main.c
-index 4ed2e9b7e..106ade94c 100644
+index 88a31e09e4f3..025c68c051ca 100644
 --- a/drivers/base/power/main.c
 +++ b/drivers/base/power/main.c
-@@ -938,8 +938,13 @@ void dpm_resume_noirq(pm_message_t state)
+@@ -955,8 +955,13 @@ void dpm_resume_noirq(pm_message_t state)
  {
  	dpm_noirq_resume_devices(state);
  

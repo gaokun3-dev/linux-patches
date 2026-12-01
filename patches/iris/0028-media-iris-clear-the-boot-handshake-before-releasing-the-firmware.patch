@@ -30,10 +30,10 @@ Upstream-Status: Pending
  3 files changed, 26 insertions(+)
 
 diff --git a/drivers/media/platform/qcom/iris/iris_core.c b/drivers/media/platform/qcom/iris/iris_core.c
-index 93b0a2bcfe..f8ec940515 100644
+index cce4e4c2b478..e3dc884ece19 100644
 --- a/drivers/media/platform/qcom/iris/iris_core.c
 +++ b/drivers/media/platform/qcom/iris/iris_core.c
-@@ -106,6 +106,8 @@ static int __iris_core_init(struct iris_core *core)
+@@ -108,6 +108,8 @@ static int __iris_core_init(struct iris_core *core)
  	if (ret)
  		goto error_queue_deinit;
  
@@ -43,10 +43,10 @@ index 93b0a2bcfe..f8ec940515 100644
  	if (ret)
  		goto error_power_off;
 diff --git a/drivers/media/platform/qcom/iris/iris_vpu_common.c b/drivers/media/platform/qcom/iris/iris_vpu_common.c
-index 25ae70dc27..14b8806e25 100644
+index 713d115e2111..a4b02ff4d5fb 100644
 --- a/drivers/media/platform/qcom/iris/iris_vpu_common.c
 +++ b/drivers/media/platform/qcom/iris/iris_vpu_common.c
-@@ -125,6 +125,29 @@ int iris_vpu_boot_firmware(struct iris_core *core)
+@@ -126,6 +126,29 @@ int iris_vpu_boot_firmware(struct iris_core *core)
  	return 0;
  }
  
@@ -77,10 +77,10 @@ index 25ae70dc27..14b8806e25 100644
  {
  	writel(1 << CPU_IC_SOFTINT_H2A_SHFT, core->reg_base + CPU_IC_SOFTINT);
 diff --git a/drivers/media/platform/qcom/iris/iris_vpu_common.h b/drivers/media/platform/qcom/iris/iris_vpu_common.h
-index 09799a375c..f352f25f0f 100644
+index a62b6184bde7..7181bd29509b 100644
 --- a/drivers/media/platform/qcom/iris/iris_vpu_common.h
 +++ b/drivers/media/platform/qcom/iris/iris_vpu_common.h
-@@ -25,6 +25,7 @@ struct vpu_ops {
+@@ -29,6 +29,7 @@ struct vpu_ops {
  };
  
  int iris_vpu_boot_firmware(struct iris_core *core);

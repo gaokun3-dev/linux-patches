@@ -21,7 +21,7 @@ Upstream-Status: Pending
  1 file changed, 3 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
-index b43d86c57..49911c91a 100644
+index 04af8cec3990..6dc64e3fea34 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
 @@ -310,8 +310,9 @@ static int iris_hfi_gen1_session_continue(struct iris_inst *inst, u32 plane)

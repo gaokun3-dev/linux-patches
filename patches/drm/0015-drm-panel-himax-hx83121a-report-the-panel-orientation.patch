@@ -24,7 +24,7 @@ Upstream-Status: Pending
  2 files changed, 15 insertions(+)
 
 diff --git a/Documentation/devicetree/bindings/display/panel/himax,hx83121a.yaml b/Documentation/devicetree/bindings/display/panel/himax,hx83121a.yaml
-index f00ccdf23f..72cdfdfdde 100644
+index f00ccdf23f42..72cdfdfddeae 100644
 --- a/Documentation/devicetree/bindings/display/panel/himax,hx83121a.yaml
 +++ b/Documentation/devicetree/bindings/display/panel/himax,hx83121a.yaml
 @@ -54,6 +54,7 @@ properties:
@@ -36,7 +36,7 @@ index f00ccdf23f..72cdfdfdde 100644
  required:
    - compatible
 diff --git a/drivers/gpu/drm/panel/panel-himax-hx83121a.c b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
-index c718db3238..b56344ebef 100644
+index 7b4b05228d85..406cd90ce0f5 100644
 --- a/drivers/gpu/drm/panel/panel-himax-hx83121a.c
 +++ b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
 @@ -20,6 +20,7 @@
@@ -55,7 +55,7 @@ index c718db3238..b56344ebef 100644
  };
  
  struct panel_desc {
-@@ -189,10 +191,18 @@ static int himax_get_modes(struct drm_panel *panel,
+@@ -188,10 +190,18 @@ static int himax_get_modes(struct drm_panel *panel,
  	return num_modes;
  }
  
@@ -74,7 +74,7 @@ index c718db3238..b56344ebef 100644
  };
  
  static int himax_bl_update_status(struct backlight_device *bl)
-@@ -747,6 +757,10 @@ static int himax_probe(struct mipi_dsi_device *dsi)
+@@ -746,6 +756,10 @@ static int himax_probe(struct mipi_dsi_device *dsi)
  	ctx->dsi[0] = dsi;
  	mipi_dsi_set_drvdata(dsi, ctx);
  

@@ -42,7 +42,7 @@ Upstream-Status: Backport [https://patch.msgid.link/20261119-work-fs-pid1_unshar
  1 file changed, 9 insertions(+), 31 deletions(-)
 
 diff --git a/fs/fs_struct.c b/fs/fs_struct.c
-index 538eaaecba..56dc79b065 100644
+index 538eaaecbadf..56dc79b065bd 100644
 --- a/fs/fs_struct.c
 +++ b/fs/fs_struct.c
 @@ -165,46 +165,24 @@ int unshare_fs_struct(void)
@@ -101,6 +101,3 @@ index 538eaaecba..56dc79b065 100644
  }
  
  struct fs_struct *switch_fs_struct(struct fs_struct *new_fs)
--- 
-2.53.0
-

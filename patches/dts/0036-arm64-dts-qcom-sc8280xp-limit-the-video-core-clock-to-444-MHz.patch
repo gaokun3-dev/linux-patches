@@ -48,10 +48,10 @@ Upstream-Status: Pending
  1 file changed, 7 insertions(+), 11 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp.dtsi b/arch/arm64/boot/dts/qcom/sc8280xp.dtsi
-index b41857d250..258bfdfc34 100644
+index abf488ad7014..a746e0250665 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp.dtsi
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp.dtsi
-@@ -4302,17 +4302,13 @@ opp-444000000 {
+@@ -4307,17 +4307,13 @@ opp-444000000 {
  							<&rpmhpd_opp_nom>;
  				};
  

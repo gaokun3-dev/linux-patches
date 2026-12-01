@@ -21,7 +21,7 @@ Upstream-Status: Inappropriate [Android-specific]
  2 files changed, 5 insertions(+), 4 deletions(-)
 
 diff --git a/security/selinux/include/classmap.h b/security/selinux/include/classmap.h
-index 90cb61b1642..fee41a9270b 100644
+index 90cb61b16425..fee41a9270bb 100644
 --- a/security/selinux/include/classmap.h
 +++ b/security/selinux/include/classmap.h
 @@ -99,7 +99,8 @@ const struct security_class_mapping secclass_map[] = {
@@ -35,7 +35,7 @@ index 90cb61b1642..fee41a9270b 100644
  	  { COMMON_SOCK_PERMS, "nlmsg_read", "nlmsg_write", "nlmsg", NULL } },
  	{ "netlink_nflog_socket", { COMMON_SOCK_PERMS, NULL } },
 diff --git a/security/selinux/nlmsgtab.c b/security/selinux/nlmsgtab.c
-index 655d2616c9d..4d3c7b66d5f 100644
+index 655d2616c9d2..4d3c7b66d5f5 100644
 --- a/security/selinux/nlmsgtab.c
 +++ b/security/selinux/nlmsgtab.c
 @@ -28,7 +28,7 @@ struct nlmsg_perm {

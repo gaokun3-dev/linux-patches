@@ -35,7 +35,7 @@ Upstream-Status: Inappropriate [depends on the downstream arm-smmu-qcom CP non-p
  3 files changed, 114 insertions(+)
 
 diff --git a/drivers/media/platform/qcom/iris/Kconfig b/drivers/media/platform/qcom/iris/Kconfig
-index 0996213e71..c16494a44a 100644
+index 0996213e71e7..c16494a44afb 100644
 --- a/drivers/media/platform/qcom/iris/Kconfig
 +++ b/drivers/media/platform/qcom/iris/Kconfig
 @@ -2,6 +2,7 @@ config VIDEO_QCOM_IRIS
@@ -47,7 +47,7 @@ index 0996213e71..c16494a44a 100644
  	select V4L2_MEM2MEM_DEV
  	select QCOM_MDT_LOADER
 diff --git a/drivers/media/platform/qcom/iris/iris_buffer.c b/drivers/media/platform/qcom/iris/iris_buffer.c
-index eb8de60c11..b3574762d9 100644
+index eb8de60c1177..b3574762d97b 100644
 --- a/drivers/media/platform/qcom/iris/iris_buffer.c
 +++ b/drivers/media/platform/qcom/iris/iris_buffer.c
 @@ -3,6 +3,10 @@
@@ -206,7 +206,7 @@ index eb8de60c11..b3574762d9 100644
  		       buffer->device_addr, buffer->dma_attrs);
  	kfree(buffer);
 diff --git a/drivers/media/platform/qcom/iris/iris_buffer.h b/drivers/media/platform/qcom/iris/iris_buffer.h
-index ab8e5d9531..37cce5f047 100644
+index ab8e5d953101..37cce5f047ef 100644
 --- a/drivers/media/platform/qcom/iris/iris_buffer.h
 +++ b/drivers/media/platform/qcom/iris/iris_buffer.h
 @@ -99,6 +99,11 @@ struct iris_buffer {

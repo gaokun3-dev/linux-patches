@@ -20,10 +20,10 @@ Upstream-Status: Backport [https://patch.msgid.link/20261116-sc8280xp-gpu-bw-v1-
  1 file changed, 8 insertions(+), 8 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp.dtsi b/arch/arm64/boot/dts/qcom/sc8280xp.dtsi
-index b8c9015167..b41857d250 100644
+index c3dc75f33544..abf488ad7014 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp.dtsi
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp.dtsi
-@@ -3438,49 +3438,49 @@ gpu_opp_table: opp-table {
+@@ -3429,49 +3429,49 @@ gpu_opp_table: opp-table {
  				opp-270000000 {
  					opp-hz = /bits/ 64 <270000000>;
  					opp-level = <RPMH_REGULATOR_LEVEL_LOW_SVS>;

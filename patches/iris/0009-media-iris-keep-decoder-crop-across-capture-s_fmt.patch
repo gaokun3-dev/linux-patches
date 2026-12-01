@@ -14,11 +14,14 @@ S_FMT(OUTPUT) and updated by firmware sequence-changed events.
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/media/platform/qcom/iris/iris_vdec.c | 5 -----
+ 1 file changed, 5 deletions(-)
+
 diff --git a/drivers/media/platform/qcom/iris/iris_vdec.c b/drivers/media/platform/qcom/iris/iris_vdec.c
-index b638d58c3..55cfd2be0 100644
+index 56c36bb942cc..68f1289b2351 100644
 --- a/drivers/media/platform/qcom/iris/iris_vdec.c
 +++ b/drivers/media/platform/qcom/iris/iris_vdec.c
-@@ -299,11 +299,6 @@ int iris_vdec_s_fmt(struct iris_inst *inst, struct v4l2_format *f)
+@@ -307,11 +307,6 @@ int iris_vdec_s_fmt(struct iris_inst *inst, struct v4l2_format *f)
  		fmt->fmt.pix_mp.plane_fmt[0].sizeimage = iris_get_buffer_size(inst, BUF_OUTPUT);
  		inst->buffers[BUF_OUTPUT].min_count = iris_vpu_buf_count(inst, BUF_OUTPUT);
  		inst->buffers[BUF_OUTPUT].size = fmt->fmt.pix_mp.plane_fmt[0].sizeimage;

@@ -23,10 +23,10 @@ Upstream-Status: Pending
  1 file changed, 1 insertion(+)
 
 diff --git a/drivers/pci/controller/dwc/pcie-qcom.c b/drivers/pci/controller/dwc/pcie-qcom.c
-index d7f8b9abd1..b044630c4d 100644
+index d6dc46540c78..874414da24bc 100644
 --- a/drivers/pci/controller/dwc/pcie-qcom.c
 +++ b/drivers/pci/controller/dwc/pcie-qcom.c
-@@ -1615,6 +1615,7 @@ static const struct qcom_pcie_cfg cfg_sc8280xp = {
+@@ -1736,6 +1736,7 @@ static const struct qcom_pcie_cfg cfg_sc8280xp = {
  	.no_l0s = true,
  	.l2_mem_vote = true,
  	.async_pm = true,

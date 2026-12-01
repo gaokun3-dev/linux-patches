@@ -67,7 +67,7 @@ Assisted-by: Claude:claude-opus-5-5
  7 files changed, 199 insertions(+), 11 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/iris/iris_buffer.c b/drivers/media/platform/qcom/iris/iris_buffer.c
-index 7d013e09238..1a98588065e 100644
+index 7d013e09238e..1a98588065e9 100644
 --- a/drivers/media/platform/qcom/iris/iris_buffer.c
 +++ b/drivers/media/platform/qcom/iris/iris_buffer.c
 @@ -577,6 +577,11 @@ static u32 iris_enc_bitstream_buffer_size(struct iris_inst *inst)
@@ -92,7 +92,7 @@ index 7d013e09238..1a98588065e 100644
  				return iris_yuv_buffer_size_nv12(inst);
  		case BUF_OUTPUT:
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1.c
-index 1f87cef986e..03da19b9a27 100644
+index 1f87cef986ef..03da19b9a275 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1.c
 @@ -403,6 +403,7 @@ static const u32 sm8250_venc_input_config_param[] = {
@@ -104,7 +104,7 @@ index 1f87cef986e..03da19b9a27 100644
  };
  
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
-index 0a2e4a6e820..528b613c2d1 100644
+index 0a2e4a6e820a..528b613c2d1e 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
 @@ -595,6 +595,14 @@ iris_hfi_gen1_packet_session_set_property(struct hfi_session_set_property_pkt *p
@@ -212,7 +212,7 @@ index 0a2e4a6e820..528b613c2d1 100644
  			iris_hfi_gen1_set_num_bufs},
  		{HFI_PROPERTY_PARAM_BUFFER_SIZE_ACTUAL,
 diff --git a/drivers/media/platform/qcom/iris/iris_instance.h b/drivers/media/platform/qcom/iris/iris_instance.h
-index 9922f6deb6b..63b84b63bb3 100644
+index 9922f6deb6b7..63b84b63bb3d 100644
 --- a/drivers/media/platform/qcom/iris/iris_instance.h
 +++ b/drivers/media/platform/qcom/iris/iris_instance.h
 @@ -17,6 +17,9 @@
@@ -226,7 +226,7 @@ index 9922f6deb6b..63b84b63bb3 100644
  
  /*
 diff --git a/drivers/media/platform/qcom/iris/iris_venc.c b/drivers/media/platform/qcom/iris/iris_venc.c
-index 2f2c56bf912..505d6a0d13f 100644
+index 2f2c56bf9122..505d6a0d13f6 100644
 --- a/drivers/media/platform/qcom/iris/iris_venc.c
 +++ b/drivers/media/platform/qcom/iris/iris_venc.c
 @@ -88,12 +88,36 @@ static const u32 iris_venc_formats_cap[] = {
@@ -452,7 +452,7 @@ index 2f2c56bf912..505d6a0d13f 100644
  	if (ret)
  		goto error;
 diff --git a/drivers/media/platform/qcom/iris/iris_vidc.c b/drivers/media/platform/qcom/iris/iris_vidc.c
-index bbed7387a97..b7499e21d40 100644
+index bbed7387a976..b7499e21d404 100644
 --- a/drivers/media/platform/qcom/iris/iris_vidc.c
 +++ b/drivers/media/platform/qcom/iris/iris_vidc.c
 @@ -462,6 +462,11 @@ static int iris_enum_framesizes(struct file *filp, void *fh,
@@ -480,7 +480,7 @@ index bbed7387a97..b7499e21d40 100644
  	fps = DIV_ROUND_UP(core->iris_platform_data->max_core_mbps, mbpf);
  
 diff --git a/drivers/media/platform/qcom/iris/iris_vpu_buffer.c b/drivers/media/platform/qcom/iris/iris_vpu_buffer.c
-index a8170e5fa9e..04cbcac3d6a 100644
+index a8170e5fa9e6..04cbcac3d6a8 100644
 --- a/drivers/media/platform/qcom/iris/iris_vpu_buffer.c
 +++ b/drivers/media/platform/qcom/iris/iris_vpu_buffer.c
 @@ -1131,6 +1131,12 @@ static u32 iris_vpu_ar50lt_dec_scratch1_size(struct iris_inst *inst)

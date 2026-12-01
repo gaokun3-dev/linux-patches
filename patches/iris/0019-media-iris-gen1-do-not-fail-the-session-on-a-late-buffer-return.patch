@@ -59,7 +59,7 @@ Upstream-Status: Pending
  3 files changed, 75 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
-index 6dc64e3fea3..c82b981c5ed 100644
+index 6dc64e3fea34..c82b981c5ed2 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
 @@ -196,6 +196,16 @@ static int iris_hfi_gen1_session_stop(struct iris_inst *inst, u32 plane)
@@ -89,7 +89,7 @@ index 6dc64e3fea3..c82b981c5ed 100644
  }
  
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c
-index cce970bb846..8c97f8a9e6a 100644
+index cce970bb8460..8c97f8a9e6a0 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c
 @@ -368,6 +368,22 @@ static void iris_hfi_gen1_sys_property_info(struct iris_core *core, void *packet
@@ -190,7 +190,7 @@ index cce970bb846..8c97f8a9e6a 100644
  
  static enum iris_buffer_type iris_hfi_gen1_buf_type(struct iris_inst *inst, u32 type)
 diff --git a/drivers/media/platform/qcom/iris/iris_instance.h b/drivers/media/platform/qcom/iris/iris_instance.h
-index 8f9b4a1fc14..493af2c731f 100644
+index 8f9b4a1fc144..493af2c731fb 100644
 --- a/drivers/media/platform/qcom/iris/iris_instance.h
 +++ b/drivers/media/platform/qcom/iris/iris_instance.h
 @@ -47,6 +47,8 @@ extern bool iris_eos_flush;

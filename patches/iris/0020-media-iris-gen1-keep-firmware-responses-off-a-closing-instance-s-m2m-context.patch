@@ -33,7 +33,7 @@ Upstream-Status: Pending
  3 files changed, 33 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c
-index d3b78a6e35..322d7b0aaa 100644
+index 8c97f8a9e6a0..df56589c07e4 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c
 @@ -285,7 +285,8 @@ iris_hfi_gen1_event_session_error(struct iris_inst *inst, struct hfi_msg_event_n
@@ -86,10 +86,10 @@ index d3b78a6e35..322d7b0aaa 100644
  		/*
  		 * Upstream flushes the output port here, returning the DPBs to the host.
 diff --git a/drivers/media/platform/qcom/iris/iris_instance.h b/drivers/media/platform/qcom/iris/iris_instance.h
-index 54661b028b..f267f48dbc 100644
+index 493af2c731fb..9922f6deb6b7 100644
 --- a/drivers/media/platform/qcom/iris/iris_instance.h
 +++ b/drivers/media/platform/qcom/iris/iris_instance.h
-@@ -74,6 +74,8 @@ extern bool iris_eos_flush;
+@@ -60,6 +60,8 @@ extern bool iris_eos_flush;
   * @icc_data: structure of interconnect data
   * @m2m_dev:	a reference to m2m device structure
   * @m2m_ctx:	a reference to m2m context structure
@@ -98,7 +98,7 @@ index 54661b028b..f267f48dbc 100644
   * @sequence_cap: a sequence counter for capture queue
   * @sequence_out: a sequence counter for output queue
   * @tss: timestamp metadata
-@@ -123,6 +125,7 @@ struct iris_inst {
+@@ -109,6 +111,7 @@ struct iris_inst {
  	struct icc_vote_data		icc_data;
  	struct v4l2_m2m_dev		*m2m_dev;
  	struct v4l2_m2m_ctx		*m2m_ctx;
@@ -107,10 +107,10 @@ index 54661b028b..f267f48dbc 100644
  	u32				sequence_out;
  	struct iris_ts_metadata		tss[VIDEO_MAX_FRAME];
 diff --git a/drivers/media/platform/qcom/iris/iris_vidc.c b/drivers/media/platform/qcom/iris/iris_vidc.c
-index 0fe25b51ec..5f6148b744 100644
+index 37eb0400c1f9..bbed7387a976 100644
 --- a/drivers/media/platform/qcom/iris/iris_vidc.c
 +++ b/drivers/media/platform/qcom/iris/iris_vidc.c
-@@ -328,6 +328,17 @@ int iris_close(struct file *filp)
+@@ -336,6 +336,17 @@ int iris_close(struct file *filp)
  		mutex_unlock(&inst->lock);
  	}
  

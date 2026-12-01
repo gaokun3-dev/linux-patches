@@ -37,10 +37,10 @@ Upstream-Status: Backport [https://lists.infradead.org/pipermail/ath11k/2026-Oct
  1 file changed, 2 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/net/wireless/ath/ath11k/core.c b/drivers/net/wireless/ath/ath11k/core.c
-index 5f39aff5e..0ab40343b 100644
+index 2127058d4564..0d6de3466917 100644
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
-@@ -2321,6 +2321,8 @@ int ath11k_core_qmi_firmware_ready(struct ath11k_base *ab)
+@@ -2320,6 +2320,8 @@ int ath11k_core_qmi_firmware_ready(struct ath11k_base *ab)
  		goto err_firmware_stop;
  	}
  
@@ -49,7 +49,7 @@ index 5f39aff5e..0ab40343b 100644
  	if (ath11k_frame_mode == ATH11K_HW_TXRX_RAW)
  		set_bit(ATH11K_FLAG_RAW_MODE, &ab->dev_flags);
  
-@@ -2373,8 +2375,6 @@ static int ath11k_core_reconfigure_on_crash(struct ath11k_base *ab)
+@@ -2374,8 +2376,6 @@ static int ath11k_core_reconfigure_on_crash(struct ath11k_base *ab)
  
  	ab->free_vdev_map = (1LL << (ab->num_radios * TARGET_NUM_VDEVS(ab))) - 1;
  

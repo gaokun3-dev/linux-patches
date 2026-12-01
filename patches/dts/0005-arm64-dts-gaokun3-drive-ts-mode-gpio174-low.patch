@@ -19,7 +19,7 @@ Upstream-Status: Pending
  1 file changed, 6 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-index 52e03206e6d..17f5745b959 100644
+index 52e03206e6d3..17f5745b9596 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 @@ -1663,6 +1663,12 @@ cs-n-pins {

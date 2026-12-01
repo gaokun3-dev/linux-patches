@@ -54,7 +54,7 @@ Upstream-Status: Pending
  4 files changed, 169 insertions(+), 8 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/adreno/a6xx_catalog.c b/drivers/gpu/drm/msm/adreno/a6xx_catalog.c
-index 4ef2bd6e7a..95a4ab4f25 100644
+index 4ef2bd6e7ad2..95a4ab4f253f 100644
 --- a/drivers/gpu/drm/msm/adreno/a6xx_catalog.c
 +++ b/drivers/gpu/drm/msm/adreno/a6xx_catalog.c
 @@ -669,6 +669,53 @@ static const u32 a690_protect_regs[] = {
@@ -138,7 +138,7 @@ index 4ef2bd6e7a..95a4ab4f25 100644
  		.chip_ids = ADRENO_CHIP_IDS(0x07000200, 0x07000400),
  		.family = ADRENO_6XX_GEN1, /* NOT a mistake! */
 diff --git a/drivers/gpu/drm/msm/adreno/a6xx_gpu.c b/drivers/gpu/drm/msm/adreno/a6xx_gpu.c
-index 3e4afaa534..9fed734f71 100644
+index 3e4afaa5345f..9fed734f71a2 100644
 --- a/drivers/gpu/drm/msm/adreno/a6xx_gpu.c
 +++ b/drivers/gpu/drm/msm/adreno/a6xx_gpu.c
 @@ -369,6 +369,13 @@ static void a6xx_submit(struct msm_gpu *gpu, struct msm_gem_submit *submit)
@@ -335,7 +335,7 @@ index 3e4afaa534..9fed734f71 100644
  
  	ret = adreno_gpu_init(dev, pdev, adreno_gpu, info->funcs, nr_rings);
 diff --git a/drivers/gpu/drm/msm/adreno/a6xx_preempt.c b/drivers/gpu/drm/msm/adreno/a6xx_preempt.c
-index df8d4f3e8d..f55c857d96 100644
+index df8d4f3e8d4c..f55c857d9626 100644
 --- a/drivers/gpu/drm/msm/adreno/a6xx_preempt.c
 +++ b/drivers/gpu/drm/msm/adreno/a6xx_preempt.c
 @@ -150,7 +150,9 @@ void a6xx_preempt_hw_init(struct msm_gpu *gpu)
@@ -350,7 +350,7 @@ index df8d4f3e8d..f55c857d96 100644
  
  	/* Write a 0 to signal that we aren't switching pagetables */
 diff --git a/drivers/gpu/drm/msm/adreno/adreno_device.c b/drivers/gpu/drm/msm/adreno/adreno_device.c
-index 7108d4aa59..8d6529abac 100644
+index 7108d4aa59b5..8d6529abac98 100644
 --- a/drivers/gpu/drm/msm/adreno/adreno_device.c
 +++ b/drivers/gpu/drm/msm/adreno/adreno_device.c
 @@ -17,7 +17,7 @@ MODULE_PARM_DESC(snapshot_debugbus, "Include debugbus sections in GPU devcoredum

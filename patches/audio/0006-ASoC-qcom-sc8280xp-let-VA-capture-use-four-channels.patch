@@ -20,7 +20,7 @@ Upstream-Status: Pending
  1 file changed, 6 insertions(+)
 
 diff --git a/sound/soc/qcom/sc8280xp.c b/sound/soc/qcom/sc8280xp.c
-index 5f352dc16f5..dd2797a7586 100644
+index 5f352dc16f57..dd2797a75863 100644
 --- a/sound/soc/qcom/sc8280xp.c
 +++ b/sound/soc/qcom/sc8280xp.c
 @@ -311,6 +311,7 @@ static int sc8280xp_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,

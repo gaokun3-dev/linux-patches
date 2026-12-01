@@ -18,8 +18,13 @@ EGoTouchRev-rebuild while keeping existing defaults unchanged:
 Origin: other, https://github.com/awarson2233/EGoTouchRev-rebuild
 Upstream-Status: Pending
 ---
+ drivers/input/touchscreen/himax-spi-core.c |  64 +-
+ drivers/input/touchscreen/hx-algo.c        | 922 +++++++++++++++++++--
+ drivers/input/touchscreen/hx-algo.h        |  93 ++-
+ 3 files changed, 1017 insertions(+), 62 deletions(-)
+
 diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscreen/himax-spi-core.c
-index 7599e68..17f8ad0 100644
+index f1bfcc8c01c0..d2f242f41a47 100644
 --- a/drivers/input/touchscreen/himax-spi-core.c
 +++ b/drivers/input/touchscreen/himax-spi-core.c
 @@ -25,6 +25,7 @@ static bool disable_pressure = true;
@@ -185,7 +190,7 @@ index 7599e68..17f8ad0 100644
  	/*
  	 * With the TOUCH_MAJOR/PRESSURE axes registered, reporting the constants
 diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-algo.c
-index 5946609..ffdeff5 100644
+index 5946609eef7d..ffdeff574cd7 100644
 --- a/drivers/input/touchscreen/hx-algo.c
 +++ b/drivers/input/touchscreen/hx-algo.c
 @@ -41,7 +41,11 @@
@@ -1341,7 +1346,7 @@ index 5946609..ffdeff5 100644
  		if (j < algo->contact_count)
  			trk->signal_sum = algo->contacts[j].signal_sum;
 diff --git a/drivers/input/touchscreen/hx-algo.h b/drivers/input/touchscreen/hx-algo.h
-index f5de68e..df4d205 100644
+index f5de68e4d060..df4d205b700c 100644
 --- a/drivers/input/touchscreen/hx-algo.h
 +++ b/drivers/input/touchscreen/hx-algo.h
 @@ -3,7 +3,7 @@

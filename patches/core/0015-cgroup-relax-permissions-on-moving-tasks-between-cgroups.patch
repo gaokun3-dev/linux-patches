@@ -37,7 +37,7 @@ Upstream-Status: Inappropriate [Android-specific, carried in ACK android-mainlin
  1 file changed, 2 insertions(+), 1 deletion(-)
 
 diff --git a/kernel/cgroup/cgroup-v1.c b/kernel/cgroup/cgroup-v1.c
-index a4337c9b52..4e25b740d1 100644
+index 7f55a7bc8402..8442e2d755d2 100644
 --- a/kernel/cgroup/cgroup-v1.c
 +++ b/kernel/cgroup/cgroup-v1.c
 @@ -523,7 +523,8 @@ static ssize_t __cgroup1_procs_write(struct kernfs_open_file *of,

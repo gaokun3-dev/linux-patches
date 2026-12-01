@@ -50,7 +50,7 @@ Upstream-Status: Pending
  create mode 100644 drivers/media/i2c/s5k3l6.c
 
 diff --git a/drivers/media/i2c/Kconfig b/drivers/media/i2c/Kconfig
-index 1dd07b4296a..14df8d9a4e6 100644
+index 1dd07b4296a2..14df8d9a4e67 100644
 --- a/drivers/media/i2c/Kconfig
 +++ b/drivers/media/i2c/Kconfig
 @@ -836,6 +836,16 @@ config VIDEO_S5C73M3
@@ -71,7 +71,7 @@ index 1dd07b4296a..14df8d9a4e6 100644
  	tristate "Samsung S5K3M5 sensor support"
  	select V4L2_CCI_I2C
 diff --git a/drivers/media/i2c/Makefile b/drivers/media/i2c/Makefile
-index 8c00030b14d..92b56fd55b6 100644
+index 8c00030b14dc..92b56fd55b65 100644
 --- a/drivers/media/i2c/Makefile
 +++ b/drivers/media/i2c/Makefile
 @@ -133,6 +133,7 @@ obj-$(CONFIG_VIDEO_RDACM20) += rdacm20.o
@@ -84,7 +84,7 @@ index 8c00030b14d..92b56fd55b6 100644
  obj-$(CONFIG_VIDEO_S5K5BAF) += s5k5baf.o
 diff --git a/drivers/media/i2c/s5k3l6.c b/drivers/media/i2c/s5k3l6.c
 new file mode 100644
-index 00000000000..eebfcd023c0
+index 000000000000..eebfcd023c0a
 --- /dev/null
 +++ b/drivers/media/i2c/s5k3l6.c
 @@ -0,0 +1,1297 @@

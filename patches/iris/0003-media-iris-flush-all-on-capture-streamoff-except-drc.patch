@@ -13,8 +13,11 @@ HFI_FLUSH_OUTPUT only when flushing CAPTURE for a dynamic resolution change
 Origin: local
 Upstream-Status: Inappropriate [firmware workaround]
 ---
+ .../media/platform/qcom/iris/iris_hfi_gen1_command.c | 12 +++++++++++-
+ 1 file changed, 11 insertions(+), 1 deletion(-)
+
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
-index 7674b47..f00748b 100644
+index 47e9147a9b6d..dfa47e39aa04 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
 @@ -198,7 +198,17 @@ static int iris_hfi_gen1_session_stop(struct iris_inst *inst, u32 plane)

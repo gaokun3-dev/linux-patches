@@ -28,10 +28,10 @@ Upstream-Status: Pending
  1 file changed, 37 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/pci/controller/dwc/pcie-qcom.c b/drivers/pci/controller/dwc/pcie-qcom.c
-index d62cf302d..d5ed8b1e2 100644
+index efad7c8d1579..a7d09e64ef13 100644
 --- a/drivers/pci/controller/dwc/pcie-qcom.c
 +++ b/drivers/pci/controller/dwc/pcie-qcom.c
-@@ -36,6 +36,8 @@
+@@ -37,6 +37,8 @@
  #include <linux/types.h>
  #include <linux/units.h>
  
@@ -40,7 +40,7 @@ index d62cf302d..d5ed8b1e2 100644
  #include "../../pci.h"
  #include "../pci-host-common.h"
  #include "pcie-designware.h"
-@@ -260,12 +262,14 @@ struct qcom_pcie_ops {
+@@ -294,12 +296,14 @@ struct qcom_pcie_ops {
    * @override_no_snoop: Override NO_SNOOP attribute in TLP to enable cache
    * snooping
    * @firmware_managed: Set if the Root Complex is firmware managed
@@ -55,7 +55,7 @@ index d62cf302d..d5ed8b1e2 100644
  };
  
  struct qcom_pcie_perst {
-@@ -1607,6 +1611,12 @@ static const struct qcom_pcie_cfg cfg_2_9_0 = {
+@@ -1728,6 +1732,12 @@ static const struct qcom_pcie_cfg cfg_2_9_0 = {
  static const struct qcom_pcie_cfg cfg_sc8280xp = {
  	.ops = &ops_1_21_0,
  	.no_l0s = true,
@@ -68,7 +68,7 @@ index d62cf302d..d5ed8b1e2 100644
  };
  
  static const struct qcom_pcie_cfg cfg_fw_managed = {
-@@ -2193,6 +2203,29 @@ static int qcom_pcie_probe(struct platform_device *pdev)
+@@ -2451,6 +2461,29 @@ static int qcom_pcie_probe(struct platform_device *pdev)
  	return ret;
  }
  
@@ -98,7 +98,7 @@ index d62cf302d..d5ed8b1e2 100644
  static int qcom_pcie_suspend_noirq(struct device *dev)
  {
  	struct qcom_pcie *pcie;
-@@ -2207,7 +2240,7 @@ static int qcom_pcie_suspend_noirq(struct device *dev)
+@@ -2469,7 +2502,7 @@ static int qcom_pcie_suspend_noirq(struct device *dev)
  		return ret;
  
  	if (pcie->pci->suspended) {
@@ -107,7 +107,7 @@ index d62cf302d..d5ed8b1e2 100644
  		if (ret)
  			dev_err(dev, "Failed to disable PCIe-MEM interconnect path: %d\n", ret);
  
-@@ -2275,7 +2308,7 @@ static int qcom_pcie_resume_noirq(struct device *dev)
+@@ -2541,7 +2574,7 @@ static int qcom_pcie_resume_noirq(struct device *dev)
  			return ret;
  		}
  
@@ -116,7 +116,7 @@ index d62cf302d..d5ed8b1e2 100644
  		if (ret) {
  			dev_err(dev, "Failed to enable PCIe-MEM interconnect path: %d\n", ret);
  			goto disable_icc_cpu;
-@@ -2311,7 +2344,7 @@ static int qcom_pcie_resume_noirq(struct device *dev)
+@@ -2577,7 +2610,7 @@ static int qcom_pcie_resume_noirq(struct device *dev)
  
  	return 0;
  disable_icc_mem:
@@ -125,7 +125,7 @@ index d62cf302d..d5ed8b1e2 100644
  disable_icc_cpu:
  	icc_disable(pcie->icc_cpu);
  
-@@ -2345,7 +2378,7 @@ static const struct of_device_id qcom_pcie_match[] = {
+@@ -2612,7 +2645,7 @@ static const struct of_device_id qcom_pcie_match[] = {
  	{ .compatible = "qcom,pcie-sm8450-pcie0", .data = &cfg_1_9_0 },
  	{ .compatible = "qcom,pcie-sm8450-pcie1", .data = &cfg_1_9_0 },
  	{ .compatible = "qcom,pcie-sm8550", .data = &cfg_1_9_0 },

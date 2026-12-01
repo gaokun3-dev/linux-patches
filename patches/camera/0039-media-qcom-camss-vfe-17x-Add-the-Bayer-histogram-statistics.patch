@@ -38,7 +38,7 @@ Upstream-Status: Pending
  2 files changed, 199 insertions(+), 12 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c
-index 870d5d921..db64deaa3 100644
+index f684fe1bd074..4c9e41035d64 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c
 @@ -16,6 +16,7 @@
@@ -338,7 +338,7 @@ index 870d5d921..db64deaa3 100644
  		for (i = 0; i < 4; i++)
  			if (block.bpc->wb_ratio[i] > 0x1ffff)
 diff --git a/include/uapi/linux/media/qcom/ife17x-config.h b/include/uapi/linux/media/qcom/ife17x-config.h
-index 74ca9eba1..8a04ca095 100644
+index 74ca9eba19f5..8a04ca095ef8 100644
 --- a/include/uapi/linux/media/qcom/ife17x-config.h
 +++ b/include/uapi/linux/media/qcom/ife17x-config.h
 @@ -36,6 +36,7 @@

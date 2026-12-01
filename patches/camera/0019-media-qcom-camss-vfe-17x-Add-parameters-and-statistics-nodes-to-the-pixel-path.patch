@@ -47,7 +47,7 @@ Upstream-Status: Pending
  create mode 100644 include/uapi/linux/media/qcom/ife17x-config.h
 
 diff --git a/drivers/media/platform/qcom/camss/Kconfig b/drivers/media/platform/qcom/camss/Kconfig
-index b51745c942..0f7473ee1a 100644
+index b51745c942c9..0f7473ee1a3d 100644
 --- a/drivers/media/platform/qcom/camss/Kconfig
 +++ b/drivers/media/platform/qcom/camss/Kconfig
 @@ -6,6 +6,8 @@ config VIDEO_QCOM_CAMSS
@@ -60,7 +60,7 @@ index b51745c942..0f7473ee1a 100644
  	select GENERIC_PHY
  	imply PHY_QCOM_MIPI_CSI2
 diff --git a/drivers/media/platform/qcom/camss/Makefile b/drivers/media/platform/qcom/camss/Makefile
-index 27898b3cc7..f2f68be44d 100644
+index 27898b3cc7d3..f2f68be44dd3 100644
 --- a/drivers/media/platform/qcom/camss/Makefile
 +++ b/drivers/media/platform/qcom/camss/Makefile
 @@ -22,6 +22,7 @@ qcom-camss-objs += \
@@ -73,7 +73,7 @@ index 27898b3cc7..f2f68be44d 100644
  		camss-vfe-680.o \
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c
 new file mode 100644
-index 0000000000..78e3a39d16
+index 000000000000..78e3a39d16ae
 --- /dev/null
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c
 @@ -0,0 +1,902 @@
@@ -981,7 +981,7 @@ index 0000000000..78e3a39d16
 +}
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h
 new file mode 100644
-index 0000000000..51dbf2fb22
+index 000000000000..51dbf2fb2247
 --- /dev/null
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h
 @@ -0,0 +1,24 @@
@@ -1010,7 +1010,7 @@ index 0000000000..51dbf2fb22
 +
 +#endif /* QC_MSM_CAMSS_VFE_17X_META_H */
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x.c b/drivers/media/platform/qcom/camss/camss-vfe-17x.c
-index 3bc9d73bf9..8d7eb89f15 100644
+index 3bc9d73bf958..8d7eb89f15a8 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe-17x.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x.c
 @@ -13,6 +13,7 @@
@@ -1096,7 +1096,7 @@ index 3bc9d73bf9..8d7eb89f15 100644
 +	.meta_unregister = vfe17x_meta_unregister,
  };
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe.c b/drivers/media/platform/qcom/camss/camss-vfe.c
-index 5881c8cd15..d842b9e5a7 100644
+index 5881c8cd1592..d842b9e5a787 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe.c
 @@ -20,6 +20,7 @@
@@ -1157,7 +1157,7 @@ index 5881c8cd15..d842b9e5a7 100644
  	mutex_destroy(&vfe->stream_lock);
  
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe.h b/drivers/media/platform/qcom/camss/camss-vfe.h
-index 344aacd996..d006d58223 100644
+index 344aacd9966e..d006d5822322 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe.h
 +++ b/drivers/media/platform/qcom/camss/camss-vfe.h
 @@ -120,8 +120,13 @@ struct vfe_hw_ops {
@@ -1183,7 +1183,7 @@ index 344aacd996..d006d58223 100644
  	const struct vfe_subdev_resources *res;
  	const struct vfe_hw_ops_gen1 *ops_gen1;
 diff --git a/drivers/media/v4l2-core/v4l2-ioctl.c b/drivers/media/v4l2-core/v4l2-ioctl.c
-index 17ba1ae707..553dbdb346 100644
+index 17ba1ae70735..553dbdb34618 100644
 --- a/drivers/media/v4l2-core/v4l2-ioctl.c
 +++ b/drivers/media/v4l2-core/v4l2-ioctl.c
 @@ -1473,6 +1473,8 @@ static void v4l_fill_fmtdesc(struct v4l2_fmtdesc *fmt)
@@ -1197,7 +1197,7 @@ index 17ba1ae707..553dbdb346 100644
  	case V4L2_PIX_FMT_NV12_10BE_8L128:	descr = "10-bit NV12 (8x128 Linear, BE)"; break;
 diff --git a/include/uapi/linux/media/qcom/ife17x-config.h b/include/uapi/linux/media/qcom/ife17x-config.h
 new file mode 100644
-index 0000000000..79e82efeb1
+index 000000000000..79e82efeb1c5
 --- /dev/null
 +++ b/include/uapi/linux/media/qcom/ife17x-config.h
 @@ -0,0 +1,162 @@
@@ -1364,7 +1364,7 @@ index 0000000000..79e82efeb1
 +
 +#endif /* __UAPI_QCOM_IFE17X_CONFIG_H */
 diff --git a/include/uapi/linux/videodev2.h b/include/uapi/linux/videodev2.h
-index 5373dba640..ceee5cfd08 100644
+index 5373dba640fa..ceee5cfd08fe 100644
 --- a/include/uapi/linux/videodev2.h
 +++ b/include/uapi/linux/videodev2.h
 @@ -893,6 +893,10 @@ struct v4l2_pix_format {

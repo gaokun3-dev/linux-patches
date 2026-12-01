@@ -17,11 +17,11 @@ and Android dumpsys battery report the battery temperature in 0.1 C
 Origin: local
 Upstream-Status: Pending
 ---
- drivers/power/supply/huawei-gaokun-battery.c | 29 ++++++++++++++++++--
- 1 file changed, 26 insertions(+), 3 deletions(-)
+ drivers/power/supply/huawei-gaokun-battery.c | 28 +++++++++++++++++---
+ 1 file changed, 25 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/power/supply/huawei-gaokun-battery.c b/drivers/power/supply/huawei-gaokun-battery.c
-index 0800d43..c4e8a91 100644
+index 2f281cb82dd9..f1782abe2f6f 100644
 --- a/drivers/power/supply/huawei-gaokun-battery.c
 +++ b/drivers/power/supply/huawei-gaokun-battery.c
 @@ -51,7 +51,7 @@

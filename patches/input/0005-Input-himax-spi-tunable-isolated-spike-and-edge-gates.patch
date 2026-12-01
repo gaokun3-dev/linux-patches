@@ -16,10 +16,16 @@ hx_reject_palms().
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/input/touchscreen/himax-spi-core.c |  4 ++
+ drivers/input/touchscreen/hx-algo.c        | 49 +++++++++++++++++++---
+ drivers/input/touchscreen/hx-algo.h        |  4 ++
+ 3 files changed, 52 insertions(+), 5 deletions(-)
+
 diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscreen/himax-spi-core.c
+index 9f4f7876b0dd..3b794e3246a3 100644
 --- a/drivers/input/touchscreen/himax-spi-core.c
 +++ b/drivers/input/touchscreen/himax-spi-core.c
-@@ -1015,6 +1015,8 @@
+@@ -1015,6 +1015,8 @@ HX_ALGO_ATTR_U8_RW(iir_gate_ratio_q8);
  /* Detection */
  HX_ALGO_ATTR_S16_RW(macro_threshold);
  HX_ALGO_ATTR_S16_RW(peak_threshold);
@@ -28,7 +34,7 @@ diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscr
  HX_ALGO_ATTR_BOOL_RW(palm_enabled);
  HX_ALGO_ATTR_U8_RW(palm_area_threshold);
  HX_ALGO_ATTR_S32_RW(palm_signal_threshold);
-@@ -1047,6 +1049,8 @@
+@@ -1047,6 +1049,8 @@ static struct attribute *hx_algo_attrs[] = {
  	&dev_attr_iir_gate_ratio_q8.attr,
  	&dev_attr_macro_threshold.attr,
  	&dev_attr_peak_threshold.attr,
@@ -38,9 +44,10 @@ diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscr
  	&dev_attr_palm_area_threshold.attr,
  	&dev_attr_palm_signal_threshold.attr,
 diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-algo.c
+index cbb030543854..a683618fe15f 100644
 --- a/drivers/input/touchscreen/hx-algo.c
 +++ b/drivers/input/touchscreen/hx-algo.c
-@@ -45,6 +45,8 @@
+@@ -45,6 +45,8 @@ void hx_algo_init_defaults(struct hx_algo *algo)
  	algo->iir_gate_ratio_q8  = 26;
  	algo->macro_threshold    = 800;
  	algo->peak_threshold     = 800;
@@ -49,7 +56,7 @@ diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-
  	algo->palm_enabled       = true;
  	algo->palm_area_threshold    = 50;
  	algo->palm_signal_threshold  = 80000;
-@@ -437,7 +439,13 @@
+@@ -437,7 +439,13 @@ void hx_reject_palms(struct hx_algo *algo)
  		}
  
  		/* Rule 3: density = signal_sum / area < palm_density_low
@@ -64,7 +71,7 @@ diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-
  		if (z->area >= 20 &&
  		    z->signal_sum < (s32)algo->palm_density_low * z->area) {
  			reject = true;
-@@ -607,18 +615,48 @@
+@@ -607,18 +615,48 @@ void hx_detect_peaks(struct hx_algo *algo)
  		}
  	}
  
@@ -116,7 +123,7 @@ diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-
  	{
  		u8 dst = 0, i;
  
-@@ -627,8 +665,9 @@
+@@ -627,8 +665,9 @@ void hx_detect_peaks(struct hx_algo *algo)
  					algo->peaks[i].r == HX_ROWS - 1 ||
  					algo->peaks[i].c == 0 ||
  					algo->peaks[i].c == HX_COLS - 1);
@@ -128,9 +135,10 @@ diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-
  		}
  		algo->peak_count = dst;
 diff --git a/drivers/input/touchscreen/hx-algo.h b/drivers/input/touchscreen/hx-algo.h
+index 5e52aead8ba8..ef1db27c165b 100644
 --- a/drivers/input/touchscreen/hx-algo.h
 +++ b/drivers/input/touchscreen/hx-algo.h
-@@ -140,6 +140,10 @@
+@@ -140,6 +140,10 @@ struct hx_algo {
  	/* Detection */
  	s16  macro_threshold;      /* minimum pixel value to seed BFS      */
  	s16  peak_threshold;       /* minimum peak signal                  */

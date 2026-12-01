@@ -25,10 +25,10 @@ Upstream-Status: Pending
  1 file changed, 5 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/net/wireless/ath/ath11k/core.c b/drivers/net/wireless/ath/ath11k/core.c
-index 57d2be112..6d67631f5 100644
+index 64fd9ab45a1a..1d0d95b84686 100644
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
-@@ -2257,7 +2257,9 @@ static int ath11k_core_start(struct ath11k_base *ab)
+@@ -2256,7 +2256,9 @@ static int ath11k_core_start(struct ath11k_base *ab)
  err_reo_cleanup:
  	ath11k_dp_pdev_reo_cleanup(ab);
  err_mac_destroy:
@@ -39,7 +39,7 @@ index 57d2be112..6d67631f5 100644
  err_hif_stop:
  	ath11k_hif_stop(ab);
  err_wmi_detach:
-@@ -2341,7 +2343,8 @@ int ath11k_core_qmi_firmware_ready(struct ath11k_base *ab)
+@@ -2340,7 +2342,8 @@ int ath11k_core_qmi_firmware_ready(struct ath11k_base *ab)
  
  err_core_stop:
  	ath11k_core_stop(ab);

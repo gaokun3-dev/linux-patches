@@ -60,7 +60,7 @@ Upstream-Status: Pending
  2 files changed, 268 insertions(+), 4 deletions(-)
 
 diff --git a/Documentation/devicetree/bindings/thermal/thermal-zones.yaml b/Documentation/devicetree/bindings/thermal/thermal-zones.yaml
-index 999ad40a20d..cadd9281aa8 100644
+index 999ad40a20d5..cadd9281aa84 100644
 --- a/Documentation/devicetree/bindings/thermal/thermal-zones.yaml
 +++ b/Documentation/devicetree/bindings/thermal/thermal-zones.yaml
 @@ -179,6 +179,50 @@ patternProperties:
@@ -115,7 +115,7 @@ index 999ad40a20d..cadd9281aa8 100644
              - temperature
              - hysteresis
 diff --git a/drivers/thermal/thermal_of.c b/drivers/thermal/thermal_of.c
-index 9e96fb1b033..bdcd910c265 100644
+index 9e96fb1b033e..bdcd910c2657 100644
 --- a/drivers/thermal/thermal_of.c
 +++ b/drivers/thermal/thermal_of.c
 @@ -10,14 +10,50 @@

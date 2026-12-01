@@ -10,8 +10,13 @@ frame) to reduce lift-off latency.
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/input/touchscreen/himax-spi-core.c |  2 ++
+ drivers/input/touchscreen/hx-algo.c        | 14 +++++++++++++-
+ drivers/input/touchscreen/hx-algo.h        |  2 ++
+ 3 files changed, 17 insertions(+), 1 deletion(-)
+
 diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscreen/himax-spi-core.c
-index 9d9e118..975c00a 100644
+index dc3f038d2157..3301c5ac46c8 100644
 --- a/drivers/input/touchscreen/himax-spi-core.c
 +++ b/drivers/input/touchscreen/himax-spi-core.c
 @@ -1125,6 +1125,7 @@ HX_ALGO_ATTR_S32_RW(track_filter_mincutoff);
@@ -31,7 +36,7 @@ index 9d9e118..975c00a 100644
  	&dev_attr_ghost_row_filter.attr,
  	&dev_attr_debounce_strong.attr,
 diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-algo.c
-index 0bd19a6..9e58aef 100644
+index 0bd19a6a44e9..9e58aefa57b4 100644
 --- a/drivers/input/touchscreen/hx-algo.c
 +++ b/drivers/input/touchscreen/hx-algo.c
 @@ -84,6 +84,7 @@ void hx_algo_init_defaults(struct hx_algo *algo)
@@ -77,7 +82,7 @@ index 0bd19a6..9e58aef 100644
  			hx_reset_track(trk);
  			freed |= 1u << i;
 diff --git a/drivers/input/touchscreen/hx-algo.h b/drivers/input/touchscreen/hx-algo.h
-index 75fbfcd..4a7fcc5 100644
+index 75fbfcdb566d..4a7fcc5e6624 100644
 --- a/drivers/input/touchscreen/hx-algo.h
 +++ b/drivers/input/touchscreen/hx-algo.h
 @@ -367,6 +367,8 @@ struct hx_algo {

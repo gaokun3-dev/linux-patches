@@ -50,7 +50,7 @@ Upstream-Status: Pending
  2 files changed, 24 insertions(+), 16 deletions(-)
 
 diff --git a/drivers/net/wireless/ath/ath11k/core.c b/drivers/net/wireless/ath/ath11k/core.c
-index 1d0d95b8468..23d12679d2c 100644
+index 1d0d95b84686..23d12679d2c5 100644
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
 @@ -2591,7 +2591,6 @@ static void ath11k_core_reset(struct work_struct *work)
@@ -122,7 +122,7 @@ index 1d0d95b8468..23d12679d2c 100644
  	ath11k_hif_power_down(ab, false);
  	ath11k_hif_power_up(ab);
 diff --git a/drivers/net/wireless/ath/ath11k/mac.c b/drivers/net/wireless/ath/ath11k/mac.c
-index afcfe007d30..05a927d163d 100644
+index afcfe007d304..05a927d163dc 100644
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
 @@ -9308,8 +9308,6 @@ ath11k_mac_op_reconfig_complete(struct ieee80211_hw *hw,

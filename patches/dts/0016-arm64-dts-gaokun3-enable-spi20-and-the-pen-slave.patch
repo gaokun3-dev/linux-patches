@@ -11,11 +11,14 @@ pen@0 ("himax,hx83121a-pen-slave") child node following &panel.
 Origin: local
 Upstream-Status: Pending
 ---
+ .../boot/dts/qcom/sc8280xp-huawei-gaokun3.dts | 73 +++++++++++++++++++
+ 1 file changed, 73 insertions(+)
+
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-index f7c7c8999e92212e186aad5cff2a92dd4453e69a..9af467840ab5e09d04ad31eb937ed9057064bdc7 100644
+index bb7d6efc26e7..3d2b1fcd5d33 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-@@ -803,6 +803,33 @@ ucsi1_sbu: endpoint {
+@@ -806,6 +806,33 @@ ucsi1_sbu: endpoint {
  	};
  };
  
@@ -49,7 +52,7 @@ index f7c7c8999e92212e186aad5cff2a92dd4453e69a..9af467840ab5e09d04ad31eb937ed905
  &iris {
  	firmware-name = "qcom/sc8280xp/HUAWEI/gaokun3/qcvss8280.mbn";
  	status = "okay";
-@@ -1669,6 +1696,43 @@ perst-n-pins {
+@@ -1662,6 +1689,43 @@ perst-n-pins {
  		};
  	};
  
@@ -93,7 +96,7 @@ index f7c7c8999e92212e186aad5cff2a92dd4453e69a..9af467840ab5e09d04ad31eb937ed905
  	spi6_default: spi6-default-state {
  		miso-n-pins {
  			pins = "gpio154";
-@@ -1724,6 +1788,15 @@ reset-n-pins {
+@@ -1717,6 +1781,15 @@ reset-n-pins {
  		};
  	};
  

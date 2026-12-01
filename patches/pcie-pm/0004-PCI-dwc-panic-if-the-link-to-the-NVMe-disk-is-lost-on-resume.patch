@@ -28,10 +28,10 @@ Upstream-Status: Inappropriate [device-specific policy]
  1 file changed, 32 insertions(+)
 
 diff --git a/drivers/pci/controller/dwc/pcie-designware-host.c b/drivers/pci/controller/dwc/pcie-designware-host.c
-index 4431bdff1..dbcd360bb 100644
+index 0ab32f09d364..55c9582b9deb 100644
 --- a/drivers/pci/controller/dwc/pcie-designware-host.c
 +++ b/drivers/pci/controller/dwc/pcie-designware-host.c
-@@ -1299,6 +1299,34 @@ int dw_pcie_suspend_noirq(struct dw_pcie *pci)
+@@ -1321,6 +1321,34 @@ int dw_pcie_suspend_noirq(struct dw_pcie *pci)
  }
  EXPORT_SYMBOL_GPL(dw_pcie_suspend_noirq);
  
@@ -66,7 +66,7 @@ index 4431bdff1..dbcd360bb 100644
  int dw_pcie_resume_noirq(struct dw_pcie *pci)
  {
  	bool retry = pci->link_up_at_suspend;
-@@ -1312,6 +1340,7 @@ int dw_pcie_resume_noirq(struct dw_pcie *pci)
+@@ -1334,6 +1362,7 @@ int dw_pcie_resume_noirq(struct dw_pcie *pci)
  		ret = pci->pp.ops->init(&pci->pp);
  		if (ret) {
  			dev_err(pci->dev, "Host init failed: %d\n", ret);
@@ -74,7 +74,7 @@ index 4431bdff1..dbcd360bb 100644
  			return ret;
  		}
  	}
-@@ -1340,6 +1369,9 @@ int dw_pcie_resume_noirq(struct dw_pcie *pci)
+@@ -1362,6 +1391,9 @@ int dw_pcie_resume_noirq(struct dw_pcie *pci)
  		goto bring_up;
  	}
  

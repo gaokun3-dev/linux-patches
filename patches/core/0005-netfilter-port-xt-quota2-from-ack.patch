@@ -11,9 +11,17 @@ android16-6.12 Android Common Kernel branch.
 Origin: backport, https://android.googlesource.com/kernel/common (android-mainline)
 Upstream-Status: Inappropriate [Android-specific, ported from ACK android-mainline]
 ---
+ include/linux/netfilter/xt_quota2.h |  26 ++
+ net/netfilter/Kconfig               |   6 +
+ net/netfilter/Makefile              |   1 +
+ net/netfilter/xt_quota2.c           | 397 ++++++++++++++++++++++++++++
+ 4 files changed, 430 insertions(+)
+ create mode 100644 include/linux/netfilter/xt_quota2.h
+ create mode 100644 net/netfilter/xt_quota2.c
+
 diff --git a/include/linux/netfilter/xt_quota2.h b/include/linux/netfilter/xt_quota2.h
 new file mode 100644
-index 000000000..a3918718c
+index 000000000000..a3918718cbf8
 --- /dev/null
 +++ b/include/linux/netfilter/xt_quota2.h
 @@ -0,0 +1,26 @@
@@ -44,7 +52,7 @@ index 000000000..a3918718c
 +
 +#endif /* _XT_QUOTA_H */
 diff --git a/net/netfilter/Kconfig b/net/netfilter/Kconfig
-index 4c04cd8d4..28adbce49 100644
+index 09874c26fd13..59c982865643 100644
 --- a/net/netfilter/Kconfig
 +++ b/net/netfilter/Kconfig
 @@ -1504,6 +1504,12 @@ config NETFILTER_XT_MATCH_PKTTYPE
@@ -61,7 +69,7 @@ index 4c04cd8d4..28adbce49 100644
  	tristate '"quota" match support'
  	depends on NETFILTER_ADVANCED
 diff --git a/net/netfilter/Makefile b/net/netfilter/Makefile
-index 6bf74d488..e0834434c 100644
+index 6bf74d488a29..e0834434c666 100644
 --- a/net/netfilter/Makefile
 +++ b/net/netfilter/Makefile
 @@ -244,3 +244,4 @@ obj-$(CONFIG_LWTUNNEL) += nf_hooks_lwtunnel.o
@@ -71,7 +79,7 @@ index 6bf74d488..e0834434c 100644
 +obj-$(CONFIG_NETFILTER_XT_MATCH_QUOTA2) += xt_quota2.o
 diff --git a/net/netfilter/xt_quota2.c b/net/netfilter/xt_quota2.c
 new file mode 100644
-index 000000000..e05616ee2
+index 000000000000..e05616ee2be9
 --- /dev/null
 +++ b/net/netfilter/xt_quota2.c
 @@ -0,0 +1,397 @@

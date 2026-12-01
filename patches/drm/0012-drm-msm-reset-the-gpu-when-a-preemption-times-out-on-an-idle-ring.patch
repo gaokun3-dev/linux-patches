@@ -43,7 +43,7 @@ Upstream-Status: Pending
  3 files changed, 44 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/adreno/a6xx_preempt.c b/drivers/gpu/drm/msm/adreno/a6xx_preempt.c
-index f55c857d9..00e2a4dae 100644
+index f55c857d9626..00e2a4dae67a 100644
 --- a/drivers/gpu/drm/msm/adreno/a6xx_preempt.c
 +++ b/drivers/gpu/drm/msm/adreno/a6xx_preempt.c
 @@ -21,6 +21,8 @@ static void a6xx_preempt_timer(struct timer_list *t)
@@ -74,7 +74,7 @@ index f55c857d9..00e2a4dae 100644
  		struct a6xx_preempt_record *record_ptr = a6xx_gpu->preempt[i];
  
 diff --git a/drivers/gpu/drm/msm/msm_gpu.c b/drivers/gpu/drm/msm/msm_gpu.c
-index 03c057856..4ca8b669b 100644
+index 8319119041eb..040a9d09d1fc 100644
 --- a/drivers/gpu/drm/msm/msm_gpu.c
 +++ b/drivers/gpu/drm/msm/msm_gpu.c
 @@ -461,6 +461,8 @@ static void get_comm_cmdline(struct msm_gem_submit *submit, char **comm, char **
@@ -167,7 +167,7 @@ index 03c057856..4ca8b669b 100644
  
  out_unlock:
 diff --git a/drivers/gpu/drm/msm/msm_gpu.h b/drivers/gpu/drm/msm/msm_gpu.h
-index bc5b31eb1..b9e73b951 100644
+index bc5b31eb1eca..b9e73b951dbc 100644
 --- a/drivers/gpu/drm/msm/msm_gpu.h
 +++ b/drivers/gpu/drm/msm/msm_gpu.h
 @@ -241,6 +241,13 @@ struct msm_gpu {

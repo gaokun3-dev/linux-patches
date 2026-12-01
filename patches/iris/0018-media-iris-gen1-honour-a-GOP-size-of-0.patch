@@ -27,10 +27,10 @@ Upstream-Status: Pending
  2 files changed, 23 insertions(+), 9 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/iris/iris_ctrls.c b/drivers/media/platform/qcom/iris/iris_ctrls.c
-index c9a143b913..bcb4cd7f2a 100644
+index 1411c4a235f0..8ce34ba52198 100644
 --- a/drivers/media/platform/qcom/iris/iris_ctrls.c
 +++ b/drivers/media/platform/qcom/iris/iris_ctrls.c
-@@ -1389,16 +1389,27 @@ int iris_set_intra_period(struct iris_inst *inst, enum platform_inst_fw_cap_type
+@@ -1410,16 +1410,27 @@ int iris_set_intra_period(struct iris_inst *inst, enum platform_inst_fw_cap_type
  	u32 hfi_id = inst->fw_caps[cap_id].hfi_id;
  	struct hfi_intra_period intra_period;
  
@@ -68,10 +68,10 @@ index c9a143b913..bcb4cd7f2a 100644
  	return hfi_ops->session_set_property(inst, hfi_id,
  					     HFI_HOST_FLAGS_NONE,
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_defines.h b/drivers/media/platform/qcom/iris/iris_hfi_gen1_defines.h
-index 1a2e83f7b1..05ff022ad5 100644
+index e975710b2a8d..75a0cdf9683b 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_defines.h
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_defines.h
-@@ -497,6 +497,9 @@ struct hfi_max_num_b_frames {
+@@ -505,6 +505,9 @@ struct hfi_max_num_b_frames {
  	u32 max_num_b_frames;
  };
  

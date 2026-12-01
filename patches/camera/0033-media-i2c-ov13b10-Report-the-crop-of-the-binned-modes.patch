@@ -19,7 +19,7 @@ Upstream-Status: Pending
  1 file changed, 54 insertions(+), 6 deletions(-)
 
 diff --git a/drivers/media/i2c/ov13b10.c b/drivers/media/i2c/ov13b10.c
-index 29550b354ea..1622aad771b 100644
+index 29550b354ea5..1622aad771bb 100644
 --- a/drivers/media/i2c/ov13b10.c
 +++ b/drivers/media/i2c/ov13b10.c
 @@ -107,6 +107,15 @@ struct ov13b10_mode {

@@ -29,10 +29,10 @@ Upstream-Status: Pending
  1 file changed, 3 insertions(+)
 
 diff --git a/drivers/net/wireless/ath/ath11k/mac.c b/drivers/net/wireless/ath/ath11k/mac.c
-index ef3fb5069..cb51b3da1 100644
+index 5706b5af011e..3bf2e03a2141 100644
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -10022,6 +10022,9 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
+@@ -10024,6 +10024,9 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
  		mutex_unlock(&ar->ab->tbl_mtx_lock);
  
  		ath11k_cfr_decrement_peer_count(ar, arsta);

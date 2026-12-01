@@ -19,10 +19,10 @@ Upstream-Status: Pending
  1 file changed, 1 insertion(+)
 
 diff --git a/drivers/net/wireless/ath/ath11k/dp.c b/drivers/net/wireless/ath/ath11k/dp.c
-index f389b97ac..18cfb964c 100644
+index be65d73b904b..4c9c5e4b02df 100644
 --- a/drivers/net/wireless/ath/ath11k/dp.c
 +++ b/drivers/net/wireless/ath/ath11k/dp.c
-@@ -1172,6 +1172,7 @@ void ath11k_dp_shadow_stop_timer(struct ath11k_base *ab,
+@@ -1174,6 +1174,7 @@ void ath11k_dp_shadow_stop_timer(struct ath11k_base *ab,
  		return;
  
  	timer_delete_sync(&update_timer->timer);

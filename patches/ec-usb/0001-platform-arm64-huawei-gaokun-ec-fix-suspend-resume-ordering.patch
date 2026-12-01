@@ -19,7 +19,7 @@ Upstream-Status: Pending
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/drivers/platform/arm64/huawei-gaokun-ec.c b/drivers/platform/arm64/huawei-gaokun-ec.c
-index 80a8ba8b8..fd8a30bd8 100644
+index ac21f732d041..30585a8d1fcf 100644
 --- a/drivers/platform/arm64/huawei-gaokun-ec.c
 +++ b/drivers/platform/arm64/huawei-gaokun-ec.c
 @@ -807,7 +807,7 @@ static const struct of_device_id gaokun_ec_of_match[] = {

@@ -57,7 +57,7 @@ Upstream-Status: Inappropriate [device-specific QSEE transport]
  create mode 100644 drivers/firmware/qcom/gaokun3_fpcmd_goodix.h
 
 diff --git a/drivers/firmware/qcom/Kconfig b/drivers/firmware/qcom/Kconfig
-index 6bbd841b7..ec919dc6a 100644
+index e897dfc5182e..81d52272a661 100644
 --- a/drivers/firmware/qcom/Kconfig
 +++ b/drivers/firmware/qcom/Kconfig
 @@ -1,11 +1,16 @@
@@ -80,7 +80,7 @@ index 6bbd841b7..ec919dc6a 100644
  # SPDX-License-Identifier: GPL-2.0-only
  #
 diff --git a/drivers/firmware/qcom/gaokun3_fpcmd.h b/drivers/firmware/qcom/gaokun3_fpcmd.h
-index c8350ce54..5ad241173 100644
+index c8350ce54420..5ad24117344e 100644
 --- a/drivers/firmware/qcom/gaokun3_fpcmd.h
 +++ b/drivers/firmware/qcom/gaokun3_fpcmd.h
 @@ -39,4 +39,22 @@ struct gaokun3_fpcmd_capture {
@@ -108,7 +108,7 @@ index c8350ce54..5ad241173 100644
  #endif
 diff --git a/drivers/firmware/qcom/gaokun3_fpcmd_goodix.h b/drivers/firmware/qcom/gaokun3_fpcmd_goodix.h
 new file mode 100644
-index 000000000..79ad9bf33
+index 000000000000..79ad9bf33238
 --- /dev/null
 +++ b/drivers/firmware/qcom/gaokun3_fpcmd_goodix.h
 @@ -0,0 +1,355 @@
@@ -468,7 +468,7 @@ index 000000000..79ad9bf33
 +
 +#endif
 diff --git a/drivers/firmware/qcom/qcom_qseecom_fpcmd.c b/drivers/firmware/qcom/qcom_qseecom_fpcmd.c
-index 6a3514413..81b3ee6f5 100644
+index 6a3514413c87..3f74ee090d00 100644
 --- a/drivers/firmware/qcom/qcom_qseecom_fpcmd.c
 +++ b/drivers/firmware/qcom/qcom_qseecom_fpcmd.c
 @@ -1,6 +1,6 @@

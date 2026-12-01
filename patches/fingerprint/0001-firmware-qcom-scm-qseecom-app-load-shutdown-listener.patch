@@ -22,7 +22,12 @@ Dawid Wrobel and Sam Day's QSEECOM transport series:
 Origin: other, https://github.com/samcday/linux (codex/sargo-fingerprint-kernel11-baseline)
 Upstream-Status: Pending
 ---
-index 6b601a4b8..dddaf9af5 100644
+ drivers/firmware/qcom/qcom_scm.c       | 460 ++++++++++++++++++++++++-
+ include/linux/firmware/qcom/qcom_scm.h |  77 +++++
+ 2 files changed, 521 insertions(+), 16 deletions(-)
+
+diff --git a/drivers/firmware/qcom/qcom_scm.c b/drivers/firmware/qcom/qcom_scm.c
+index b1a821d3b1bc..9a494e578332 100644
 --- a/drivers/firmware/qcom/qcom_scm.c
 +++ b/drivers/firmware/qcom/qcom_scm.c
 @@ -1,6 +1,7 @@
@@ -33,7 +38,7 @@ index 6b601a4b8..dddaf9af5 100644
   */
  
  #include <linux/arm-smccc.h>
-@@ -108,14 +109,28 @@ enum qcom_scm_qseecom_tz_owner {
+@@ -111,14 +112,28 @@ enum qcom_scm_qseecom_tz_owner {
  enum qcom_scm_qseecom_tz_svc {
  	QSEECOM_TZ_SVC_APP_ID_PLACEHOLDER	= 0,
  	QSEECOM_TZ_SVC_APP_MGR			= 1,
@@ -62,7 +67,7 @@ index 6b601a4b8..dddaf9af5 100644
  enum qcom_scm_qseecom_tz_cmd_info {
  	QSEECOM_TZ_CMD_INFO_VERSION		= 3,
  };
-@@ -1147,7 +1162,6 @@ int qcom_scm_io_readl(phys_addr_t addr, unsigned int *val)
+@@ -1062,7 +1077,6 @@ int qcom_scm_io_readl(phys_addr_t addr, unsigned int *val)
  	struct qcom_scm_res res;
  	int ret;
  
@@ -70,7 +75,7 @@ index 6b601a4b8..dddaf9af5 100644
  	ret = qcom_scm_call_atomic(__scm->dev, &desc, &res);
  	if (ret >= 0)
  		*val = res.result[0];
-@@ -1888,7 +1902,6 @@ int qcom_scm_qsmmu500_wait_safe_toggle(bool en)
+@@ -1803,7 +1817,6 @@ int qcom_scm_qsmmu500_wait_safe_toggle(bool en)
  		.owner = ARM_SMCCC_OWNER_SIP,
  	};
  
@@ -78,7 +83,7 @@ index 6b601a4b8..dddaf9af5 100644
  	return qcom_scm_call_atomic(__scm->dev, &desc, NULL);
  }
  EXPORT_SYMBOL_GPL(qcom_scm_qsmmu500_wait_safe_toggle);
-@@ -2095,13 +2108,171 @@ static int __qcom_scm_qseecom_call(const struct qcom_scm_desc *desc,
+@@ -2033,13 +2046,171 @@ static int __qcom_scm_qseecom_call(const struct qcom_scm_desc *desc,
  	return 0;
  }
  
@@ -251,7 +256,7 @@ index 6b601a4b8..dddaf9af5 100644
   *
   * Return: Zero on success, nonzero on failure.
   */
-@@ -2112,12 +2283,16 @@ static int qcom_scm_qseecom_call(const struct qcom_scm_desc *desc,
+@@ -2050,12 +2221,16 @@ static int qcom_scm_qseecom_call(const struct qcom_scm_desc *desc,
  
  	/*
  	 * Note: Multiple QSEECOM SCM calls should not be executed same time,
@@ -270,7 +275,7 @@ index 6b601a4b8..dddaf9af5 100644
  	mutex_unlock(&qcom_scm_qseecom_call_lock);
  
  	dev_dbg(__scm->dev, "%s: owner=%x, svc=%x, cmd=%x, result=%lld, type=%llx, data=%llx\n",
-@@ -2129,19 +2304,114 @@ static int qcom_scm_qseecom_call(const struct qcom_scm_desc *desc,
+@@ -2067,19 +2242,114 @@ static int qcom_scm_qseecom_call(const struct qcom_scm_desc *desc,
  		return status;
  	}
  
@@ -394,7 +399,7 @@ index 6b601a4b8..dddaf9af5 100644
  
  /**
   * qcom_scm_qseecom_get_version() - Query the QSEECOM version.
-@@ -2212,7 +2482,6 @@ int qcom_scm_qseecom_app_get_id(const char *app_name, u32 *app_id)
+@@ -2150,7 +2420,6 @@ int qcom_scm_qseecom_app_get_id(const char *app_name, u32 *app_id)
  	desc.args[1] = app_name_len;
  
  	status = qcom_scm_qseecom_call(&desc, &res);
@@ -402,7 +407,7 @@ index 6b601a4b8..dddaf9af5 100644
  	if (status)
  		return status;
  
-@@ -2230,6 +2499,116 @@ int qcom_scm_qseecom_app_get_id(const char *app_name, u32 *app_id)
+@@ -2168,6 +2437,116 @@ int qcom_scm_qseecom_app_get_id(const char *app_name, u32 *app_id)
  }
  EXPORT_SYMBOL_GPL(qcom_scm_qseecom_app_get_id);
  
@@ -519,7 +524,7 @@ index 6b601a4b8..dddaf9af5 100644
  /**
   * qcom_scm_qseecom_app_send() - Send to and receive data from a given QSEE app.
   * @app_id:   The ID of the target app.
-@@ -2271,7 +2650,6 @@ int qcom_scm_qseecom_app_send(u32 app_id, void *req, size_t req_size,
+@@ -2209,7 +2588,6 @@ int qcom_scm_qseecom_app_send(u32 app_id, void *req, size_t req_size,
  	desc.args[4] = rsp_size;
  
  	status = qcom_scm_qseecom_call(&desc, &res);
@@ -527,7 +532,7 @@ index 6b601a4b8..dddaf9af5 100644
  	if (status)
  		return status;
  
-@@ -2331,6 +2709,33 @@ static void qcom_scm_qseecom_free(void *data)
+@@ -2277,6 +2655,33 @@ static void qcom_scm_qseecom_free(void *data)
  	platform_device_put(qseecom_dev);
  }
  
@@ -561,7 +566,7 @@ index 6b601a4b8..dddaf9af5 100644
  static int qcom_scm_qseecom_init(struct qcom_scm *scm)
  {
  	struct platform_device *qseecom_dev;
-@@ -2354,6 +2759,29 @@ static int qcom_scm_qseecom_init(struct qcom_scm *scm)
+@@ -2300,6 +2705,29 @@ static int qcom_scm_qseecom_init(struct qcom_scm *scm)
  
  	dev_info(scm->dev, "qseecom: found qseecom with version 0x%x\n", version);
  
@@ -592,7 +597,7 @@ index 6b601a4b8..dddaf9af5 100644
  		dev_info(scm->dev, "qseecom: untested machine, skipping\n");
  		return 0;
 diff --git a/include/linux/firmware/qcom/qcom_scm.h b/include/linux/firmware/qcom/qcom_scm.h
-index 5747bd191..ca588ade5 100644
+index a0a6bc0229c4..57328cc79db7 100644
 --- a/include/linux/firmware/qcom/qcom_scm.h
 +++ b/include/linux/firmware/qcom/qcom_scm.h
 @@ -6,6 +6,7 @@
@@ -603,7 +608,7 @@ index 5747bd191..ca588ade5 100644
  #include <linux/types.h>
  #include <linux/cpumask.h>
  
-@@ -167,9 +168,62 @@ int qcom_scm_shm_bridge_create(u64 pfn_and_ns_perm_flags,
+@@ -138,9 +139,62 @@ int qcom_scm_shm_bridge_create(u64 pfn_and_ns_perm_flags,
  			       u64 ns_vmids, u64 *handle);
  int qcom_scm_shm_bridge_delete(u64 handle);
  
@@ -666,7 +671,7 @@ index 5747bd191..ca588ade5 100644
  int qcom_scm_qseecom_app_send(u32 app_id, void *req, size_t req_size,
  			      void *rsp, size_t rsp_size);
  
-@@ -180,6 +234,17 @@ static inline int qcom_scm_qseecom_app_get_id(const char *app_name, u32 *app_id)
+@@ -151,6 +205,17 @@ static inline int qcom_scm_qseecom_app_get_id(const char *app_name, u32 *app_id)
  	return -EINVAL;
  }
  
@@ -684,7 +689,7 @@ index 5747bd191..ca588ade5 100644
  static inline int qcom_scm_qseecom_app_send(u32 app_id,
  					    void *req, size_t req_size,
  					    void *rsp, size_t rsp_size)
-@@ -187,6 +252,18 @@ static inline int qcom_scm_qseecom_app_send(u32 app_id,
+@@ -158,6 +223,18 @@ static inline int qcom_scm_qseecom_app_send(u32 app_id,
  	return -EINVAL;
  }
  

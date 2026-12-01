@@ -18,8 +18,11 @@ threshold, and provide a read-only ec_raw sysfs attribute for diagnostics.
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/power/supply/huawei-gaokun-battery.c | 134 +++++++++++++++++--
+ 1 file changed, 120 insertions(+), 14 deletions(-)
+
 diff --git a/drivers/power/supply/huawei-gaokun-battery.c b/drivers/power/supply/huawei-gaokun-battery.c
-index 6212b00..0800d43 100644
+index 933cceffb111..2f281cb82dd9 100644
 --- a/drivers/power/supply/huawei-gaokun-battery.c
 +++ b/drivers/power/supply/huawei-gaokun-battery.c
 @@ -31,6 +31,8 @@
@@ -213,6 +216,3 @@ index 6212b00..0800d43 100644
  	NULL,
  };
  ATTRIBUTE_GROUPS(gaokun_psy_features);
--- 
-2.50.1 (Apple Git-155)
-

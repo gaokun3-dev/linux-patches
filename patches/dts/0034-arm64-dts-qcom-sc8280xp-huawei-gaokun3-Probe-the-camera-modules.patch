@@ -19,7 +19,7 @@ Upstream-Status: Pending
  1 file changed, 12 insertions(+), 11 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-camera.dtsi b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-camera.dtsi
-index 7de5ce49b7..bd629db171 100644
+index 7de5ce49b712..bd629db171ed 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-camera.dtsi
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-camera.dtsi
 @@ -223,13 +223,13 @@ voice_coil_motor: vcm@c {

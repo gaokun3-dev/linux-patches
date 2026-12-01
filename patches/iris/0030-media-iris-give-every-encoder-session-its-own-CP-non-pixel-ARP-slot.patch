@@ -49,7 +49,7 @@ Assisted-by: Claude:claude-opus-5-5
  2 files changed, 53 insertions(+), 13 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/iris/iris_buffer.c b/drivers/media/platform/qcom/iris/iris_buffer.c
-index 2b23d4bb56..b1e2902c6c 100644
+index 4433d70d1972..7d013e09238e 100644
 --- a/drivers/media/platform/qcom/iris/iris_buffer.c
 +++ b/drivers/media/platform/qcom/iris/iris_buffer.c
 @@ -5,6 +5,7 @@
@@ -170,7 +170,7 @@ index 2b23d4bb56..b1e2902c6c 100644
  		dev_err(core->dev, "enc ARP: stuck in CP_NON_PIXEL, leaking\n");
  		return -EOWNERDEAD;
 diff --git a/drivers/media/platform/qcom/iris/iris_buffer.h b/drivers/media/platform/qcom/iris/iris_buffer.h
-index e97faa28a5..e7ce6cdd6c 100644
+index ac4c96e1f490..ac2a2019fdef 100644
 --- a/drivers/media/platform/qcom/iris/iris_buffer.h
 +++ b/drivers/media/platform/qcom/iris/iris_buffer.h
 @@ -100,10 +100,12 @@ struct iris_buffer {

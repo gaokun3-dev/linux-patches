@@ -14,10 +14,10 @@ Upstream-Status: Pending
  1 file changed, 14 insertions(+), 6 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/dsi/dsi_host.c b/drivers/gpu/drm/msm/dsi/dsi_host.c
-index 89face267..37e8d6fb0 100644
+index 78f0fd259421..5ce1670e0c85 100644
 --- a/drivers/gpu/drm/msm/dsi/dsi_host.c
 +++ b/drivers/gpu/drm/msm/dsi/dsi_host.c
-@@ -2183,9 +2183,16 @@ int msm_dsi_host_xfer_prepare(struct mipi_dsi_host *host,
+@@ -2180,9 +2180,16 @@ int msm_dsi_host_xfer_prepare(struct mipi_dsi_host *host,
  	 * mdss interrupt is generated in mdp core clock domain
  	 * mdp clock need to be enabled to receive dsi interrupt
  	 */
@@ -37,7 +37,7 @@ index 89face267..37e8d6fb0 100644
  
  	/* TODO: vote for bus bandwidth */
  
-@@ -2215,9 +2222,10 @@ void msm_dsi_host_xfer_restore(struct mipi_dsi_host *host,
+@@ -2212,9 +2219,10 @@ void msm_dsi_host_xfer_restore(struct mipi_dsi_host *host,
  		dsi_set_tx_power_mode(1, msm_host);
  
  	/* TODO: unvote for bus bandwidth */

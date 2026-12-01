@@ -28,7 +28,7 @@ Upstream-Status: Pending
  2 files changed, 134 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe.c b/drivers/media/platform/qcom/camss/camss-vfe.c
-index 319d19158..f6e23d230 100644
+index ad09593f5802..5881c8cd1592 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe.c
 @@ -283,11 +283,105 @@ const struct camss_formats vfe_formats_pix_845 = {
@@ -137,7 +137,7 @@ index 319d19158..f6e23d230 100644
  	switch (vfe->camss->res->version) {
  	case CAMSS_8x16:
  	case CAMSS_8x39:
-@@ -1349,7 +1443,8 @@ static void vfe_try_format(struct vfe_line *line,
+@@ -1345,7 +1439,8 @@ static void vfe_try_format(struct vfe_line *line,
  
  		/* If not found, use UYVY as default */
  		if (i >= line->nformats)
@@ -147,7 +147,7 @@ index 319d19158..f6e23d230 100644
  
  		fmt->width = clamp_t(u32, fmt->width, 1, 8191);
  		fmt->height = clamp_t(u32, fmt->height, 1, 8191);
-@@ -1420,6 +1515,10 @@ static void vfe_try_compose(struct vfe_line *line,
+@@ -1416,6 +1511,10 @@ static void vfe_try_compose(struct vfe_line *line,
  
  	if (rect->height < 4)
  		rect->height = 4;
@@ -158,7 +158,7 @@ index 319d19158..f6e23d230 100644
  }
  
  /*
-@@ -1454,6 +1553,13 @@ static void vfe_try_crop(struct vfe_line *line,
+@@ -1450,6 +1549,13 @@ static void vfe_try_crop(struct vfe_line *line,
  	rect->left += (rect->width & 0xf) >> 1;
  	rect->width &= ~0xf;
  
@@ -172,7 +172,7 @@ index 319d19158..f6e23d230 100644
  	if (rect->width < 16) {
  		rect->left = 0;
  		rect->width = 16;
-@@ -2117,6 +2223,10 @@ int msm_vfe_register_entities(struct vfe_device *vfe,
+@@ -2114,6 +2220,10 @@ int msm_vfe_register_entities(struct vfe_device *vfe,
  
  		video_out->nformats = vfe->line[i].nformats;
  		video_out->formats = vfe->line[i].formats;
@@ -184,7 +184,7 @@ index 319d19158..f6e23d230 100644
  		snprintf(name, ARRAY_SIZE(name), "%s%d_%s%d",
  			 MSM_VFE_NAME, vfe->id, "video", i);
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe.h b/drivers/media/platform/qcom/camss/camss-vfe.h
-index ae9dad353..344aacd99 100644
+index ae9dad353a37..344aacd9966e 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe.h
 +++ b/drivers/media/platform/qcom/camss/camss-vfe.h
 @@ -141,6 +141,12 @@ struct vfe_subdev_resources {

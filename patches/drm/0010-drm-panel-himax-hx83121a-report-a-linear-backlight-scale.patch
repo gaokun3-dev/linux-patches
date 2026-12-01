@@ -12,7 +12,7 @@ Upstream-Status: Pending
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/drivers/gpu/drm/panel/panel-himax-hx83121a.c b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
-index 89d65e507e1..7b4b05228d8 100644
+index 89d65e507e1e..7b4b05228d85 100644
 --- a/drivers/gpu/drm/panel/panel-himax-hx83121a.c
 +++ b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
 @@ -236,7 +236,7 @@ himax_create_backlight(struct himax *ctx)

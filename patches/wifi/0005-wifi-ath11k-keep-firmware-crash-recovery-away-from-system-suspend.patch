@@ -60,10 +60,10 @@ Upstream-Status: Pending
  6 files changed, 136 insertions(+), 5 deletions(-)
 
 diff --git a/drivers/net/wireless/ath/ath11k/core.c b/drivers/net/wireless/ath/ath11k/core.c
-index 0a74791..1a22d9c 100644
+index c62260457a73..b6ba82be82c0 100644
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
-@@ -1310,6 +1310,8 @@ int ath11k_core_resume_early(struct ath11k_base *ab)
+@@ -1309,6 +1309,8 @@ int ath11k_core_resume_early(struct ath11k_base *ab)
  		return 0;
  
  	reinit_completion(&ab->restart_completed);
@@ -91,7 +91,7 @@ index 0a74791..1a22d9c 100644
  	/* Sometimes the recovery will fail and then the next all recovery fail,
  	 * this is to avoid infinite recovery since it can not recovery success.
  	 */
-@@ -2619,6 +2626,51 @@ static void ath11k_core_reset(struct work_struct *work)
+@@ -2616,6 +2623,51 @@ static void ath11k_core_reset(struct work_struct *work)
  	ath11k_dbg(ab, ATH11K_DBG_BOOT, "reset started\n");
  }
  
@@ -143,7 +143,7 @@ index 0a74791..1a22d9c 100644
  static int ath11k_init_hw_params(struct ath11k_base *ab)
  {
  	const struct ath11k_hw_params *hw_params = NULL;
-@@ -2672,9 +2724,20 @@ static int ath11k_core_pm_notify(struct notifier_block *nb,
+@@ -2669,9 +2721,20 @@ static int ath11k_core_pm_notify(struct notifier_block *nb,
  	switch (action) {
  	case PM_SUSPEND_PREPARE:
  		ab->actual_pm_policy = ab->pm_policy;
@@ -164,7 +164,7 @@ index 0a74791..1a22d9c 100644
  		break;
  	default:
  		break;
-@@ -2754,6 +2817,7 @@ void ath11k_core_free(struct ath11k_base *ab)
+@@ -2751,6 +2814,7 @@ void ath11k_core_free(struct ath11k_base *ab)
  {
  	destroy_workqueue(ab->workqueue_aux);
  	destroy_workqueue(ab->workqueue);
@@ -172,7 +172,7 @@ index 0a74791..1a22d9c 100644
  
  	kfree(ab);
  }
-@@ -2778,6 +2842,9 @@ struct ath11k_base *ath11k_core_alloc(struct device *dev, size_t priv_size,
+@@ -2775,6 +2839,9 @@ struct ath11k_base *ath11k_core_alloc(struct device *dev, size_t priv_size,
  	if (!ab->workqueue_aux)
  		goto err_free_wq;
  
@@ -183,7 +183,7 @@ index 0a74791..1a22d9c 100644
  	mutex_init(&ab->tbl_mtx_lock);
  	spin_lock_init(&ab->base_lock);
 diff --git a/drivers/net/wireless/ath/ath11k/core.h b/drivers/net/wireless/ath/ath11k/core.h
-index a0d7259..49e032f 100644
+index a0d725923ef2..49e032f75cb0 100644
 --- a/drivers/net/wireless/ath/ath11k/core.h
 +++ b/drivers/net/wireless/ath/ath11k/core.h
 @@ -17,6 +17,7 @@
@@ -230,7 +230,7 @@ index a0d7259..49e032f 100644
  
  const struct firmware *ath11k_core_firmware_request(struct ath11k_base *ab,
 diff --git a/drivers/net/wireless/ath/ath11k/debugfs.c b/drivers/net/wireless/ath/ath11k/debugfs.c
-index 7092261..fba86cc 100644
+index 70922612d3fb..fba86cc50fc1 100644
 --- a/drivers/net/wireless/ath/ath11k/debugfs.c
 +++ b/drivers/net/wireless/ath/ath11k/debugfs.c
 @@ -410,7 +410,7 @@ static ssize_t ath11k_write_simulate_fw_crash(struct file *file,
@@ -243,10 +243,10 @@ index 7092261..fba86cc 100644
  	} else {
  		ret = -EINVAL;
 diff --git a/drivers/net/wireless/ath/ath11k/mac.c b/drivers/net/wireless/ath/ath11k/mac.c
-index ae91b57..3360299 100644
+index 1a237adaa37d..a6ea4b4da464 100644
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -8629,8 +8629,10 @@ static int ath11k_mac_flush_tx_complete(struct ath11k *ar)
+@@ -8631,8 +8631,10 @@ static int ath11k_mac_flush_tx_complete(struct ath11k *ar)
  	long time_left;
  	int ret = 0;
  
@@ -258,7 +258,7 @@ index ae91b57..3360299 100644
  				       ATH11K_FLUSH_TIMEOUT);
  	if (time_left == 0) {
  		ath11k_warn(ar->ab, "failed to flush transmit queue, data pkts pending %d\n",
-@@ -8639,7 +8641,8 @@ static int ath11k_mac_flush_tx_complete(struct ath11k *ar)
+@@ -8641,7 +8643,8 @@ static int ath11k_mac_flush_tx_complete(struct ath11k *ar)
  	}
  
  	time_left = wait_event_timeout(ar->txmgmt_empty_waitq,
@@ -268,7 +268,7 @@ index ae91b57..3360299 100644
  				       ATH11K_FLUSH_TIMEOUT);
  	if (time_left == 0) {
  		ath11k_warn(ar->ab, "failed to flush mgmt transmit queue, mgmt pkts pending %d\n",
-@@ -9290,6 +9293,7 @@ ath11k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
+@@ -9292,6 +9295,7 @@ ath11k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
  				complete(&ab->reset_complete);
  				ab->is_reset = false;
  				atomic_set(&ab->fail_cont_count, 0);
@@ -277,7 +277,7 @@ index ae91b57..3360299 100644
  			}
  		}
 diff --git a/drivers/net/wireless/ath/ath11k/mhi.c b/drivers/net/wireless/ath/ath11k/mhi.c
-index e678a23..a12382e 100644
+index e678a2360263..a12382e55c87 100644
 --- a/drivers/net/wireless/ath/ath11k/mhi.c
 +++ b/drivers/net/wireless/ath/ath11k/mhi.c
 @@ -284,7 +284,7 @@ static void ath11k_mhi_op_status_cb(struct mhi_controller *mhi_cntrl,
@@ -290,7 +290,7 @@ index e678a23..a12382e 100644
  
  		break;
 diff --git a/drivers/net/wireless/ath/ath11k/wow.c b/drivers/net/wireless/ath/ath11k/wow.c
-index 655a2e8..7f594c8 100644
+index 655a2e86c140..7f594c8590ba 100644
 --- a/drivers/net/wireless/ath/ath11k/wow.c
 +++ b/drivers/net/wireless/ath/ath11k/wow.c
 @@ -671,6 +671,41 @@ static int ath11k_wow_set_keepalive(struct ath11k *ar,
@@ -335,7 +335,7 @@ index 655a2e8..7f594c8 100644
  int ath11k_wow_op_suspend(struct ieee80211_hw *hw,
  			  struct cfg80211_wowlan *wowlan)
  {
-@@ -776,6 +811,12 @@ cleanup:
+@@ -776,6 +811,12 @@ int ath11k_wow_op_suspend(struct ieee80211_hw *hw,
  	ath11k_wow_cleanup(ar);
  
  exit:

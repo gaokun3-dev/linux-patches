@@ -21,7 +21,7 @@ Upstream-Status: Pending
  1 file changed, 6 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/net/wireless/ath/ath11k/wow.c b/drivers/net/wireless/ath/ath11k/wow.c
-index 7f594c859..fa3fa4724 100644
+index 7f594c8590ba..fa3fa4724a2b 100644
 --- a/drivers/net/wireless/ath/ath11k/wow.c
 +++ b/drivers/net/wireless/ath/ath11k/wow.c
 @@ -367,7 +367,12 @@ static int ath11k_vif_wow_set_wakeups(struct ath11k_vif *arvif,

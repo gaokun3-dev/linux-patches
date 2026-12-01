@@ -43,7 +43,7 @@ Upstream-Status: Pending
  1 file changed, 609 insertions(+), 18 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x.c b/drivers/media/platform/qcom/camss/camss-vfe-17x.c
-index 62c2405359..171d6f59e6 100644
+index 62c2405359a0..171d6f59e662 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe-17x.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x.c
 @@ -32,12 +32,25 @@

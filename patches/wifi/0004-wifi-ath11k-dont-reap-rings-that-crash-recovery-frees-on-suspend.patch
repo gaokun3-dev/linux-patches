@@ -50,10 +50,10 @@ Upstream-Status: Pending
  4 files changed, 60 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/net/wireless/ath/ath11k/core.c b/drivers/net/wireless/ath/ath11k/core.c
-index 6e9f10c..0a74791 100644
+index 6dec4fa12cb2..c62260457a73 100644
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
-@@ -1255,10 +1255,26 @@ int ath11k_core_suspend(struct ath11k_base *ab)
+@@ -1257,10 +1257,26 @@ int ath11k_core_suspend(struct ath11k_base *ab)
  	if (ret <= 0)
  		return ret;
  
@@ -84,10 +84,10 @@ index 6e9f10c..0a74791 100644
  EXPORT_SYMBOL(ath11k_core_suspend);
  
 diff --git a/drivers/net/wireless/ath/ath11k/dp_rx.c b/drivers/net/wireless/ath/ath11k/dp_rx.c
-index 3342570..824acec 100644
+index 6d95f7b343a5..954d20f72b2c 100644
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -5777,6 +5777,34 @@ int ath11k_dp_rx_pdev_mon_detach(struct ath11k *ar)
+@@ -5782,6 +5782,34 @@ int ath11k_dp_rx_pdev_mon_detach(struct ath11k *ar)
  	return 0;
  }
  
@@ -123,7 +123,7 @@ index 3342570..824acec 100644
  {
  	/* start reap timer */
 diff --git a/drivers/net/wireless/ath/ath11k/dp_rx.h b/drivers/net/wireless/ath/ath11k/dp_rx.h
-index f69d930..1b32929 100644
+index f69d9301e0a1..1b329290cce1 100644
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.h
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.h
 @@ -93,6 +93,7 @@ int ath11k_dp_rx_pdev_mon_detach(struct ath11k *ar);
@@ -135,7 +135,7 @@ index f69d930..1b32929 100644
  int ath11k_dp_rx_pktlog_stop(struct ath11k_base *ab, bool stop_timer);
  
 diff --git a/drivers/net/wireless/ath/ath11k/wow.c b/drivers/net/wireless/ath/ath11k/wow.c
-index d6c2725..655a2e8 100644
+index d6c2725903cc..655a2e86c140 100644
 --- a/drivers/net/wireless/ath/ath11k/wow.c
 +++ b/drivers/net/wireless/ath/ath11k/wow.c
 @@ -685,6 +685,18 @@ int ath11k_wow_op_suspend(struct ieee80211_hw *hw,

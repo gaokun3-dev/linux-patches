@@ -89,7 +89,7 @@ Upstream-Status: Pending
  create mode 100644 drivers/media/platform/qcom/camss/camss-vfe-17x-disp.h
 
 diff --git a/drivers/media/platform/qcom/camss/Makefile b/drivers/media/platform/qcom/camss/Makefile
-index f2f68be44d..3f7347ccc1 100644
+index f2f68be44dd3..3f7347ccc1f3 100644
 --- a/drivers/media/platform/qcom/camss/Makefile
 +++ b/drivers/media/platform/qcom/camss/Makefile
 @@ -23,6 +23,7 @@ qcom-camss-objs += \
@@ -102,7 +102,7 @@ index f2f68be44d..3f7347ccc1 100644
  		camss-vfe-680.o \
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x-disp.c b/drivers/media/platform/qcom/camss/camss-vfe-17x-disp.c
 new file mode 100644
-index 0000000000..1961658e49
+index 000000000000..1961658e49ae
 --- /dev/null
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x-disp.c
 @@ -0,0 +1,510 @@
@@ -618,7 +618,7 @@ index 0000000000..1961658e49
 +}
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x-disp.h b/drivers/media/platform/qcom/camss/camss-vfe-17x-disp.h
 new file mode 100644
-index 0000000000..89982c4396
+index 000000000000..89982c43969d
 --- /dev/null
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x-disp.h
 @@ -0,0 +1,124 @@
@@ -747,7 +747,7 @@ index 0000000000..89982c4396
 +
 +#endif /* QC_MSM_CAMSS_VFE_17X_DISP_H */
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c
-index b1b40eaeff..1cf7625274 100644
+index b1b40eaeffca..1cf7625274e2 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.c
 @@ -31,6 +31,7 @@
@@ -1115,7 +1115,7 @@ index b1b40eaeff..1cf7625274 100644
  	spin_unlock_irqrestore(&meta->lock, flags);
  }
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h
-index 8da9b84728..ac4e503380 100644
+index 8da9b84728a4..ac4e5033808e 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x-meta.h
 @@ -10,12 +10,13 @@
@@ -1144,7 +1144,7 @@ index 8da9b84728..ac4e503380 100644
  void vfe17x_meta_epoch1(struct vfe_device *vfe, bool late);
  void vfe17x_meta_sequence(struct vfe_device *vfe, u32 *sequence);
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x.c b/drivers/media/platform/qcom/camss/camss-vfe-17x.c
-index 7132b2a3eb..04631c40ef 100644
+index 7132b2a3eba4..04631c40efea 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe-17x.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe-17x.c
 @@ -10,9 +10,13 @@
@@ -2980,7 +2980,7 @@ index 7132b2a3eb..04631c40ef 100644
 +	.pix_frame_error = vfe_disp_frame_error,
  };
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe.c b/drivers/media/platform/qcom/camss/camss-vfe.c
-index 561d250b1d..08f4666810 100644
+index 561d250b1d08..08f4666810d9 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe.c
 @@ -634,6 +634,7 @@ int vfe_enable_output_v2(struct vfe_line *line)
@@ -3030,7 +3030,7 @@ index 561d250b1d..08f4666810 100644
  
  	if (flags & MEDIA_LNK_FL_ENABLED)
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe.h b/drivers/media/platform/qcom/camss/camss-vfe.h
-index b8ac47435a..21fdb4daad 100644
+index b8ac47435a15..21fdb4daadb5 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe.h
 +++ b/drivers/media/platform/qcom/camss/camss-vfe.h
 @@ -78,7 +78,12 @@ struct vfe_output {
@@ -3084,7 +3084,7 @@ index b8ac47435a..21fdb4daad 100644
  	struct vfe_errors errors;
  	u8 was_streaming;
 diff --git a/drivers/media/platform/qcom/camss/camss-video.c b/drivers/media/platform/qcom/camss/camss-video.c
-index 769e84b927..96d74a1f34 100644
+index 769e84b92750..96d74a1f3416 100644
 --- a/drivers/media/platform/qcom/camss/camss-video.c
 +++ b/drivers/media/platform/qcom/camss/camss-video.c
 @@ -310,8 +310,10 @@ static bool video_chain_has(struct camss_video *video, struct media_entity *enti
@@ -3158,7 +3158,7 @@ index 769e84b927..96d74a1f34 100644
  
  		if (ret) {
 diff --git a/include/uapi/linux/media/qcom/ife17x-config.h b/include/uapi/linux/media/qcom/ife17x-config.h
-index ece1dd8846..74ca9eba19 100644
+index ece1dd8846e8..74ca9eba19f5 100644
 --- a/include/uapi/linux/media/qcom/ife17x-config.h
 +++ b/include/uapi/linux/media/qcom/ife17x-config.h
 @@ -34,6 +34,8 @@

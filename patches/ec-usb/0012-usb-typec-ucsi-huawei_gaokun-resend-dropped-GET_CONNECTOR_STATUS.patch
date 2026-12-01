@@ -48,7 +48,7 @@ Upstream-Status: Pending
  1 file changed, 85 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c b/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
-index 45851aa..6491e48 100644
+index 3bd8bba01f74..93e07781e871 100644
 --- a/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
 +++ b/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
 @@ -8,7 +8,9 @@

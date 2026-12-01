@@ -12,11 +12,16 @@ Add 10-bit decoding support for HEVC Main10 and VP9 Profile 2 on gen1 HFI:
 Origin: local
 Upstream-Status: Pending
 ---
+ .../qcom/iris/iris_hfi_gen1_command.c         | 27 +++++++++++----
+ .../qcom/iris/iris_hfi_gen1_defines.h         |  5 +++
+ .../qcom/iris/iris_hfi_gen1_response.c        | 34 ++++++++++++++++---
+ 3 files changed, 56 insertions(+), 10 deletions(-)
+
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
-index e8eeb83f0..0240f62ac 100644
+index 776de8c9b870..606fa30c62f9 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
-@@ -864,15 +864,28 @@ static int iris_hfi_gen1_set_raw_format(struct iris_inst *inst, u32 plane)
+@@ -867,15 +867,28 @@ static int iris_hfi_gen1_set_raw_format(struct iris_inst *inst, u32 plane)
  		pixelformat = inst->fmt_dst->fmt.pix_mp.pixelformat;
  		if (iris_split_mode_enabled(inst)) {
  			fmt.buffer_type = HFI_BUFFER_OUTPUT;
@@ -48,7 +53,7 @@ index e8eeb83f0..0240f62ac 100644
  
  			ret = hfi_gen1_set_property(inst, ptype, &fmt, sizeof(fmt));
  		} else {
-@@ -897,18 +910,20 @@ static int iris_hfi_gen1_set_format_constraints(struct iris_inst *inst, u32 plan
+@@ -900,18 +913,20 @@ static int iris_hfi_gen1_set_format_constraints(struct iris_inst *inst, u32 plan
  {
  	const u32 ptype = HFI_PROPERTY_PARAM_UNCOMPRESSED_PLANE_ACTUAL_CONSTRAINTS_INFO;
  	struct hfi_uncompressed_plane_actual_constraints_info pconstraint;
@@ -73,10 +78,10 @@ index e8eeb83f0..0240f62ac 100644
  	pconstraint.plane_format[1].min_plane_buffer_height_multiple = 16;
  	pconstraint.plane_format[1].buffer_alignment = 256;
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_defines.h b/drivers/media/platform/qcom/iris/iris_hfi_gen1_defines.h
-index 0e4dee192..8ca3b1fc3 100644
+index 6981e6e84fd8..e975710b2a8d 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_defines.h
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_defines.h
-@@ -98,7 +98,12 @@
+@@ -99,7 +99,12 @@
  #define HFI_PROPERTY_PARAM_VDEC_COLOUR_SPACE		0x100300a
  #define HFI_CORE_ID_1					1
  #define HFI_COLOR_FORMAT_NV12				0x02
@@ -90,7 +95,7 @@ index 0e4dee192..8ca3b1fc3 100644
  #define HFI_MSG_SYS_INIT				0x20001
  #define HFI_MSG_SYS_SESSION_INIT			0x20006
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c
-index e6c0e97d3..f60b06b70 100644
+index cbfbe7c544ab..9b7d3f0997bb 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c
 @@ -107,9 +107,33 @@ static void iris_hfi_gen1_read_changed_params(struct iris_inst *inst,

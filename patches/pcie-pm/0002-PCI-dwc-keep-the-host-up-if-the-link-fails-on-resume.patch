@@ -26,10 +26,10 @@ Upstream-Status: Pending
  1 file changed, 8 insertions(+), 6 deletions(-)
 
 diff --git a/drivers/pci/controller/dwc/pcie-designware-host.c b/drivers/pci/controller/dwc/pcie-designware-host.c
-index 06722259d..30adfa657 100644
+index bbb02458af58..c70e4daae68d 100644
 --- a/drivers/pci/controller/dwc/pcie-designware-host.c
 +++ b/drivers/pci/controller/dwc/pcie-designware-host.c
-@@ -1313,9 +1313,14 @@ int dw_pcie_resume_noirq(struct dw_pcie *pci)
+@@ -1335,9 +1335,14 @@ int dw_pcie_resume_noirq(struct dw_pcie *pci)
  	if (ret)
  		goto err_deinit;
  
@@ -47,7 +47,7 @@ index 06722259d..30adfa657 100644
  
  	if (pci->pp.ops->post_init)
  		pci->pp.ops->post_init(&pci->pp);
-@@ -1324,9 +1329,6 @@ int dw_pcie_resume_noirq(struct dw_pcie *pci)
+@@ -1346,9 +1351,6 @@ int dw_pcie_resume_noirq(struct dw_pcie *pci)
  
  	return 0;
  

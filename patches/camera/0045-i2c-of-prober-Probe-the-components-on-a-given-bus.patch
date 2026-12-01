@@ -20,7 +20,7 @@ Upstream-Status: Pending
  2 files changed, 90 insertions(+), 42 deletions(-)
 
 diff --git a/drivers/i2c/i2c-core-of-prober.c b/drivers/i2c/i2c-core-of-prober.c
-index 6a82b03809..90323695d6 100644
+index 6a82b03809d4..90323695d6cd 100644
 --- a/drivers/i2c/i2c-core-of-prober.c
 +++ b/drivers/i2c/i2c-core-of-prober.c
 @@ -89,42 +89,8 @@ static int i2c_of_probe_enable_node(struct device *dev, struct device_node *node
@@ -171,7 +171,7 @@ index 6a82b03809..90323695d6 100644
  					  struct i2c_of_probe_simple_ctx *ctx)
  {
 diff --git a/include/linux/i2c-of-prober.h b/include/linux/i2c-of-prober.h
-index bb6d47f50e..45f1d2f5a5 100644
+index bb6d47f50ee5..45f1d2f5a5b7 100644
 --- a/include/linux/i2c-of-prober.h
 +++ b/include/linux/i2c-of-prober.h
 @@ -17,7 +17,8 @@ struct device_node;

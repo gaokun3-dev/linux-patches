@@ -32,7 +32,7 @@ Upstream-Status: Pending
  2 files changed, 27 insertions(+), 18 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
-index 10a0463747..3c22566097 100644
+index 210c3777a36c..bdf1a10e614b 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
 @@ -1556,6 +1556,26 @@ static int dpu_crtc_assign_resources(struct drm_crtc *crtc,
@@ -85,7 +85,7 @@ index 10a0463747..3c22566097 100644
  		if (rc < 0)
  			return rc;
 diff --git a/drivers/gpu/drm/msm/msm_atomic.c b/drivers/gpu/drm/msm/msm_atomic.c
-index a8babf1dbe..7b480981be 100644
+index a8babf1dbe0d..7b480981becc 100644
 --- a/drivers/gpu/drm/msm/msm_atomic.c
 +++ b/drivers/gpu/drm/msm/msm_atomic.c
 @@ -185,22 +185,7 @@ int msm_atomic_check(struct drm_device *dev, struct drm_atomic_commit *state)

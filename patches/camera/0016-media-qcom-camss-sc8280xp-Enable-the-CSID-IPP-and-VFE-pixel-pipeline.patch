@@ -20,10 +20,10 @@ Upstream-Status: Pending
  1 file changed, 12 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/camss/camss.c b/drivers/media/platform/qcom/camss/camss.c
-index cfb002bf5..8bb9801e2 100644
+index a5215ad861d3..3011a4ca9f1a 100644
 --- a/drivers/media/platform/qcom/camss/camss.c
 +++ b/drivers/media/platform/qcom/camss/camss.c
-@@ -2667,6 +2667,7 @@ static const struct camss_subdev_resources csid_res_sc8280xp[] = {
+@@ -2657,6 +2657,7 @@ static const struct camss_subdev_resources csid_res_sc8280xp[] = {
  		.reg = { "csid0" },
  		.interrupt = { "csid0" },
  		.csid = {
@@ -31,7 +31,7 @@ index cfb002bf5..8bb9801e2 100644
  			.hw_ops = &csid_ops_gen2,
  			.parent_dev_ops = &vfe_parent_dev_ops,
  			.formats = &csid_formats_gen2
-@@ -2686,6 +2687,7 @@ static const struct camss_subdev_resources csid_res_sc8280xp[] = {
+@@ -2676,6 +2677,7 @@ static const struct camss_subdev_resources csid_res_sc8280xp[] = {
  		.reg = { "csid1" },
  		.interrupt = { "csid1" },
  		.csid = {
@@ -39,7 +39,7 @@ index cfb002bf5..8bb9801e2 100644
  			.hw_ops = &csid_ops_gen2,
  			.parent_dev_ops = &vfe_parent_dev_ops,
  			.formats = &csid_formats_gen2
-@@ -2705,6 +2707,7 @@ static const struct camss_subdev_resources csid_res_sc8280xp[] = {
+@@ -2695,6 +2697,7 @@ static const struct camss_subdev_resources csid_res_sc8280xp[] = {
  		.reg = { "csid2" },
  		.interrupt = { "csid2" },
  		.csid = {
@@ -47,7 +47,7 @@ index cfb002bf5..8bb9801e2 100644
  			.hw_ops = &csid_ops_gen2,
  			.parent_dev_ops = &vfe_parent_dev_ops,
  			.formats = &csid_formats_gen2
-@@ -2724,6 +2727,7 @@ static const struct camss_subdev_resources csid_res_sc8280xp[] = {
+@@ -2714,6 +2717,7 @@ static const struct camss_subdev_resources csid_res_sc8280xp[] = {
  		.reg = { "csid3" },
  		.interrupt = { "csid3" },
  		.csid = {
@@ -55,7 +55,7 @@ index cfb002bf5..8bb9801e2 100644
  			.hw_ops = &csid_ops_gen2,
  			.parent_dev_ops = &vfe_parent_dev_ops,
  			.formats = &csid_formats_gen2
-@@ -2825,7 +2829,8 @@ static const struct camss_subdev_resources vfe_res_sc8280xp[] = {
+@@ -2815,7 +2819,8 @@ static const struct camss_subdev_resources vfe_res_sc8280xp[] = {
  			.pd_name = "ife0",
  			.hw_ops = &vfe_ops_170,
  			.formats_rdi = &vfe_formats_rdi_845,
@@ -65,7 +65,7 @@ index cfb002bf5..8bb9801e2 100644
  		}
  	},
  	/* VFE1 */
-@@ -2845,7 +2850,8 @@ static const struct camss_subdev_resources vfe_res_sc8280xp[] = {
+@@ -2835,7 +2840,8 @@ static const struct camss_subdev_resources vfe_res_sc8280xp[] = {
  			.pd_name = "ife1",
  			.hw_ops = &vfe_ops_170,
  			.formats_rdi = &vfe_formats_rdi_845,
@@ -75,7 +75,7 @@ index cfb002bf5..8bb9801e2 100644
  		}
  	},
  	/* VFE2 */
-@@ -2865,7 +2871,8 @@ static const struct camss_subdev_resources vfe_res_sc8280xp[] = {
+@@ -2855,7 +2861,8 @@ static const struct camss_subdev_resources vfe_res_sc8280xp[] = {
  			.pd_name = "ife2",
  			.hw_ops = &vfe_ops_170,
  			.formats_rdi = &vfe_formats_rdi_845,
@@ -85,7 +85,7 @@ index cfb002bf5..8bb9801e2 100644
  		}
  	},
  	/* VFE3 */
-@@ -2885,7 +2892,8 @@ static const struct camss_subdev_resources vfe_res_sc8280xp[] = {
+@@ -2875,7 +2882,8 @@ static const struct camss_subdev_resources vfe_res_sc8280xp[] = {
  			.pd_name = "ife3",
  			.hw_ops = &vfe_ops_170,
  			.formats_rdi = &vfe_formats_rdi_845,

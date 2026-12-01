@@ -29,7 +29,7 @@ Upstream-Status: Pending
  3 files changed, 91 insertions(+)
 
 diff --git a/Documentation/devicetree/bindings/display/panel/himax,hx83121a.yaml b/Documentation/devicetree/bindings/display/panel/himax,hx83121a.yaml
-index e067a2f6d..836031d49 100644
+index aeca3c9a599c..f00ccdf23f42 100644
 --- a/Documentation/devicetree/bindings/display/panel/himax,hx83121a.yaml
 +++ b/Documentation/devicetree/bindings/display/panel/himax,hx83121a.yaml
 @@ -31,6 +31,15 @@ properties:
@@ -49,10 +49,10 @@ index e067a2f6d..836031d49 100644
      description: analog positive supply for IC
  
 diff --git a/drivers/gpu/drm/panel/Kconfig b/drivers/gpu/drm/panel/Kconfig
-index 3eac4d0f8..dbea02157 100644
+index 7a520b4d60fe..56f6c784c923 100644
 --- a/drivers/gpu/drm/panel/Kconfig
 +++ b/drivers/gpu/drm/panel/Kconfig
-@@ -235,6 +235,7 @@ config DRM_PANEL_HIMAX_HX83121A
+@@ -257,6 +257,7 @@ config DRM_PANEL_HIMAX_HX83121A
  	select DRM_DISPLAY_HELPER
  	select DRM_DISPLAY_DSC_HELPER
  	select DRM_KMS_HELPER
@@ -61,7 +61,7 @@ index 3eac4d0f8..dbea02157 100644
  	  Say Y here if you want to enable support for Himax HX83121A-based
  	  display panels, such as the one found in the HUAWEI Matebook E Go
 diff --git a/drivers/gpu/drm/panel/panel-himax-hx83121a.c b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
-index 023d0a9dc..392ef1b4b 100644
+index e10e535f7462..23864f371aff 100644
 --- a/drivers/gpu/drm/panel/panel-himax-hx83121a.c
 +++ b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
 @@ -7,12 +7,14 @@
@@ -79,7 +79,7 @@ index 023d0a9dc..392ef1b4b 100644
  
  #include <drm/display/drm_dsc.h>
  #include <drm/display/drm_dsc_helper.h>
-@@ -583,6 +585,79 @@ static const struct drm_display_mode ppc357db1_4_modes[] = {
+@@ -605,6 +607,79 @@ static const struct drm_display_mode ppc357db1_4_modes[] = {
  	},
  };
  
@@ -159,7 +159,7 @@ index 023d0a9dc..392ef1b4b 100644
  static int himax_probe(struct mipi_dsi_device *dsi)
  {
  	struct mipi_dsi_device_info dsi_info = {"dsi-secondary", 0, NULL};
-@@ -613,6 +688,12 @@ static int himax_probe(struct mipi_dsi_device *dsi)
+@@ -635,6 +710,12 @@ static int himax_probe(struct mipi_dsi_device *dsi)
  	desc = of_device_get_match_data(dev);
  	if (!desc)
  		return -ENODEV;

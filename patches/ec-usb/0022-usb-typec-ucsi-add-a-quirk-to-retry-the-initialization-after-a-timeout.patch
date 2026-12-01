@@ -31,7 +31,7 @@ Upstream-Status: Pending
  2 files changed, 25 insertions(+)
 
 diff --git a/drivers/usb/typec/ucsi/ucsi.c b/drivers/usb/typec/ucsi/ucsi.c
-index 131e79787c6..e678f939ade 100644
+index 131e79787c64..e678f939ade3 100644
 --- a/drivers/usb/typec/ucsi/ucsi.c
 +++ b/drivers/usb/typec/ucsi/ucsi.c
 @@ -2291,6 +2291,25 @@ static void ucsi_init_work(struct work_struct *work)
@@ -61,7 +61,7 @@ index 131e79787c6..e678f939ade 100644
  
  /**
 diff --git a/drivers/usb/typec/ucsi/ucsi.h b/drivers/usb/typec/ucsi/ucsi.h
-index 140d34e90c7..e6990edeec8 100644
+index 140d34e90c7c..e6990edeec86 100644
 --- a/drivers/usb/typec/ucsi/ucsi.h
 +++ b/drivers/usb/typec/ucsi/ucsi.h
 @@ -492,6 +492,9 @@ struct ucsi {

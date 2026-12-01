@@ -21,7 +21,7 @@ Upstream-Status: Pending
  1 file changed, 5 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-index e60582c91..691cbc7f2 100644
+index f584bf711258..13fcfa245f49 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 @@ -203,6 +203,11 @@ vreg_wlan: regulator-wlan {

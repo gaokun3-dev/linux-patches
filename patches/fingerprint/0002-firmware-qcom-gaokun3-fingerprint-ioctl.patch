@@ -11,15 +11,16 @@ submission.
 Origin: local
 Upstream-Status: Inappropriate [device-specific QSEE transport]
 ---
-diff --git a/drivers/firmware/qcom/Makefile b/drivers/firmware/qcom/Makefile
---- a/drivers/firmware/qcom/Makefile
-+++ b/drivers/firmware/qcom/Makefile
-@@ -1,3 +1,4 @@
-+obj-$(CONFIG_GAOKUN3_FPCMD) += qcom_qseecom_fpcmd.o
- # SPDX-License-Identifier: GPL-2.0
- #
- # Makefile for the linux kernel.
+ drivers/firmware/qcom/Kconfig              |   9 +
+ drivers/firmware/qcom/Makefile             |   1 +
+ drivers/firmware/qcom/gaokun3_fpcmd.h      |  42 ++
+ drivers/firmware/qcom/qcom_qseecom_fpcmd.c | 795 +++++++++++++++++++++
+ 4 files changed, 847 insertions(+)
+ create mode 100644 drivers/firmware/qcom/gaokun3_fpcmd.h
+ create mode 100644 drivers/firmware/qcom/qcom_qseecom_fpcmd.c
+
 diff --git a/drivers/firmware/qcom/Kconfig b/drivers/firmware/qcom/Kconfig
+index 3ad22f8fc3e5..e897dfc5182e 100644
 --- a/drivers/firmware/qcom/Kconfig
 +++ b/drivers/firmware/qcom/Kconfig
 @@ -1,3 +1,12 @@
@@ -35,8 +36,66 @@ diff --git a/drivers/firmware/qcom/Kconfig b/drivers/firmware/qcom/Kconfig
  # SPDX-License-Identifier: GPL-2.0-only
  #
  # For a description of the syntax of this configuration file,
+diff --git a/drivers/firmware/qcom/Makefile b/drivers/firmware/qcom/Makefile
+index 88ce74d74c3e..08b124aa681f 100644
+--- a/drivers/firmware/qcom/Makefile
++++ b/drivers/firmware/qcom/Makefile
+@@ -1,3 +1,4 @@
++obj-$(CONFIG_GAOKUN3_FPCMD) += qcom_qseecom_fpcmd.o
+ # SPDX-License-Identifier: GPL-2.0
+ #
+ # Makefile for the linux kernel.
+diff --git a/drivers/firmware/qcom/gaokun3_fpcmd.h b/drivers/firmware/qcom/gaokun3_fpcmd.h
+new file mode 100644
+index 000000000000..c8350ce54420
+--- /dev/null
++++ b/drivers/firmware/qcom/gaokun3_fpcmd.h
+@@ -0,0 +1,42 @@
++/* SPDX-License-Identifier: GPL-2.0 WITH Linux-syscall-note */
++#ifndef _GAOKUN3_FPCMD_H
++#define _GAOKUN3_FPCMD_H
++
++#ifdef __KERNEL__
++#include <linux/ioctl.h>
++#include <linux/types.h>
++typedef __u32 gaokun3_fpcmd_u32;
++typedef __u8 gaokun3_fpcmd_u8;
++typedef __aligned_u64 gaokun3_fpcmd_u64;
++#else
++#include <stdint.h>
++#include <sys/ioctl.h>
++typedef uint32_t gaokun3_fpcmd_u32;
++typedef uint8_t gaokun3_fpcmd_u8;
++typedef uint64_t gaokun3_fpcmd_u64;
++#endif
++
++#define GAOKUN3_FPCMD_IOC_MAGIC 'G'
++
++struct gaokun3_fpcmd_capture {
++	gaokun3_fpcmd_u32 image_bytes;
++	gaokun3_fpcmd_u32 reserved;
++	gaokun3_fpcmd_u64 user_ptr;
++};
++
++#define GAOKUN3_FPCMD_IOC_LOAD \
++	_IO(GAOKUN3_FPCMD_IOC_MAGIC, 0x00)
++#define GAOKUN3_FPCMD_IOC_UNLOAD \
++	_IO(GAOKUN3_FPCMD_IOC_MAGIC, 0x01)
++#define GAOKUN3_FPCMD_IOC_INIT \
++	_IO(GAOKUN3_FPCMD_IOC_MAGIC, 0x02)
++#define GAOKUN3_FPCMD_IOC_PROBE \
++	_IO(GAOKUN3_FPCMD_IOC_MAGIC, 0x03)
++#define GAOKUN3_FPCMD_IOC_WAKE \
++	_IO(GAOKUN3_FPCMD_IOC_MAGIC, 0x04)
++#define GAOKUN3_FPCMD_IOC_CAPTURE \
++	_IOWR(GAOKUN3_FPCMD_IOC_MAGIC, 0x05, struct gaokun3_fpcmd_capture)
++#define GAOKUN3_FPCMD_IOC_GET_FINGER_STATUS \
++	_IOR(GAOKUN3_FPCMD_IOC_MAGIC, 0x06, gaokun3_fpcmd_u8)
++
++#endif
 diff --git a/drivers/firmware/qcom/qcom_qseecom_fpcmd.c b/drivers/firmware/qcom/qcom_qseecom_fpcmd.c
 new file mode 100644
+index 000000000000..6a3514413c87
 --- /dev/null
 +++ b/drivers/firmware/qcom/qcom_qseecom_fpcmd.c
 @@ -0,0 +1,795 @@
@@ -835,50 +894,3 @@ new file mode 100644
 +module_exit(fpcmd_exit);
 +MODULE_LICENSE("GPL");
 +MODULE_DESCRIPTION("Gaokun3 FocalTech fingerprint QSEE transport");
-diff --git a/drivers/firmware/qcom/gaokun3_fpcmd.h b/drivers/firmware/qcom/gaokun3_fpcmd.h
-new file mode 100644
---- /dev/null
-+++ b/drivers/firmware/qcom/gaokun3_fpcmd.h
-@@ -0,0 +1,42 @@
-+/* SPDX-License-Identifier: GPL-2.0 WITH Linux-syscall-note */
-+#ifndef _GAOKUN3_FPCMD_H
-+#define _GAOKUN3_FPCMD_H
-+
-+#ifdef __KERNEL__
-+#include <linux/ioctl.h>
-+#include <linux/types.h>
-+typedef __u32 gaokun3_fpcmd_u32;
-+typedef __u8 gaokun3_fpcmd_u8;
-+typedef __aligned_u64 gaokun3_fpcmd_u64;
-+#else
-+#include <stdint.h>
-+#include <sys/ioctl.h>
-+typedef uint32_t gaokun3_fpcmd_u32;
-+typedef uint8_t gaokun3_fpcmd_u8;
-+typedef uint64_t gaokun3_fpcmd_u64;
-+#endif
-+
-+#define GAOKUN3_FPCMD_IOC_MAGIC 'G'
-+
-+struct gaokun3_fpcmd_capture {
-+	gaokun3_fpcmd_u32 image_bytes;
-+	gaokun3_fpcmd_u32 reserved;
-+	gaokun3_fpcmd_u64 user_ptr;
-+};
-+
-+#define GAOKUN3_FPCMD_IOC_LOAD \
-+	_IO(GAOKUN3_FPCMD_IOC_MAGIC, 0x00)
-+#define GAOKUN3_FPCMD_IOC_UNLOAD \
-+	_IO(GAOKUN3_FPCMD_IOC_MAGIC, 0x01)
-+#define GAOKUN3_FPCMD_IOC_INIT \
-+	_IO(GAOKUN3_FPCMD_IOC_MAGIC, 0x02)
-+#define GAOKUN3_FPCMD_IOC_PROBE \
-+	_IO(GAOKUN3_FPCMD_IOC_MAGIC, 0x03)
-+#define GAOKUN3_FPCMD_IOC_WAKE \
-+	_IO(GAOKUN3_FPCMD_IOC_MAGIC, 0x04)
-+#define GAOKUN3_FPCMD_IOC_CAPTURE \
-+	_IOWR(GAOKUN3_FPCMD_IOC_MAGIC, 0x05, struct gaokun3_fpcmd_capture)
-+#define GAOKUN3_FPCMD_IOC_GET_FINGER_STATUS \
-+	_IOR(GAOKUN3_FPCMD_IOC_MAGIC, 0x06, gaokun3_fpcmd_u8)
-+
-+#endif

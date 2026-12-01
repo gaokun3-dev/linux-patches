@@ -14,8 +14,12 @@ decoder keeps the nanosecond pass-through unchanged.
 Origin: local
 Upstream-Status: Pending
 ---
+ .../platform/qcom/iris/iris_hfi_gen1_command.c | 18 ++++++++++++++++--
+ .../qcom/iris/iris_hfi_gen1_response.c         |  9 ++++++++-
+ 2 files changed, 24 insertions(+), 3 deletions(-)
+
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
-index 458dcf2ff..996f68440 100644
+index 606fa30c62f9..0e9bce2111db 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
 @@ -3,6 +3,9 @@
@@ -55,7 +59,7 @@ index 458dcf2ff..996f68440 100644
  		uncom_ip_pkt.flags = buf->flags;
  		uncom_ip_pkt.mark_target = 0;
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c
-index 9d5e9fe5b..d41dd8bea 100644
+index 9b7d3f0997bb..cce970bb8460 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c
 @@ -4,6 +4,7 @@

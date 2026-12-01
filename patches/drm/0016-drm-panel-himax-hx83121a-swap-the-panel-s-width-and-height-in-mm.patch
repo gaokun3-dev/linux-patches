@@ -20,10 +20,10 @@ Upstream-Status: Pending
  1 file changed, 4 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/gpu/drm/panel/panel-himax-hx83121a.c b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
-index 440099533d..9fc4f82a83 100644
+index 406cd90ce0f5..e0c663ddaf0c 100644
 --- a/drivers/gpu/drm/panel/panel-himax-hx83121a.c
 +++ b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
-@@ -777,8 +777,8 @@ static void himax_remove(struct mipi_dsi_device *dsi)
+@@ -804,8 +804,8 @@ static void himax_remove(struct mipi_dsi_device *dsi)
  
  /* Model name: BOE PPC357DB1-4 */
  static const struct panel_desc boe_ppc357db1_4_desc = {
@@ -34,7 +34,7 @@ index 440099533d..9fc4f82a83 100644
  	.lanes = 4,
  	.bpc = 8,
  	.format = MIPI_DSI_FMT_RGB888,
-@@ -797,8 +797,8 @@ static const struct panel_desc boe_ppc357db1_4_desc = {
+@@ -824,8 +824,8 @@ static const struct panel_desc boe_ppc357db1_4_desc = {
  
  /* Model name: CSOT PPC357DB1-4 */
  static const struct panel_desc csot_ppc357db1_4_desc = {

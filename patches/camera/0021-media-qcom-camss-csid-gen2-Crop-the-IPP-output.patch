@@ -17,7 +17,7 @@ Upstream-Status: Pending
  3 files changed, 96 insertions(+)
 
 diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen2.c b/drivers/media/platform/qcom/camss/camss-csid-gen2.c
-index a427333c24..bed84962e6 100644
+index a427333c24d9..bed84962e6a4 100644
 --- a/drivers/media/platform/qcom/camss/camss-csid-gen2.c
 +++ b/drivers/media/platform/qcom/camss/camss-csid-gen2.c
 @@ -35,7 +35,10 @@
@@ -68,7 +68,7 @@ index a427333c24..bed84962e6 100644
  
  	/* CSID_TIMESTAMP_STB_POST_IRQ */
 diff --git a/drivers/media/platform/qcom/camss/camss-csid.c b/drivers/media/platform/qcom/camss/camss-csid.c
-index 51f20907ff..d9af2f575e 100644
+index 51f20907ffde..d9af2f575edb 100644
 --- a/drivers/media/platform/qcom/camss/camss-csid.c
 +++ b/drivers/media/platform/qcom/camss/camss-csid.c
 @@ -870,6 +870,18 @@ static void csid_try_format(struct csid_device *csid,
@@ -172,7 +172,7 @@ index 51f20907ff..d9af2f575e 100644
  
  static const struct v4l2_subdev_ops csid_v4l2_ops = {
 diff --git a/drivers/media/platform/qcom/camss/camss-csid.h b/drivers/media/platform/qcom/camss/camss-csid.h
-index cfc5601eb7..277e2368ae 100644
+index cfc5601eb70b..277e2368ae91 100644
 --- a/drivers/media/platform/qcom/camss/camss-csid.h
 +++ b/drivers/media/platform/qcom/camss/camss-csid.h
 @@ -23,6 +23,8 @@

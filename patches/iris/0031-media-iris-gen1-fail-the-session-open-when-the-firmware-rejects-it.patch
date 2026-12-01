@@ -33,7 +33,7 @@ Assisted-by: Claude:claude-opus-5-5
  2 files changed, 19 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
-index 0e21b8eb92..d43b99bc90 100644
+index 2e218bb3ea60..0a2e4a6e820a 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
 @@ -130,7 +130,20 @@ static int iris_hfi_gen1_session_open(struct iris_inst *inst)
@@ -59,10 +59,10 @@ index 0e21b8eb92..d43b99bc90 100644
  
  static void iris_hfi_gen1_packet_session_cmd(struct iris_inst *inst,
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c
-index 0fa7967653..1fccb27ddc 100644
+index 200e58986d67..c03cc0f0d200 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c
-@@ -819,8 +819,12 @@ static void iris_hfi_gen1_handle_response(struct iris_core *core, void *response
+@@ -899,8 +899,12 @@ static void iris_hfi_gen1_handle_response(struct iris_core *core, void *response
  			struct hfi_msg_session_hdr_pkt *shdr;
  
  			shdr = (struct hfi_msg_session_hdr_pkt *)hdr;

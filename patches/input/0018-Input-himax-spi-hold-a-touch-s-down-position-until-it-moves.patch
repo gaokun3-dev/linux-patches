@@ -15,8 +15,13 @@ measured coordinates.
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/input/touchscreen/himax-spi-core.c |  7 +++--
+ drivers/input/touchscreen/hx-algo.c        | 20 +++++++++++-
+ drivers/input/touchscreen/hx-algo.h        | 36 ++++++++++++++++++++++
+ 3 files changed, 60 insertions(+), 3 deletions(-)
+
 diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscreen/himax-spi-core.c
-index 78ef039..e764d4d 100644
+index 3a3d45863a85..acd681f05842 100644
 --- a/drivers/input/touchscreen/himax-spi-core.c
 +++ b/drivers/input/touchscreen/himax-spi-core.c
 @@ -1100,6 +1100,7 @@ HX_ALGO_ATTR_S16_RW(edge_push_q8);
@@ -55,7 +60,7 @@ index 78ef039..e764d4d 100644
  			if (ts->algo->pressure_enabled) {
  				input_report_abs(ts->input_dev, ABS_MT_TOUCH_MAJOR,
 diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-algo.c
-index d284481..81732f8 100644
+index d284481bfd6e..81732f8c8a59 100644
 --- a/drivers/input/touchscreen/hx-algo.c
 +++ b/drivers/input/touchscreen/hx-algo.c
 @@ -78,6 +78,7 @@ void hx_algo_init_defaults(struct hx_algo *algo)
@@ -101,7 +106,7 @@ index d284481..81732f8 100644
  			trk->signal_sum = algo->contacts[j].signal_sum;
  
 diff --git a/drivers/input/touchscreen/hx-algo.h b/drivers/input/touchscreen/hx-algo.h
-index 0496c74..09aa801 100644
+index 0496c74fc82b..09aa801c27b8 100644
 --- a/drivers/input/touchscreen/hx-algo.h
 +++ b/drivers/input/touchscreen/hx-algo.h
 @@ -93,6 +93,15 @@ struct hx_track {

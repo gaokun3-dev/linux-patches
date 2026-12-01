@@ -20,10 +20,10 @@ Upstream-Status: Pending
  1 file changed, 11 insertions(+)
 
 diff --git a/drivers/media/i2c/ov13b10.c b/drivers/media/i2c/ov13b10.c
-index 41042b3b4..7f2a523e6 100644
+index a7b21192f57e..29550b354ea5 100644
 --- a/drivers/media/i2c/ov13b10.c
 +++ b/drivers/media/i2c/ov13b10.c
-@@ -1135,6 +1135,7 @@ ov13b10_set_pad_format(struct v4l2_subdev *sd,
+@@ -1136,6 +1136,7 @@ ov13b10_set_pad_format(struct v4l2_subdev *sd,
  	struct v4l2_mbus_framefmt *framefmt;
  	s32 vblank_def;
  	s32 vblank_min;
@@ -31,7 +31,7 @@ index 41042b3b4..7f2a523e6 100644
  	s64 h_blank;
  	s64 pixel_rate;
  	s64 link_freq;
-@@ -1168,6 +1169,16 @@ ov13b10_set_pad_format(struct v4l2_subdev *sd,
+@@ -1169,6 +1170,16 @@ ov13b10_set_pad_format(struct v4l2_subdev *sd,
  					 OV13B10_VTS_MAX - mode->height,
  					 1, vblank_def);
  		__v4l2_ctrl_s_ctrl(ov13b->vblank, vblank_def);

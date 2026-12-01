@@ -14,8 +14,11 @@ alt-mode while leaving usb_0 role switching to the userspace USB HAL.
 Origin: local
 Upstream-Status: Inappropriate [Android-specific]
 ---
+ drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
 diff --git a/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c b/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
-index 6491e48..13efcae 100644
+index 93e07781e871..cb7541cbe55b 100644
 --- a/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
 +++ b/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
 @@ -238,6 +238,17 @@ static void gaokun_ucsi_update_connector(struct ucsi_connector *con)

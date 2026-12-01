@@ -18,7 +18,7 @@ Upstream-Status: Submitted [v6, https://patch.msgid.link/20260830160025.211384-4
  1 file changed, 18 insertions(+), 6 deletions(-)
 
 diff --git a/drivers/media/i2c/hi846.c b/drivers/media/i2c/hi846.c
-index 14e58c84e..09b8dd60e 100644
+index 744d8740ea80..3ccd7c4a51e2 100644
 --- a/drivers/media/i2c/hi846.c
 +++ b/drivers/media/i2c/hi846.c
 @@ -1311,6 +1311,8 @@ struct hi846 {
@@ -30,7 +30,7 @@ index 14e58c84e..09b8dd60e 100644
  	bool streaming;
  };
  
-@@ -1885,8 +1887,8 @@ static int hi846_set_format(struct v4l2_subdev *sd,
+@@ -1886,8 +1888,8 @@ static int hi846_set_format(struct v4l2_subdev *sd,
  	hi846->fmt = fmt;
  
  	hi846->cur_mode =
@@ -41,7 +41,7 @@ index 14e58c84e..09b8dd60e 100644
  				       width, height, mf->width, mf->height);
  	dev_dbg(&client->dev, "%s: found mode: %dx%d\n", __func__,
  		hi846->cur_mode->width, hi846->cur_mode->height);
-@@ -1970,8 +1972,11 @@ static int hi846_enum_frame_size(struct v4l2_subdev *sd,
+@@ -1971,8 +1973,11 @@ static int hi846_enum_frame_size(struct v4l2_subdev *sd,
  				 struct v4l2_subdev_frame_size_enum *fse)
  {
  	struct i2c_client *client = v4l2_get_subdevdata(sd);
@@ -54,7 +54,7 @@ index 14e58c84e..09b8dd60e 100644
  		return -EINVAL;
  
  	if (fse->code != HI846_MEDIA_BUS_FORMAT) {
-@@ -2099,12 +2104,12 @@ static int hi846_identify_module(struct hi846 *hi846)
+@@ -2101,12 +2106,12 @@ static int hi846_identify_module(struct hi846 *hi846)
  static s64 hi846_check_link_freqs(struct hi846 *hi846,
  				  struct v4l2_fwnode_endpoint *ep)
  {
@@ -69,7 +69,7 @@ index 14e58c84e..09b8dd60e 100644
  		for (j = 0; j < ep->nr_of_link_frequencies; j++)
  			if (link_freq == ep->link_frequencies[j])
  				break;
-@@ -2148,6 +2153,13 @@ static int hi846_parse_dt(struct hi846 *hi846, struct device *dev)
+@@ -2150,6 +2155,13 @@ static int hi846_parse_dt(struct hi846 *hi846, struct device *dev)
  
  	hi846->nr_lanes = bus_cfg.bus.mipi_csi2.num_data_lanes;
  
@@ -83,7 +83,7 @@ index 14e58c84e..09b8dd60e 100644
  	if (!bus_cfg.nr_of_link_frequencies) {
  		dev_err(dev, "link-frequency property not found in DT\n");
  		ret = -EINVAL;
-@@ -2237,7 +2249,7 @@ static int hi846_probe(struct i2c_client *client)
+@@ -2239,7 +2251,7 @@ static int hi846_probe(struct i2c_client *client)
  	if (ret)
  		goto err_power_off;
  

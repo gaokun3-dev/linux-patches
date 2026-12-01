@@ -23,7 +23,7 @@ Upstream-Status: Inappropriate [driver-specific sysfs interface, mainline has no
  1 file changed, 113 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/gpu/drm/panel/panel-himax-hx83121a.c b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
-index e0c663ddaf0..a37d875b862 100644
+index e0c663ddaf0c..a37d875b862f 100644
 --- a/drivers/gpu/drm/panel/panel-himax-hx83121a.c
 +++ b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
 @@ -29,6 +29,15 @@ static bool enable_dsc = true;

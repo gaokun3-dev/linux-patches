@@ -18,7 +18,7 @@ Upstream-Status: Pending
  1 file changed, 23 insertions(+), 8 deletions(-)
 
 diff --git a/drivers/input/touchscreen/himax-spi-core.c b/drivers/input/touchscreen/himax-spi-core.c
-index 3b794e3246a..cc2e258c65f 100644
+index 3b794e3246a3..cc2e258c65f8 100644
 --- a/drivers/input/touchscreen/himax-spi-core.c
 +++ b/drivers/input/touchscreen/himax-spi-core.c
 @@ -148,15 +148,10 @@ static int himax_mcu_check_crc(struct himax_ts_data *ts, u32 start_addr,

@@ -24,10 +24,10 @@ Upstream-Status: Pending
  3 files changed, 22 insertions(+)
 
 diff --git a/drivers/net/wireless/ath/ath11k/core.c b/drivers/net/wireless/ath/ath11k/core.c
-index 1cf3ac8f5..0029500ff 100644
+index 9d91f776150f..73f54439005f 100644
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
-@@ -2825,6 +2825,7 @@ void ath11k_core_free(struct ath11k_base *ab)
+@@ -2822,6 +2822,7 @@ void ath11k_core_free(struct ath11k_base *ab)
  	destroy_workqueue(ab->workqueue_aux);
  	destroy_workqueue(ab->workqueue);
  	wakeup_source_unregister(ab->recovery_ws);
@@ -35,7 +35,7 @@ index 1cf3ac8f5..0029500ff 100644
  
  	kfree(ab);
  }
-@@ -2851,6 +2852,8 @@ struct ath11k_base *ath11k_core_alloc(struct device *dev, size_t priv_size,
+@@ -2848,6 +2849,8 @@ struct ath11k_base *ath11k_core_alloc(struct device *dev, size_t priv_size,
  
  	/* Without it recovery still works, just without holding off suspend. */
  	ab->recovery_ws = wakeup_source_register(dev, "ath11k_recovery");
@@ -45,7 +45,7 @@ index 1cf3ac8f5..0029500ff 100644
  	mutex_init(&ab->core_lock);
  	mutex_init(&ab->tbl_mtx_lock);
 diff --git a/drivers/net/wireless/ath/ath11k/core.h b/drivers/net/wireless/ath/ath11k/core.h
-index cdc5816ca..c67055876 100644
+index cdc5816cab40..c670558767e4 100644
 --- a/drivers/net/wireless/ath/ath11k/core.h
 +++ b/drivers/net/wireless/ath/ath11k/core.h
 @@ -73,6 +73,7 @@ extern bool ath11k_ftm_mode;
@@ -65,7 +65,7 @@ index cdc5816ca..c67055876 100644
  	atomic_t reset_count;
  	atomic_t recovery_count;
 diff --git a/drivers/net/wireless/ath/ath11k/mac.c b/drivers/net/wireless/ath/ath11k/mac.c
-index 8b8c3eb58..27663ffdc 100644
+index 51dce362cc09..afcfe007d304 100644
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
 @@ -3902,6 +3902,14 @@ void __ath11k_mac_scan_finish(struct ath11k *ar)

@@ -27,7 +27,7 @@ Upstream-Status: Pending
  3 files changed, 8 insertions(+), 5 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c
-index e8780841c0..0fa7967653 100644
+index 7e62b0949885..200e58986d67 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c
 @@ -260,7 +260,8 @@ iris_hfi_gen1_sys_event_notify(struct iris_core *core, void *packet)
@@ -41,7 +41,7 @@ index e8780841c0..0fa7967653 100644
  
  static void
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen2_response.c b/drivers/media/platform/qcom/iris/iris_hfi_gen2_response.c
-index 1a1c221b84..26d9da592c 100644
+index f0782c4b1e6e..d4bc811e3cf9 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen2_response.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen2_response.c
 @@ -287,7 +287,8 @@ static int iris_hfi_gen2_handle_system_error(struct iris_core *core,
@@ -55,10 +55,10 @@ index 1a1c221b84..26d9da592c 100644
  	return 0;
  }
 diff --git a/drivers/media/platform/qcom/iris/iris_probe.c b/drivers/media/platform/qcom/iris/iris_probe.c
-index 66a28e5048..01226b2cbe 100644
+index 4447a27a9da6..28b4f12c259a 100644
 --- a/drivers/media/platform/qcom/iris/iris_probe.c
 +++ b/drivers/media/platform/qcom/iris/iris_probe.c
-@@ -242,8 +242,8 @@ static void iris_sys_error_handler(struct work_struct *work)
+@@ -297,8 +297,8 @@ static void iris_sys_error_handler(struct work_struct *work)
  	if (ret < 0) {
  		/* Runtime PM is disabled during system sleep: retry later. */
  		if (ret == -EACCES)
@@ -69,7 +69,7 @@ index 66a28e5048..01226b2cbe 100644
  		else
  			dev_err(core->dev, "cannot resume to reload the firmware: %d\n", ret);
  		return;
-@@ -411,7 +411,8 @@ static int __maybe_unused iris_pm_resume(struct device *dev)
+@@ -469,7 +469,8 @@ static int __maybe_unused iris_pm_resume(struct device *dev)
  		core->state = IRIS_CORE_ERROR;
  		list_for_each_entry(inst, &core->instances, list)
  			iris_inst_change_state(inst, IRIS_INST_ERROR);

@@ -8,11 +8,14 @@ events to wake the system from s2idle.
 Origin: local
 Upstream-Status: Pending
 ---
+ arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-index 8e82061..a2c3453 100644
+index 12de326cee27..075744804ccf 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-@@ -732,8 +732,8 @@
+@@ -735,8 +735,8 @@ embedded-controller@38 {
  		enable-gpios = <&tlmm 173 GPIO_ACTIVE_HIGH>;
  		bat-gpios = <&tlmm 41 GPIO_ACTIVE_HIGH>;
  

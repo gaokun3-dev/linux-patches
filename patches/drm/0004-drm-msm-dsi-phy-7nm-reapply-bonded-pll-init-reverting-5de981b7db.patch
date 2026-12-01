@@ -14,6 +14,10 @@ mode.
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/gpu/drm/msm/dsi/phy/dsi_phy.h     |  1 -
+ drivers/gpu/drm/msm/dsi/phy/dsi_phy_7nm.c | 18 ++----------------
+ 2 files changed, 2 insertions(+), 17 deletions(-)
+
 diff --git a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
 index f5d3e806f8fd..21a59d66e8dc 100644
 --- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
@@ -27,7 +31,7 @@ index f5d3e806f8fd..21a59d66e8dc 100644
  	enum msm_dsi_phy_usecase usecase;
  	bool regulator_ldo_mode;
 diff --git a/drivers/gpu/drm/msm/dsi/phy/dsi_phy_7nm.c b/drivers/gpu/drm/msm/dsi/phy/dsi_phy_7nm.c
-index 5d805a797abd..984a66085dfb 100644
+index ce86dbf61889..d11b106f7268 100644
 --- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy_7nm.c
 +++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy_7nm.c
 @@ -426,11 +426,8 @@ static void dsi_pll_enable_pll_bias(struct dsi_pll_7nm *pll)

@@ -16,8 +16,11 @@ IRQCHIP_ENABLE_WAKEUP_ON_SUSPEND on the PDC irqchip.
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/platform/arm64/huawei-gaokun-ec.c | 20 +++++++++++++++-----
+ 1 file changed, 15 insertions(+), 5 deletions(-)
+
 diff --git a/drivers/platform/arm64/huawei-gaokun-ec.c b/drivers/platform/arm64/huawei-gaokun-ec.c
-index 4c74447..06b9222 100644
+index cda119d24dd1..7a1498952fcf 100644
 --- a/drivers/platform/arm64/huawei-gaokun-ec.c
 +++ b/drivers/platform/arm64/huawei-gaokun-ec.c
 @@ -629,9 +629,22 @@ static int gaokun_ec_suspend(struct device *dev)

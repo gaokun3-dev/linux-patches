@@ -31,7 +31,7 @@ Upstream-Status: Backport [https://patch.msgid.link/20261117-interrupted-invoke-
  1 file changed, 6 deletions(-)
 
 diff --git a/drivers/misc/fastrpc.c b/drivers/misc/fastrpc.c
-index cdc2627bda..7e84230d2e 100644
+index cdc2627bdaf2..7e84230d2ec2 100644
 --- a/drivers/misc/fastrpc.c
 +++ b/drivers/misc/fastrpc.c
 @@ -559,17 +559,11 @@ static void fastrpc_context_put(struct fastrpc_invoke_ctx *ctx);

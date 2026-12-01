@@ -21,7 +21,7 @@ Upstream-Status: Pending
  1 file changed, 2 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/media/i2c/hi846.c b/drivers/media/i2c/hi846.c
-index d68412691..edd279563 100644
+index 49e434fd71a1..ea617f9401df 100644
 --- a/drivers/media/i2c/hi846.c
 +++ b/drivers/media/i2c/hi846.c
 @@ -1560,7 +1560,8 @@ static int hi846_set_ctrl(struct v4l2_ctrl *ctrl)

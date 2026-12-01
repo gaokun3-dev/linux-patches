@@ -38,7 +38,7 @@ Upstream-Status: Pending
  1 file changed, 106 insertions(+), 5 deletions(-)
 
 diff --git a/drivers/usb/dwc3/dwc3-qcom-legacy.c b/drivers/usb/dwc3/dwc3-qcom-legacy.c
-index d3fad0fcf..f2d4746ac 100644
+index 189f5447aa78..1127cbfafe7b 100644
 --- a/drivers/usb/dwc3/dwc3-qcom-legacy.c
 +++ b/drivers/usb/dwc3/dwc3-qcom-legacy.c
 @@ -8,6 +8,7 @@
@@ -158,7 +158,7 @@ index d3fad0fcf..f2d4746ac 100644
  	/* If pm_suspended then let pm_resume take care of resuming h/w */
  	if (qcom->pm_suspended)
  		return IRQ_HANDLED;
-@@ -869,7 +933,25 @@ static int __maybe_unused dwc3_qcom_pm_suspend(struct device *dev)
+@@ -868,7 +932,25 @@ static int __maybe_unused dwc3_qcom_pm_suspend(struct device *dev)
  	bool wakeup = device_may_wakeup(dev);
  	int ret;
  
@@ -185,7 +185,7 @@ index d3fad0fcf..f2d4746ac 100644
  	if (ret)
  		return ret;
  
-@@ -878,12 +960,25 @@ static int __maybe_unused dwc3_qcom_pm_suspend(struct device *dev)
+@@ -877,12 +959,25 @@ static int __maybe_unused dwc3_qcom_pm_suspend(struct device *dev)
  	return 0;
  }
  
@@ -211,7 +211,7 @@ index d3fad0fcf..f2d4746ac 100644
  	ret = dwc3_qcom_resume(qcom, wakeup);
  	if (ret)
  		return ret;
-@@ -897,7 +992,7 @@ static int __maybe_unused dwc3_qcom_runtime_suspend(struct device *dev)
+@@ -896,7 +991,7 @@ static int __maybe_unused dwc3_qcom_runtime_suspend(struct device *dev)
  {
  	struct dwc3_qcom *qcom = dev_get_drvdata(dev);
  
@@ -220,7 +220,7 @@ index d3fad0fcf..f2d4746ac 100644
  }
  
  static int __maybe_unused dwc3_qcom_runtime_resume(struct device *dev)
-@@ -908,7 +1003,13 @@ static int __maybe_unused dwc3_qcom_runtime_resume(struct device *dev)
+@@ -907,7 +1002,13 @@ static int __maybe_unused dwc3_qcom_runtime_resume(struct device *dev)
  }
  
  static const struct dev_pm_ops dwc3_qcom_dev_pm_ops = {

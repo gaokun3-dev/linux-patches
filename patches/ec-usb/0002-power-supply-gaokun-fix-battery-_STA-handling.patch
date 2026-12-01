@@ -14,7 +14,7 @@ Upstream-Status: Pending
  1 file changed, 19 insertions(+), 5 deletions(-)
 
 diff --git a/drivers/power/supply/huawei-gaokun-battery.c b/drivers/power/supply/huawei-gaokun-battery.c
-index e4dfec3b4..c8bef3a1d 100644
+index c88eda5691e0..04203fc2f17b 100644
 --- a/drivers/power/supply/huawei-gaokun-battery.c
 +++ b/drivers/power/supply/huawei-gaokun-battery.c
 @@ -8,6 +8,7 @@

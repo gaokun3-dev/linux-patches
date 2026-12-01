@@ -17,7 +17,7 @@ Upstream-Status: Pending
  2 files changed, 8 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c
-index 1f20695f8..6d95de5f8 100644
+index 0a6be69a3e83..dad0c2fe750e 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c
 @@ -393,10 +393,12 @@ static void _dpu_encoder_setup_dither(struct dpu_hw_pingpong *hw_pp, unsigned bp
@@ -38,10 +38,10 @@ index 1f20695f8..6d95de5f8 100644
  		break;
  	default:
 diff --git a/drivers/gpu/drm/panel/panel-himax-hx83121a.c b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
-index 392ef1b4b..15bbc1f91 100644
+index 23864f371aff..89d65e507e1e 100644
 --- a/drivers/gpu/drm/panel/panel-himax-hx83121a.c
 +++ b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
-@@ -767,6 +767,7 @@ static const struct panel_desc boe_ppc357db1_4_desc = {
+@@ -793,6 +793,7 @@ static const struct panel_desc boe_ppc357db1_4_desc = {
  	.width_mm = 266,
  	.height_mm = 166,
  	.lanes = 4,
@@ -49,7 +49,7 @@ index 392ef1b4b..15bbc1f91 100644
  	.format = MIPI_DSI_FMT_RGB888,
  	.mode_flags = MIPI_DSI_MODE_VIDEO | MIPI_DSI_CLOCK_NON_CONTINUOUS |
  		      MIPI_DSI_MODE_LPM,
-@@ -786,6 +787,7 @@ static const struct panel_desc csot_ppc357db1_4_desc = {
+@@ -812,6 +813,7 @@ static const struct panel_desc csot_ppc357db1_4_desc = {
  	.width_mm = 266,
  	.height_mm = 166,
  	.lanes = 4,

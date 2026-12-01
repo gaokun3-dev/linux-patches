@@ -14,10 +14,14 @@ steady high-speed swipes are not mistaken for contact jumps.
 Origin: local
 Upstream-Status: Pending
 ---
+ drivers/input/touchscreen/hx-algo.c | 42 +++++++++++++++++------------
+ 1 file changed, 25 insertions(+), 17 deletions(-)
+
 diff --git a/drivers/input/touchscreen/hx-algo.c b/drivers/input/touchscreen/hx-algo.c
+index 74cd7ab7ed23..cbb030543854 100644
 --- a/drivers/input/touchscreen/hx-algo.c
 +++ b/drivers/input/touchscreen/hx-algo.c
-@@ -1028,24 +1028,32 @@
+@@ -1028,24 +1028,32 @@ void hx_track_contacts(struct hx_algo *algo,
  		if (!trk->active)
  			continue;
  

@@ -43,7 +43,7 @@ Upstream-Status: Pending
  5 files changed, 79 insertions(+), 27 deletions(-)
 
 diff --git a/drivers/net/wireless/ath/ath11k/core.c b/drivers/net/wireless/ath/ath11k/core.c
-index a0e4ddf11..c016707d8 100644
+index 23d12679d2c5..6d285fd5f425 100644
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
 @@ -2558,7 +2558,6 @@ static void ath11k_core_end_reset_without_restart(struct ath11k_base *ab)
@@ -146,7 +146,7 @@ index a0e4ddf11..c016707d8 100644
  		flush_work(&ab->restart_work);
  
  		/* A suspend got in during the wait: stay out of its way. */
-@@ -2716,6 +2747,19 @@ void ath11k_core_schedule_reset(struct ath11k_base *ab)
+@@ -2713,6 +2744,19 @@ void ath11k_core_schedule_reset(struct ath11k_base *ab)
  }
  EXPORT_SYMBOL(ath11k_core_schedule_reset);
  
@@ -166,7 +166,7 @@ index a0e4ddf11..c016707d8 100644
  static int ath11k_init_hw_params(struct ath11k_base *ab)
  {
  	const struct ath11k_hw_params *hw_params = NULL;
-@@ -2908,6 +2952,7 @@ struct ath11k_base *ath11k_core_alloc(struct device *dev, size_t priv_size,
+@@ -2905,6 +2949,7 @@ struct ath11k_base *ath11k_core_alloc(struct device *dev, size_t priv_size,
  	INIT_WORK(&ab->restart_work, ath11k_core_restart);
  	INIT_WORK(&ab->update_11d_work, ath11k_update_11d);
  	INIT_WORK(&ab->reset_work, ath11k_core_reset);
@@ -175,7 +175,7 @@ index a0e4ddf11..c016707d8 100644
  	timer_setup(&ab->rx_replenish_retry, ath11k_ce_rx_replenish_retry, 0);
  	init_completion(&ab->htc_suspend);
 diff --git a/drivers/net/wireless/ath/ath11k/core.h b/drivers/net/wireless/ath/ath11k/core.h
-index c67055876..99b64befb 100644
+index c670558767e4..99b64befb793 100644
 --- a/drivers/net/wireless/ath/ath11k/core.h
 +++ b/drivers/net/wireless/ath/ath11k/core.h
 @@ -66,9 +66,13 @@ extern bool ath11k_ftm_mode;
@@ -219,7 +219,7 @@ index c67055876..99b64befb 100644
  		/* protected by data_lock */
  		u32 fw_crash_counter;
 diff --git a/drivers/net/wireless/ath/ath11k/debugfs.c b/drivers/net/wireless/ath/ath11k/debugfs.c
-index fba86cc50..f45a07a10 100644
+index fba86cc50fc1..f45a07a107e7 100644
 --- a/drivers/net/wireless/ath/ath11k/debugfs.c
 +++ b/drivers/net/wireless/ath/ath11k/debugfs.c
 @@ -410,6 +410,7 @@ static ssize_t ath11k_write_simulate_fw_crash(struct file *file,
@@ -231,10 +231,10 @@ index fba86cc50..f45a07a10 100644
  		ret = 0;
  	} else {
 diff --git a/drivers/net/wireless/ath/ath11k/mac.c b/drivers/net/wireless/ath/ath11k/mac.c
-index 83379b5a4..ef3fb5069 100644
+index 05a927d163dc..5706b5af011e 100644
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -9307,7 +9307,6 @@ ath11k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
+@@ -9309,7 +9309,6 @@ ath11k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
  			 */
  			if (recovery_count == ab->num_radios) {
  				ab->is_reset = false;
@@ -243,7 +243,7 @@ index 83379b5a4..ef3fb5069 100644
  				 * Stay awake a little longer: WoW on firmware
  				 * that has only just restarted crashes it again,
 diff --git a/drivers/net/wireless/ath/ath11k/pci.c b/drivers/net/wireless/ath/ath11k/pci.c
-index a163168f3..6a35f5b18 100644
+index a163168f3617..6a35f5b18c5d 100644
 --- a/drivers/net/wireless/ath/ath11k/pci.c
 +++ b/drivers/net/wireless/ath/ath11k/pci.c
 @@ -1192,6 +1192,7 @@ static void ath11k_pci_remove(struct pci_dev *pdev)
