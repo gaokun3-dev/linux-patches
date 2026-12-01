@@ -774,14 +774,14 @@ NETFILTER_XT_MATCH_SOCKET NETFILTER_XT_MATCH_STATE NETFILTER_XT_MATCH_U32
 NETFILTER_XT_TARGET_CONNMARK NETFILTER_XT_TARGET_NFLOG NETFILTER_XT_TARGET_TCPMSS
 NET_KEY XFRM_USER XFRM_INTERFACE XFRM_STATISTICS TUN VETH DUMMY STAGING ASHMEM
 "
+bad=0
 # Only assert KSU when BakaSU is wired into the kernel tree.
 if [ "$KERNELSU" = 1 ]; then
     MUST_Y="$MUST_Y KSU FTRACE_SYSCALLS KALLSYMS KALLSYMS_ALL"
     # KSU_TRACEPOINT_HOOK is a bool choice; assert separately.
     grep -q '^CONFIG_KSU_TRACEPOINT_HOOK=y' "$OUT/.config" || {
-        echo "  ✗ CONFIG_KSU_TRACEPOINT_HOOK is not y -- hook mode changed"; }
+        echo "  ✗ CONFIG_KSU_TRACEPOINT_HOOK is not y -- hook mode changed"; bad=1; }
 fi
-bad=0
 for s in $MUST_Y; do
     v=$(grep -E "^CONFIG_$s=" "$OUT/.config" | cut -d= -f2)
     case "$v" in
