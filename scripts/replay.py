@@ -39,8 +39,8 @@ Uses git and the Python standard library.
 """
 import argparse
 import os
+import re
 import sys
-import tempfile
 from pathlib import Path
 
 from common import ROOT, GitError, git, last_change, read_conf, read_series
@@ -71,11 +71,14 @@ def is_toplevel(tree):
 
 
 def add_trailer(message, trailer):
-    """message with the trailer added by git interpret-trailers with its defaults:
-    run outside any repository, so no configuration applies."""
-    with tempfile.TemporaryDirectory(prefix="lp-trailer-") as d:
-        return git(d, "interpret-trailers", "--trailer", trailer, input=message, text=False,
-                   env={"GIT_CEILING_DIRECTORIES": str(Path(d).parent)}).stdout
+    """message with the trailer appended to its last paragraph, or after it as a new
+    paragraph when that paragraph does not end in a trailer. Done here rather than
+    by git interpret-trailers, which ends a message at a line starting with "---"
+    and reformats existing trailers, differently across git versions. check.py
+    makes every patch end in a trailer block (Origin:, Upstream-Status:)."""
+    lines = message.rstrip(b"\n").split(b"\n")
+    sep = b"\n" if re.match(rb"[A-Za-z0-9-]+:", lines[-1]) else b"\n\n"
+    return b"\n".join(lines) + sep + trailer.encode() + b"\n"
 
 
 def fetch_base(tree, urls, base):
@@ -114,6 +117,8 @@ def main():
     a = ap.parse_args()
 
     tree = Path(a.tree).resolve()
+    if tree == ROOT or ROOT in tree.parents:
+        die(f"{tree} is this patch queue repository, not a kernel tree")
 
     def tgit(*args, **kw):
         return git(tree, *PINNED, *args, **kw)
@@ -127,6 +132,8 @@ def main():
     series = [rel for _, rel in read_series()]
     dates = {}
     for rel in series:
+        if (ROOT / rel).is_symlink() or not (ROOT / rel).is_file():
+            die(f"{rel} is not a regular file")
         dates[rel] = last_change(rel)
         if not dates[rel]:
             die(f"no commit history found for {rel}")
@@ -145,6 +152,9 @@ def main():
         die(f"{tree} has uncommitted changes")
     if tgit("cat-file", "-e", f"{base['BASE_COMMIT']}^{{commit}}", check=False).returncode:
         die(f"{tree} does not contain baseline {base['BASE_TAG']} ({base['BASE_COMMIT']})")
+    r = tgit("rev-parse", "-q", "--verify", f"refs/tags/{base['BASE_TAG']}^{{commit}}", check=False)
+    if r.returncode == 0 and r.stdout.strip() != base["BASE_COMMIT"]:
+        die(f"tag {base['BASE_TAG']} is {r.stdout.strip()} in {tree}, but base.conf says {base['BASE_COMMIT']}")
 
     tgit("checkout", "-q", "--detach", base["BASE_COMMIT"])
     for n, rel in enumerate(series, 1):

@@ -3,13 +3,16 @@
 
 Every git command runs without the system and global git configuration, without
 any GIT_* variable from the caller and without replace refs, so results do not
-depend on the machine. Only the caller's safe.directory entries are kept.
+depend on the machine. Only the caller's safe.directory entries are kept, and
+the global attributes file is ignored too.
 Network access (fetching the baseline) is the exception. A repository's own
 .git/config still applies; options that change results are also passed
 explicitly where they are used.
 """
 import os
+import re
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -27,19 +30,28 @@ NET_ENV = {k: v for k, v in os.environ.items() if k not in REPO_ENV}
 NET_ENV["GIT_TERMINAL_PROMPT"] = "0"
 
 
-def _safe_directories():
-    """-c options repeating the caller's safe.directory entries, which only
-    the system and global configuration may set."""
+# git 2.41 added --default-prefix; GIT_CONFIG_GLOBAL needs 2.32.
+MIN_GIT = (2, 41)
+_v = subprocess.run(["git", "--version"], capture_output=True, text=True, env=NET_ENV).stdout
+_m = re.search(r"(\d+)\.(\d+)", _v)
+if not _m or tuple(map(int, _m.groups())) < MIN_GIT:
+    sys.exit(f"git {_v.strip() or 'not found'}: version {'.'.join(map(str, MIN_GIT))} or later is required")
+
+
+def _isolated_options():
+    """-c options for isolated git: the caller's safe.directory entries, which only
+    the system and global configuration may set, and no global attributes file
+    (git reads ~/.config/git/attributes even without a global configuration)."""
     out = []
     for scope in ("--system", "--global"):
-        r = subprocess.run(["git", "config", scope, "--get-all", "safe.directory"],
+        r = subprocess.run(["git", "config", "--includes", scope, "--get-all", "safe.directory"],
                            capture_output=True, text=True, env=NET_ENV)
         if r.returncode == 0:
             out += [a for d in r.stdout.splitlines() for a in ("-c", f"safe.directory={d}")]
-    return out
+    return out + ["-c", f"core.attributesFile={os.devnull}"]
 
 
-SAFE = _safe_directories()
+ISOLATED = _isolated_options()
 
 
 def git(cwd, *args, env=None, input=None, check=True, text=True, isolated=True):
@@ -50,7 +62,7 @@ def git(cwd, *args, env=None, input=None, check=True, text=True, isolated=True):
     URL rewriting and credential settings matter and the result is verified.
     """
     enc = {"encoding": "utf-8", "errors": "replace"} if text else {}
-    cmd = ["git", *SAFE, *args] if isolated else ["git", *args]
+    cmd = ["git", *ISOLATED, *args] if isolated else ["git", *args]
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, input=input,
                        env=dict(GIT_ENV if isolated else NET_ENV, **(env or {})), **enc)
     if check and r.returncode:
