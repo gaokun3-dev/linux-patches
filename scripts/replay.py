@@ -39,6 +39,7 @@ Uses git and the Python standard library.
 import argparse
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 from common import ROOT, GitError, git, last_change, read_conf, read_series
@@ -55,31 +56,47 @@ PINNED = ["-c", f"core.hooksPath={os.devnull}", "-c", "i18n.commitEncoding=UTF-8
 AM = ["am", "-q", "--no-3way", "--whitespace=nowarn", "--no-ignore-whitespace",
       "--no-gpg-sign", "--no-keep-cr", "--no-message-id", "--no-scissors", "--no-verify",
       "--ignore-date"]
-AMEND = ["-c", "trailer.where=end", "-c", "trailer.ifexists=addIfDifferentNeighbor",
-         "-c", "trailer.ifmissing=add", "-c", "trailer.separators=:",
-         "commit", "-q", "--amend", "--no-edit", "--no-verify", "--no-gpg-sign", "--cleanup=whitespace"]
+AMEND = ["commit", "-q", "--amend", "--no-verify", "--no-gpg-sign", "--cleanup=whitespace"]
 
 
 def die(msg):
     sys.exit(f"replay: error: {msg}")
 
 
+def is_toplevel(tree):
+    """Whether tree is the top of a git worktree, not a directory inside another one."""
+    r = git(tree, "rev-parse", "--show-toplevel", check=False)
+    return r.returncode == 0 and Path(r.stdout.strip()).resolve() == tree
+
+
+def add_trailer(message, trailer):
+    """message with the trailer added by git interpret-trailers with its defaults:
+    run outside any repository, so no configuration applies."""
+    with tempfile.TemporaryDirectory(prefix="lp-trailer-") as d:
+        return git(d, "interpret-trailers", "--trailer", trailer, input=message, text=False,
+                   env={"GIT_CEILING_DIRECTORIES": str(Path(d).parent)}).stdout
+
+
 def fetch_base(tree, urls, base):
     if not tree.exists() or (tree.is_dir() and not any(tree.iterdir())):
         tree.mkdir(parents=True, exist_ok=True)
         git(tree, "init", "-q")
-    elif git(tree, "rev-parse", "--is-inside-work-tree", check=False).stdout.strip() != "true":
-        die(f"{tree} is neither a git worktree nor an empty directory")
+    elif not is_toplevel(tree):
+        die(f"{tree} is neither the top of a git worktree nor an empty directory")
     if not git(tree, "cat-file", "-e", f"{base['BASE_COMMIT']}^{{commit}}", check=False).returncode:
         return
+    # Fetch only the baseline into a new or already shallow repository; a
+    # full clone stays full.
+    empty = not git(tree, "rev-list", "-n1", "--all").stdout.strip()
+    shallow = git(tree, "rev-parse", "--is-shallow-repository").stdout.strip() == "true"
+    depth = ["--depth", "1"] if empty or shallow else []
     tag = base["BASE_TAG"]
     for url in urls:
-        r = git(tree, "ls-remote", "--exit-code", url, f"refs/tags/{tag}", check=False, isolated=False,
-                env={"GIT_TERMINAL_PROMPT": "0"})
+        r = git(tree, "ls-remote", "--exit-code", url, f"refs/tags/{tag}", check=False, isolated=False)
         if r.returncode == 0:
             print(f"Fetching {tag} from {url}")
-            git(tree, "fetch", "-q", "--depth", "1", "--no-tags", url, f"refs/tags/{tag}:refs/tags/{tag}",
-                isolated=False, env={"GIT_TERMINAL_PROMPT": "0"})
+            git(tree, "fetch", "-q", *depth, "--no-tags", url, f"refs/tags/{tag}:refs/tags/{tag}",
+                isolated=False)
             return
         if r.returncode != 2:
             print(f"replay: warning: cannot list {url}: {r.stderr.strip()}", file=sys.stderr)
@@ -116,8 +133,8 @@ def main():
     urls = a.fetch + ([base["BASE_URL"]] if a.fetch_base_url else [])
     if urls:
         fetch_base(tree, urls, base)
-    if tgit("rev-parse", "--is-inside-work-tree", check=False).stdout.strip() != "true":
-        die(f"{tree} is not a git worktree")
+    if not is_toplevel(tree):
+        die(f"{tree} is not the top of a git worktree")
     for state in ("rebase-apply", "rebase-merge"):
         path = tgit("rev-parse", "--git-path", state).stdout.strip()
         if (tree / path).exists():
@@ -138,8 +155,11 @@ def main():
             die(f"failed to apply patch {n}/{len(series)}: {rel}\n{(r.stdout + r.stderr).strip()}\n"
                 f"Regenerate the patch against the tree the previous patches produce.\n"
                 f"Kernel tree left mid-am; run 'git -C {tree} am --abort' to abort")
-        # --ignore-date sets the author date to the current time; override it with the deterministic date
-        tgit(*AMEND, f"--date={date}", "--trailer", f"Patch: {rel}", env=env)
+        # --ignore-date sets the author date to the current time; override it with the
+        # deterministic date, and add the Patch: trailer without git's trailer configuration.
+        raw = tgit("cat-file", "commit", "HEAD", text=False).stdout
+        message = add_trailer(raw.split(b"\n\n", 1)[1], f"Patch: {rel}")
+        tgit(*AMEND, f"--date={date}", "-F", "-", input=message, text=False, env=env)
 
     head = tgit("rev-parse", "HEAD").stdout.strip()
     queue = git(ROOT, "rev-parse", "HEAD").stdout.strip()

@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Helpers shared by replay.py, refresh.py and check.py.
 
-Every git command runs without the system and global git configuration and
-without environment overrides, so results do not depend on the machine;
-network access (fetching the baseline) is the exception. A
-repository's own .git/config still applies; options that change results are
-also passed explicitly where they are used.
+Every git command runs without the system and global git configuration, without
+any GIT_* variable from the caller and without replace refs, so results do not
+depend on the machine. Only the caller's safe.directory entries are kept.
+Network access (fetching the baseline) is the exception. A repository's own
+.git/config still applies; options that change results are also passed
+explicitly where they are used.
 """
 import os
 import subprocess
@@ -14,9 +15,31 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-GIT_ENV = {k: v for k, v in os.environ.items()
-           if not k.startswith("GIT_CONFIG") and k not in ("GIT_DIFF_OPTS", "GIT_EXTERNAL_DIFF")}
-GIT_ENV.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_ATTR_NOSYSTEM="1")
+# Variables that point git at another repository, index or object store.
+REPO_ENV = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY",
+            "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_COMMON_DIR", "GIT_NAMESPACE",
+            "GIT_SHALLOW_FILE", "GIT_ATTR_SOURCE", "GIT_REPLACE_REF_BASE", "GIT_GRAFT_FILE")
+
+GIT_ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+GIT_ENV.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_ATTR_NOSYSTEM="1",
+               GIT_NO_REPLACE_OBJECTS="1", GIT_TERMINAL_PROMPT="0")
+NET_ENV = {k: v for k, v in os.environ.items() if k not in REPO_ENV}
+NET_ENV["GIT_TERMINAL_PROMPT"] = "0"
+
+
+def _safe_directories():
+    """-c options repeating the caller's safe.directory entries, which only
+    the system and global configuration may set."""
+    out = []
+    for scope in ("--system", "--global"):
+        r = subprocess.run(["git", "config", scope, "--get-all", "safe.directory"],
+                           capture_output=True, text=True, env=NET_ENV)
+        if r.returncode == 0:
+            out += [a for d in r.stdout.splitlines() for a in ("-c", f"safe.directory={d}")]
+    return out
+
+
+SAFE = _safe_directories()
 
 
 def git(cwd, *args, env=None, input=None, check=True, text=True, isolated=True):
@@ -27,8 +50,9 @@ def git(cwd, *args, env=None, input=None, check=True, text=True, isolated=True):
     URL rewriting and credential settings matter and the result is verified.
     """
     enc = {"encoding": "utf-8", "errors": "replace"} if text else {}
-    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, input=input,
-                       env=dict(GIT_ENV if isolated else os.environ, **(env or {})), **enc)
+    cmd = ["git", *SAFE, *args] if isolated else ["git", *args]
+    r = subprocess.run(cmd, cwd=cwd, capture_output=True, input=input,
+                       env=dict(GIT_ENV if isolated else NET_ENV, **(env or {})), **enc)
     if check and r.returncode:
         out = r.stdout + r.stderr
         if not text:
