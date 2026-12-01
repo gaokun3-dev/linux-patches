@@ -13,19 +13,24 @@ is printed when the commit's author or message differs from the patch file.
 A patch's commit is the one whose Patch: trailer names it, as replay.py
 writes. Commits without a Patch: trailer, for example from a manual
 `git am -3` of the series onto a new baseline, are matched by subject.
-refresh.py warns about commits it does not match to any patch, such as a
-separate fixup commit: squash those into the patch's commit first.
+refresh.py warns about other commits, such as a separate fixup commit
+(squash it into the patch's commit) or commits on top of the series
+(exclude them with --rev).
 
-A commit with a Patch: trailer must have the author date replay.py gave it,
-the time of the last commit that changed the patch file. Otherwise the tree
-was replayed from an older version of the queue, and refreshing would undo
-the newer change; replay again, or use --force if only the queue history
+The tree must have been replayed from the committed queue as it is now:
+every commit with a Patch: trailer must name a patch in series and carry the
+author date replay.py gives it, the time of the last commit that changed
+that patch file. Otherwise refreshing could undo a newer change, or export
+diffs against outdated context. So after committing patch changes, or after
+pulling, renaming or reordering patches, replay again before amending
+further. --force skips this check, for example when only the queue history
 was rewritten. Nothing is written unless every requested patch can be
 refreshed.
 
 Typical uses:
 - Change a patch: replay the queue, amend its commit in the kernel tree
-  (keeping the Patch: trailer), then refresh that patch.
+  (keeping the Patch: trailer), then refresh that patch; repeat as needed,
+  and replay again once the refreshed patch is committed.
 - Move to a new baseline: update base.conf, apply the series to the new
   baseline with `git am -3` (resolving conflicts), then refresh --all.
 
@@ -85,7 +90,8 @@ def main():
     ap = argparse.ArgumentParser(description="Export patches again from a replayed kernel tree")
     ap.add_argument("tree")
     ap.add_argument("--rev", default="HEAD")
-    ap.add_argument("--force", action="store_true", help="skip the author date check")
+    ap.add_argument("--force", action="store_true",
+                    help="do not require a tree replayed from the current queue")
     ap.add_argument("--all", action="store_true", help="refresh every patch in series")
     ap.add_argument("patches", nargs="*")
     a = ap.parse_args()
@@ -117,6 +123,9 @@ def main():
         for rel in targets:
             if rel not in series:
                 die(f"{rel} is not listed in series")
+    for rel in targets:
+        if not (ROOT / rel).is_file():
+            die(f"{rel} does not exist")
 
     # Commits between BASE_COMMIT and the tip, with their Patch: trailers.
     commits = {}
@@ -127,6 +136,20 @@ def main():
         sha, subject, author, adate, trailers = (f.strip("\n") for f in fields[i:i + 5])
         commits[sha] = {"subject": subject, "author": author, "date": adate,
                         "patches": [t.strip() for t in trailers.split("\x01") if t.strip()]}
+
+    # The tree must come from the committed queue as it is now.
+    stale = []
+    for sha, c in commits.items():
+        for rel in c["patches"]:
+            if rel not in series:
+                stale.append(f"commit {sha[:12]} is for {rel}, which is not in series")
+            elif (ROOT / rel).is_file() and (expected := last_change(rel)) and c["date"] != expected:
+                stale.append(f"commit {sha[:12]} has author date {c['date']}, but {rel} "
+                             f"last changed at {expected}")
+    if stale and not a.force:
+        die("the tree was not replayed from the current queue; replay again (or --force):\n"
+            + "\n".join(stale))
+
     by_trailer, by_subject = {}, {}
     for sha, c in commits.items():
         for rel in c["patches"]:
@@ -134,18 +157,21 @@ def main():
         if not c["patches"]:
             by_subject.setdefault(c["subject"], []).append(sha)
 
-    # Match every patch in series, so unmatched commits can be reported.
+    # Match every patch in series, so commits that match none can be reported.
     infos, match, used = {}, {}, set()
     for rel in series:
+        if not (ROOT / rel).is_file():
+            continue
         data = (ROOT / rel).read_bytes()
         infos[rel] = (data, mailinfo(data))
         shas = by_trailer.get(rel) or by_subject.get(infos[rel][1]["subject"], [])
         match[rel] = shas
         used.update(shas)
-    for sha in commits:
-        if sha not in used:
-            warn(f"commit {sha[:12]} ({commits[sha]['subject']}) matches no patch in series; "
-                 "squash it into the patch's commit")
+    for sha, c in commits.items():
+        if sha in used or any(rel not in series for rel in c["patches"]):
+            continue
+        warn(f"commit {sha[:12]} ({c['subject']}) matches no patch in series: squash it into "
+             "the patch's commit, or exclude it with --rev if it belongs on top of the series")
 
     errors, outputs = [], {}
     for rel in targets:
@@ -159,18 +185,10 @@ def main():
         if parts is None:
             errors.append(f"{rel}: no header block and '---' separator found")
             continue
-        if rel in c["patches"] and not a.force:
-            expected = last_change(rel)
-            if expected and c["date"] != expected:
-                errors.append(f"{rel}: commit {sha[:12]} has author date {c['date']}, but the patch "
-                              f"last changed at {expected}: the tree was replayed from an older "
-                              "queue; replay again (or --force)")
-                continue
         if c["author"] != f"{info['author']} <{info['email']}>":
             warn(f"{rel}: the author of {sha[:12]} is {c['author']}; edit From: in the patch file "
                  "if that is intended")
-        message = tgit("log", "-1", "--format=%B", sha).stdout.split("\n")
-        message = stripspace(message)
+        message = stripspace(tgit("log", "-1", "--format=%B", sha).stdout.split("\n"))
         if message and message[-1] == f"Patch: {rel}":
             message.pop()
         if any(patchbreak(l) for l in message):
