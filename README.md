@@ -23,7 +23,3 @@ scripts/replay.py <kernel-tree> [--branch <branch>] [--tag]
 The kernel tree must be a clean git worktree that already contains the baseline commit specified in `base.conf`. The tool checks out the baseline and applies each patch in `series` sequentially via `git am`.
 
 Replaying the same queue commit always produces identical commit hashes. The committer is always `github-actions[bot]`, so a replay on any machine produces the same commits; authors come from the patches. Each patch's author and committer dates are set to the timestamp of the last commit in this repository that modified that patch file, so editing one patch leaves all preceding commit hashes unchanged. Each replayed commit also ends with a `Patch:` trailer identifying its source file, and `--tag` creates a `q-<first-12-chars-of-queue-HEAD>` tag so builds and releases can pin it to reproduce the exact same source tree.
-
-## License
-
-This repository is licensed under GPL-2.0-only, the license of the Linux kernel; see [`LICENSE`](LICENSE). Kernel files added or changed by the patches keep the license in their `SPDX-License-Identifier` lines.
