@@ -19,7 +19,8 @@
 - git's trailer parser finds exactly one Origin: and one Upstream-Status:
   trailer with an allowed value.
 - Headers and message are UTF-8, as are added lines, and contain no CJK text.
-- Diffs are in git format.
+- Diffs are in git format and not binary; patch files are regular files with
+  mode 100644.
 
 Uses git and the Python standard library. Prints every problem found and exits
 with status 1 if there is any.
@@ -82,6 +83,15 @@ def check_layout(p):
                if f.is_file() or f.is_symlink()}
     for rel in sorted(on_disk - {rel for _, rel in entries}):
         p.add(rel, "not listed in series")
+    # Patches must be plain files: a symlink's target is outside what a queue
+    # commit records, so it would change replays without changing the queue.
+    for rel in sorted(on_disk):
+        if (ROOT / rel).is_symlink():
+            p.add(rel, "is a symlink; patches must be regular files")
+    for line in git(ROOT, "ls-files", "-s", "--", "patches").stdout.splitlines():
+        mode, _, rest = line.partition(" ")
+        if mode != "100644":
+            p.add(rest.split("\t", 1)[1], f"is committed with mode {mode}; patches must be 100644")
     order = []
     last = {}
     for n, rel in entries:
@@ -206,6 +216,8 @@ def check_patch(p, rel, files_by_sub):
                 p.add(rel, f"added line contains CJK text: {added[1:].strip()[:60]!r}")
             continue
         line = raw.decode("utf-8", "replace")
+        if line == "GIT binary patch" or re.fullmatch(r"Binary files .* differ", line):
+            p.add(rel, "contains a binary diff, which cannot be reviewed or checked")
         if line.startswith("diff --git "):
             git_headers += 1
             m = re.fullmatch(r"diff --git a/(\S+) b/(\S+)", line)
