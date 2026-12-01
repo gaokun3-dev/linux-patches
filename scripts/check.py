@@ -187,7 +187,8 @@ def check_patch(p, rel, files_by_sub):
     info = mailinfo(data)
     check_headers(p, rel, headers, info)
     check_message(p, rel, message, info)
-    for line in head:
+    # Decoded author and subject too: RFC 2047 encoding hides CJK text in the raw header.
+    for line in [info["author"], info["subject"]] + head:
         if CJK_RE.search(line):
             p.add(rel, f"headers or message contain CJK text: {line.strip()[:60]!r}")
             break
