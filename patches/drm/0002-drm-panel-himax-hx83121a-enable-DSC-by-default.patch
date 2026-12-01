@@ -1,6 +1,8 @@
 From: cool <bilibili@att.net>
 Subject: [PATCH] drm/panel: himax-hx83121a: enable DSC by default
 
+Origin: other, https://github.com/KawaiiHachimi/linux-gaokun-buildbot
+Upstream-Status: Pending
 ---
  drivers/gpu/drm/panel/panel-himax-hx83121a.c | 4 ++--
  1 file changed, 2 insertions(+), 2 deletions(-)

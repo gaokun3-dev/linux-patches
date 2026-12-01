@@ -6,6 +6,9 @@ When command transfers are issued while video mode is already streaming, link cl
 Skip the extra link_clk_set_rate()/link_clk_enable() in xfer_prepare and the matching link_clk_disable()/pm_runtime_put() in xfer_restore for the active-video case.
 
 This avoids transient OPP drops during brightness DCS updates, which can cause visible panel corruption/flicker on bonded DSI setups.
+
+Origin: other, https://github.com/right-0903/linux-gaokun
+Upstream-Status: Pending
 ---
  drivers/gpu/drm/msm/dsi/dsi_host.c | 20 ++++++++++++++------
  1 file changed, 14 insertions(+), 6 deletions(-)

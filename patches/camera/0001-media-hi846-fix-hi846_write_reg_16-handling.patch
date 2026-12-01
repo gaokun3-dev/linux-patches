@@ -12,6 +12,8 @@ Fix this by resetting *err to 0 only when it is positive.
 
 Fixes: 04fc06f6dc15 ("media: hi846: fix usage of pm_runtime_get_if_in_use()")
 Signed-off-by: Pengyu Luo <mitltlatltl@gmail.com>
+Origin: other, https://github.com/right-0903/linux-gaokun
+Upstream-Status: Submitted [v6, https://patch.msgid.link/20260830160025.211384-2-mitltlatltl@gmail.com]
 ---
  drivers/media/i2c/hi846.c | 2 ++
  1 file changed, 2 insertions(+)

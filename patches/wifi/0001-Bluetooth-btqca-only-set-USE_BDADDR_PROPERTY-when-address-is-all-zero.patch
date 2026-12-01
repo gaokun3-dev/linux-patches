@@ -20,6 +20,8 @@ BDADDR_ANY (all zeros), which unambiguously indicates an invalid address
 that must be provided externally.
 
 Signed-off-by: Lewis White <whitelewis@gaokun3>
+Origin: other, https://github.com/whitelewi1-ctrl/matebook-e-go-linux
+Upstream-Status: Pending
 ---
  drivers/bluetooth/btqca.c | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)

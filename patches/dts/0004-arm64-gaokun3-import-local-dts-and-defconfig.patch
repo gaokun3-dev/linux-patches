@@ -1,6 +1,8 @@
 From: cool <bilibili@att.net>
 Subject: [PATCH] arm64: gaokun3: import local dts and defconfig
 
+Origin: other, https://github.com/KawaiiHachimi/linux-gaokun-buildbot
+Upstream-Status: Inappropriate [imports a downstream board device tree and defconfig as a whole]
 ---
  .../qcom/sc8280xp-huawei-gaokun3-camera.dtsi  | 307 +++++++++++
  .../boot/dts/qcom/sc8280xp-huawei-gaokun3.dts | 449 ++++++++++++----

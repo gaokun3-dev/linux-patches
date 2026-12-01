@@ -5,6 +5,8 @@ Use ec irq instead of adapter to wakeup source, since it keeps spam
 wakeup event.
 
 Signed-off-by: Pengyu Luo <mitltlatltl@gmail.com>
+Origin: other, https://github.com/right-0903/linux-gaokun
+Upstream-Status: Pending
 ---
  drivers/platform/arm64/huawei-gaokun-ec.c    | 1 +
  drivers/power/supply/huawei-gaokun-battery.c | 2 +-

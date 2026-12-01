@@ -7,6 +7,8 @@ though the error is harmless.
 msm_dsi ae96000.dsi: [drm:dsi_dev_probe [msm]] *ERROR* dsi_get_phy: phy driver is not ready
 
 Signed-off-by: Pengyu Luo <mitltlatltl@gmail.com>
+Origin: other, https://github.com/right-0903/linux-gaokun
+Upstream-Status: Inappropriate [moves a node out of unit-address order to change probe order]
 ---
  arch/arm64/boot/dts/qcom/sc8280xp.dtsi | 40 +++++++++++++-------------
  1 file changed, 20 insertions(+), 20 deletions(-)

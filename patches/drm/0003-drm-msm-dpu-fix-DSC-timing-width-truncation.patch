@@ -12,6 +12,8 @@ calculation for cases where the compressed width is fractional. For example,
 
 Signed-off-by: Lewis White <whitelewis@matebook-e-go>
 Signed-off-by: KawaiiHachimi <bilibili@att.net>
+Origin: other, https://github.com/KawaiiHachimi/linux-gaokun-buildbot
+Upstream-Status: Pending
 ---
  drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c | 9 ++-------
  1 file changed, 2 insertions(+), 7 deletions(-)

@@ -21,6 +21,8 @@ Signed-off-by: Kirikaze Chiyuki <me@chyk.ink>
 Co-authored-by: Detach2233 <101026605+awarson2233@users.noreply.github.com>
 Co-authored-by: wano <multicolor@sjtu.edu.cn>
 Co-authored-by: Pengyu Luo <mitltlatltl@gmail.com>
+Origin: other, https://github.com/chiyuki0325/EGoTouchRev-Linux
+Upstream-Status: Pending
 ---
  drivers/input/touchscreen/Kconfig          |   16 +
  drivers/input/touchscreen/Makefile         |    2 +

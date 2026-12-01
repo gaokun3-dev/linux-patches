@@ -11,6 +11,8 @@ operation on the target device. The register sequences are extracted
 from the downstream Windows driver.
 
 Signed-off-by: Pengyu Luo <mitltlatltl@gmail.com>
+Origin: other, https://github.com/right-0903/linux-gaokun
+Upstream-Status: Submitted [v6, https://patch.msgid.link/20260830160025.211384-5-mitltlatltl@gmail.com]
 ---
  drivers/media/i2c/hi846.c | 152 +++++++++++++++++++++++++++++++++++++-
  1 file changed, 151 insertions(+), 1 deletion(-)

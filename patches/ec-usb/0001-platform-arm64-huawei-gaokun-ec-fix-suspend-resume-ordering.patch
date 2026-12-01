@@ -12,6 +12,8 @@ Switching to SYSTEM_SLEEP_PM_OPS runs the callbacks while the I2C bus
 is still operational.
 
 Signed-off-by: Lewis <lewis@matebook-e-go-linux>
+Origin: other, https://github.com/right-0903/linux-gaokun
+Upstream-Status: Pending
 ---
  drivers/platform/arm64/huawei-gaokun-ec.c | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)

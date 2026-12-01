@@ -18,6 +18,8 @@ but we can halve it easily for 4-lane case.
 Fixes: e8c0882685f9 ("media: i2c: add driver for the SK Hynix Hi-846 8M pixel camera")
 Suggested-by: Sakari Ailus <sakari.ailus@linux.intel.com>
 Signed-off-by: Pengyu Luo <mitltlatltl@gmail.com>
+Origin: other, https://github.com/right-0903/linux-gaokun
+Upstream-Status: Submitted [v6, https://patch.msgid.link/20260830160025.211384-3-mitltlatltl@gmail.com]
 ---
  drivers/media/i2c/hi846.c | 72 +++++++++++++++++++--------------------
  1 file changed, 36 insertions(+), 36 deletions(-)

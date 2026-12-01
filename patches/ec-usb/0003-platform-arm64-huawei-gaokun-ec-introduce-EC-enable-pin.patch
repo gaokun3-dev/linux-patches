@@ -5,6 +5,8 @@ It seems that there is an enable/reset pin, level high to enable,
 low to disable. Use it to help with lid and suspend handling.
 
 Signed-off-by: Pengyu Luo <mitltlatltl@gmail.com>
+Origin: other, https://github.com/right-0903/linux-gaokun
+Upstream-Status: Pending
 ---
  drivers/platform/arm64/huawei-gaokun-ec.c | 36 +++++++++++++++++++++--
  1 file changed, 33 insertions(+), 3 deletions(-)

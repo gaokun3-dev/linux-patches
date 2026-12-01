@@ -11,6 +11,8 @@ is off), so do not map its IRQ to PDC. This will fix impact from new
 added EC wakeup IRQ.
 
 Signed-off-by: Pengyu Luo <mitltlatltl@gmail.com>
+Origin: other, https://github.com/right-0903/linux-gaokun
+Upstream-Status: Inappropriate [removes GPIO 175 from the SoC-wide PDC wakeup map for one board]
 ---
  drivers/pinctrl/qcom/pinctrl-sc8280xp.c | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
