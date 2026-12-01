@@ -20,7 +20,8 @@ refresh.py warns about other commits, such as a separate fixup commit
 The tree must have been replayed from the committed queue as it is now:
 every commit with a Patch: trailer must name a patch in series and carry the
 author date replay.py gives it, the time of the last commit that changed
-that patch file. Otherwise refreshing could undo a newer change, or export
+that patch file, and these commits must follow series in order, without
+gaps, up to the last patch being refreshed. Otherwise refreshing could undo a newer change, or export
 diffs against outdated context. So after committing patch changes, or after
 pulling, renaming or reordering patches, replay again before amending
 further. --force skips this check, for example when only the queue history
@@ -34,10 +35,11 @@ Typical uses:
 - Move to a new baseline: update base.conf, apply the series to the new
   baseline with `git am -3` (resolving conflicts), then refresh --all.
 
-git runs without the system and global configuration, and the diff options
-are given explicitly. Only the kernel tree's own .git/config diff drivers
-(diff.<driver>.xfuncname) and $GIT_DIR/info/attributes could still change
-the output. Uses git and the Python standard library.
+git runs without the system and global configuration and without the global
+attributes file, and the diff options are given explicitly. Only the kernel
+tree's own .git/config diff drivers (diff.<driver>.xfuncname) and
+$GIT_DIR/info/attributes could still change the output. Uses git and the
+Python standard library.
 """
 import argparse
 import sys
@@ -146,6 +148,18 @@ def main():
             elif (ROOT / rel).is_file() and (expected := last_change(rel)) and c["date"] != expected:
                 stale.append(f"commit {sha[:12]} has author date {c['date']}, but {rel} "
                              f"last changed at {expected}")
+    # In series order without gaps, up to the last target: otherwise a patch
+    # would be exported against context that the queue no longer produces.
+    ordered = [rel for sha in reversed(list(commits)) for rel in commits[sha]["patches"]]
+    if ordered:
+        last = max(series.index(rel) for rel in targets)
+        want = series[:last + 1]
+        if ordered[:len(want)] != want:
+            first = next((i for i, (x, y) in enumerate(zip(ordered, want)) if x != y),
+                         min(len(ordered), len(want)))
+            got = ordered[first] if first < len(ordered) else "nothing"
+            stale.append(f"commit {first + 1} after BASE_COMMIT is for {got}, "
+                         f"but series has {want[first]} there")
     if stale and not a.force:
         die("the tree was not replayed from the current queue; replay again (or --force):\n"
             + "\n".join(stale))
