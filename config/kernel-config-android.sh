@@ -573,12 +573,12 @@ OUT="${1:?Usage: $0 <kernel-out-dir>}"
 # back to =m (or drops it) due to unsatisfied dependencies, silently omitting the driver on
 # Android where no modules are loaded (/vendor/lib/modules absent, lsmod empty).
 # Run olddefconfig inside this script (pinning ARCH=arm64) and assert required symbols immediately.
-# ---- ReSukiSU / KernelSU (root): enable only when drivers/kernelsu is present ----
-# Auto-detect rather than requiring a flag that could be forgotten; see scripts/kernel-setup-resukisu.sh
+# ---- BakaSU (KernelSU fork, formerly ReSukiSU; root): enable only when drivers/kernelsu is present ----
+# Auto-detect rather than requiring a flag that could be forgotten; see scripts/kernel-setup-bakasu.sh
 # in gaokun-android for integration details.
-RESUKISU=0
+KERNELSU=0
 if [ -e drivers/kernelsu/Kconfig ]; then
-    RESUKISU=1
+    KERNELSU=1
     echo "== Detected drivers/kernelsu, enabling CONFIG_KSU (tracepoint hook) =="
     # KSU is tristate; Android loads no modules, so it must be --enable (=y), not --module.
     ./scripts/config --file "$OUT/.config" --enable KSU
@@ -587,7 +587,7 @@ if [ -e drivers/kernelsu/Kconfig ]; then
     # sys_enter tracepoint is provided by FTRACE_SYSCALLS (off by default here;
     # HAVE_SYSCALL_TRACEPOINTS=y only indicates arch support). Required by register_trace_prio_sys_enter.
     ./scripts/config --file "$OUT/.config" --enable FTRACE_SYSCALLS
-    # KALLSYMS_ALL: ReSukiSU resolves several static selinux symbols (sel_handle_status_ops,
+    # KALLSYMS_ALL: BakaSU resolves several static selinux symbols (sel_handle_status_ops,
     # security_dump_masked_av, context_struct_compute_av, ...). With CONFIG_KALLSYMS_ALL=y,
     # Kbuild skips tools/static_export_check.mk instead of forcing 6 kernel source edits to strip
     # `static` under security/selinux/, avoiding rebase churn across kernel upgrades.
@@ -647,8 +647,8 @@ HID_PLAYSTATION PLAYSTATION_FF HID_SONY SONY_FF HID_NINTENDO NINTENDO_FF HID_STE
 HID_LOGITECH HID_LOGITECH_DJ HID_APPLE HID_MAGICMOUSE HID_WACOM HID_UCLOGIC HID_BATTERY_STRENGTH
 PM_USERSPACE_AUTOSLEEP KFENCE WQ_WATCHDOG CPU_IDLE_GOV_TEO RCU_NOCB_CPU RCU_LAZY RCU_LAZY_DEFAULT_OFF
 "
-# Only assert KSU when ReSukiSU is wired into the kernel tree.
-if [ "$RESUKISU" = 1 ]; then
+# Only assert KSU when BakaSU is wired into the kernel tree.
+if [ "$KERNELSU" = 1 ]; then
     MUST_Y="$MUST_Y KSU FTRACE_SYSCALLS KALLSYMS KALLSYMS_ALL"
     # KSU_TRACEPOINT_HOOK is a bool choice; assert separately.
     grep -q '^CONFIG_KSU_TRACEPOINT_HOOK=y' "$OUT/.config" || {
