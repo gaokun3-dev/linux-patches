@@ -20,6 +20,6 @@ Patches use mbox format (`From:`, `Subject: [PATCH]`, without `From <sha>` or `D
 scripts/replay.py <kernel-tree> [--branch <branch>] [--tag]
 ```
 
-The kernel tree must be a clean git worktree that already contains the baseline commit specified in `base.conf`. The tool checks out the baseline and applies each patch in `series` sequentially via `git am`.
+The kernel tree must be a clean git worktree that already contains the baseline commit specified in `base.conf`. The tool checks out the baseline and applies each patch in `series` sequentially via `git am`. This repository must be a full clone, because patch dates come from its history; the tool refuses a shallow clone (in GitHub Actions, check out with `fetch-depth: 0`).
 
 Replaying the same queue commit always produces identical commit hashes. The committer is always `github-actions[bot]`, so a replay on any machine produces the same commits; authors come from the patches. Each patch's author and committer dates are set to the timestamp of the last commit in this repository that modified that patch file, so editing one patch leaves all preceding commit hashes unchanged. Each replayed commit also ends with a `Patch:` trailer identifying its source file, and `--tag` creates a `q-<first-12-chars-of-queue-HEAD>` tag so builds and releases can pin it to reproduce the exact same source tree.

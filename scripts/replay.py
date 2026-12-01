@@ -8,6 +8,9 @@ The kernel tree must be a clean git worktree containing BASE_COMMIT from
 base.conf. This tool checks out BASE_COMMIT (detached HEAD) and applies each
 patch in series sequentially using git am.
 
+This repository must be a full clone: patch dates come from its history, and
+in a shallow clone every patch would get the date of the newest commit.
+
 Replaying the same queue commit always yields identical commit hashes:
 - The committer is always github-actions[bot], wherever the replay runs, so a
   local replay reproduces the commits that CI tags. Authors come from the
@@ -75,6 +78,9 @@ def main():
     tree = Path(a.tree).resolve()
     if run(tree, "rev-parse", "--is-inside-work-tree", check=False).stdout.strip() != "true":
         die(f"{tree} is not a git worktree")
+    if run(ROOT, "rev-parse", "--is-shallow-repository").stdout.strip() == "true":
+        die(f"{ROOT} is a shallow clone: patch dates come from its history, "
+            "fetch it in full first ('git fetch --unshallow', or fetch-depth: 0 in GitHub Actions)")
     if run(ROOT, "status", "--porcelain", "--", "series", "base.conf", "patches").stdout:
         die("patch queue has uncommitted changes: commit timestamps are replay inputs, please commit first")
     if run(tree, "status", "--porcelain").stdout:
