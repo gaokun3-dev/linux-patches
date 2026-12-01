@@ -3,7 +3,7 @@
 """Replay this repository's patch queue onto a kernel tree with deterministic commits.
 
   scripts/replay.py <kernel-tree> [--fetch <url>]... [--fetch-base-url]
-                    [--branch <branch>] [--tag]
+                    [--branch <branch>] [--tag <tag>]
 
 The kernel tree must be a clean git worktree. If it lacks BASE_COMMIT from
 base.conf, --fetch fetches BASE_TAG with --depth 1 from the first URL that has
@@ -32,7 +32,8 @@ A "Patch: <patch-path>" trailer is appended to each commit to record its source.
 
 --branch: point this branch of the kernel tree at the result, moving it if it
   already exists.
---tag: tag the result as q-<first-12-chars-of-queue-HEAD>.
+--tag: tag the result with this name. CI uses <tree branch>-<first 12
+  characters of the queue commit>, e.g. linux-7.4.y-gaokun-android-ad6047955a7c.
 KernelSU is not kept in this repository and is integrated by the build flow.
 Uses git and the Python standard library.
 """
@@ -109,7 +110,7 @@ def main():
     ap.add_argument("--fetch", action="append", default=[], metavar="URL")
     ap.add_argument("--fetch-base-url", action="store_true")
     ap.add_argument("--branch")
-    ap.add_argument("--tag", action="store_true")
+    ap.add_argument("--tag", metavar="TAG")
     a = ap.parse_args()
 
     tree = Path(a.tree).resolve()
@@ -166,7 +167,7 @@ def main():
     if a.branch:
         tgit("branch", "-f", a.branch, head)
     if a.tag:
-        tgit("tag", "--no-sign", "-f", f"q-{queue[:12]}", head)
+        tgit("tag", "--no-sign", "-f", a.tag, head)
     print(f"Replay complete: {len(series)} patches")
     print(f"  queue {queue[:12]}, baseline {base['BASE_TAG']}")
     print(f"  HEAD  {head}")

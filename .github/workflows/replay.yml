@@ -2,9 +2,12 @@
 #
 # Checks the patch queue and replays it onto the baseline in base.conf. On a
 # release branch (linux-*, for example linux-7.4.y), the replayed tree is also
-# pushed to the generated kernel tree repository: the branch of the same name
-# (force-pushed, since a replay rewrites history) and the tag q-<first 12
-# characters of the queue commit> (never moved).
+# pushed to the generated kernel tree repository as <branch>-<target>, for
+# example linux-7.4.y-gaokun-android (force-pushed, since a replay rewrites
+# history), with the tag <branch>-<target>-<first 12 characters of the queue
+# commit> (never moved). The target suffix keeps these branches apart from
+# upstream's linux-* branches and from trees for other targets, such as a
+# future gaokun-ubuntu; the queue builds only gaokun-android so far.
 #
 # Settings:
 # - variable TREE_REPO: the generated tree repository, as owner/name.
@@ -24,7 +27,7 @@
 # starts, not necessarily the commit that triggered the run: a re-run of an
 # older run publishes the current branch, and a commit pushed with [skip ci]
 # is published by the next run. When several commits reach a branch while a
-# run is in progress, only the last of them gets a q- tag.
+# run is in progress, only the last of them gets a tag.
 name: replay
 
 on:
@@ -77,6 +80,7 @@ jobs:
     environment: tree
     env:
       TREE_REPO: ${{ vars.TREE_REPO }}
+      TARGET: gaokun-android
     steps:
       - name: Check out the branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -94,8 +98,12 @@ jobs:
             echo "::error::variable TREE_REPO is not set"
             exit 1
           fi
+          tree_branch="$GITHUB_REF_NAME-$TARGET"
+          tag="$tree_branch-$(git rev-parse HEAD | cut -c1-12)"
+          echo "TREE_BRANCH=$tree_branch" >> "$GITHUB_ENV"
+          echo "TREE_TAG=$tag" >> "$GITHUB_ENV"
           scripts/replay.py "$RUNNER_TEMP/tree" --fetch "https://github.com/$TREE_REPO.git" \
-            --branch replay --tag
+            --branch replay --tag "$tag"
 
       - name: Publish the tree
         env:
@@ -105,7 +113,6 @@ jobs:
             echo "::error::secret TREE_DEPLOY_KEY is not set in environment tree"
             exit 1
           fi
-          tag=q-$(git rev-parse HEAD | cut -c1-12)   # the tag replay.py --tag created
           tree="$RUNNER_TEMP/tree"
           ssh_dir="$RUNNER_TEMP/ssh"
           mkdir -m 700 "$ssh_dir"
@@ -116,5 +123,5 @@ jobs:
           export GIT_SSH_COMMAND="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes"
           # One atomic push: the branch moves only if the tag can be created too.
           git -C "$tree" push --atomic "git@github.com:$TREE_REPO.git" \
-            "+refs/heads/replay:refs/heads/$GITHUB_REF_NAME" "refs/tags/$tag:refs/tags/$tag"
-          echo "Pushed $GITHUB_REF_NAME and $tag to $TREE_REPO" | tee -a "$GITHUB_STEP_SUMMARY"
+            "+refs/heads/replay:refs/heads/$TREE_BRANCH" "refs/tags/$TREE_TAG:refs/tags/$TREE_TAG"
+          echo "Pushed $TREE_BRANCH and $TREE_TAG to $TREE_REPO" | tee -a "$GITHUB_STEP_SUMMARY"
