@@ -8,8 +8,9 @@ base.conf. This tool checks out BASE_COMMIT (detached HEAD) and applies each
 patch in series sequentially using git am.
 
 Replaying the same queue commit always yields identical commit hashes:
-- Committer identity comes from this repository's git user.name and user.email
-  (overridable via REPLAY_COMMITTER_NAME and REPLAY_COMMITTER_EMAIL).
+- The committer is always github-actions[bot], wherever the replay runs, so a
+  local replay reproduces the commits that CI tags. Authors come from the
+  patches.
 - Each patch's author date and committer date are set to the timestamp of the
   last commit in this repository that modified that patch file, so editing a
   patch leaves all preceding commit hashes unchanged.
@@ -27,6 +28,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+
+# The identity GitHub Actions commits with. It is part of every commit hash, so
+# it is fixed here instead of taken from the local git configuration.
+COMMITTER_NAME = "github-actions[bot]"
+COMMITTER_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
 
 
 def die(msg):
@@ -76,9 +82,7 @@ def main():
     if run(tree, "cat-file", "-e", f"{base['BASE_COMMIT']}^{{commit}}", check=False).returncode:
         die(f"{tree} does not contain baseline {base['BASE_TAG']} ({base['BASE_COMMIT']})")
 
-    name = os.environ.get("REPLAY_COMMITTER_NAME") or run(ROOT, "config", "user.name").stdout.strip()
-    mail = os.environ.get("REPLAY_COMMITTER_EMAIL") or run(ROOT, "config", "user.email").stdout.strip()
-    env = dict(os.environ, GIT_COMMITTER_NAME=name, GIT_COMMITTER_EMAIL=mail)
+    env = dict(os.environ, GIT_COMMITTER_NAME=COMMITTER_NAME, GIT_COMMITTER_EMAIL=COMMITTER_EMAIL)
 
     series = [l.strip() for l in (ROOT / "series").read_text().splitlines()
               if l.strip() and not l.startswith("#")]
