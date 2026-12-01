@@ -10,14 +10,17 @@
 # - environment "tree", limited to the main branch, with the secret
 #   TREE_DEPLOY_KEY: the private SSH key of a deploy key with write access to
 #   TREE_REPO. Only the publish job, which runs only for main, can read it.
+#   Do not also store it as a repository secret: any branch could read that.
 # TREE_REPO must already contain BASE_TAG with its history, because the jobs
 # fetch the baseline from there with --depth 1 and push only the replayed
 # commits on top of it. Create TREE_REPO as a fork of a kernel repository, and
 # push each new BASE_TAG to it from a full kernel clone before changing
 # base.conf. Pull requests fall back to BASE_URL when TREE_REPO lacks it.
 #
-# Only the newest commit of main is published: a re-run of an older run
-# skips the push, and when several commits reach main while a run is in
+# The publish job replays and publishes main as it is when the job starts,
+# not necessarily the commit that triggered the run: a re-run of an older run
+# publishes the current main, and a commit pushed with [skip ci] is published
+# by the next run. When several commits reach main while a run is in
 # progress, only the last of them gets a q- tag.
 name: replay
 
@@ -72,11 +75,15 @@ jobs:
     env:
       TREE_REPO: ${{ vars.TREE_REPO }}
     steps:
-      - name: Check out the patch queue
+      - name: Check out main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Check the patch queue
+        run: scripts/check.py
 
       - name: Replay
         run: |
@@ -90,14 +97,7 @@ jobs:
       - name: Publish the tree
         env:
           TREE_DEPLOY_KEY: ${{ secrets.TREE_DEPLOY_KEY }}
-          GH_TOKEN: ${{ github.token }}
         run: |
-          # A re-run keeps its original commit: never move main back to an older queue.
-          tip=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
-          if [ "$tip" != "$GITHUB_SHA" ]; then
-            echo "::notice::main is now at $tip, not $GITHUB_SHA; the run for $tip publishes"
-            exit 0
-          fi
           if [ -z "$TREE_DEPLOY_KEY" ]; then
             echo "::error::secret TREE_DEPLOY_KEY is not set in environment tree"
             exit 1
