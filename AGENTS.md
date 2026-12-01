@@ -11,6 +11,8 @@ This patch queue is the single source of truth; the kernel tree is generated det
 - `patches/<subsystem>/`: Kernel patches grouped by subsystem.
 - `config/`: Target-specific kernel configuration scripts that adjust the base defconfig and assert required `CONFIG_*` values.
 - [`scripts/replay.py`](scripts/replay.py): Replays `series` onto a clean kernel git worktree with deterministic commit hashes.
+- [`scripts/refresh.py`](scripts/refresh.py): Exports patches again from the commits of a replayed kernel tree.
+- [`scripts/check.py`](scripts/check.py): Checks the queue against the rules below; CI runs it and a replay on every pull request.
 - **Boundaries**: This repository holds kernel patches and kernel configuration scripts only. Downstream userspace layers, OS-specific packaging/HALs, and out-of-tree integrations (such as KernelSU / BakaSU) belong in their respective consumer repositories (e.g., `gaokun-android`).
 
 ## 2. Patch Queue Workflow & Format (`patches/` & `series`)
@@ -25,8 +27,8 @@ This patch queue is the single source of truth; the kernel tree is generated det
 
 ### Patch Format Guidelines
 
-- **Generate with Git (`git format-patch -N`)**: Never hand-write diff headers or line counts. `-N` (`--no-numbered`) keeps `Subject:` at `[PATCH]` rather than `[PATCH N/M]`, so adding or removing patches does not touch other files.
-- **Delete the `From <sha>` line and the `Date:` header** that `git format-patch` writes, so every patch starts with `From:` and `Subject:`.
+- **Create patches with Git**: Make a new patch with `git format-patch -N` (`--no-numbered` keeps `Subject:` at `[PATCH]` rather than `[PATCH N/M]`), then delete the `From <sha>` line and the `Date:` header so it starts with `From:` and `Subject:`.
+- **Never hand-edit diffs**: To change a patch, replay the queue, amend its commit in the kernel tree (keeping its `Patch:` trailer), and run `scripts/refresh.py <tree> <patch>`. Every patch must apply cleanly on top of the previous ones; replay does not fall back to a three-way merge. To move to a new baseline, apply `series` with `git am -3`, resolve conflicts, then run `scripts/refresh.py <tree> --all`.
 - **Standard English mbox header**:
   - `From: Name <email>`: Real author identity (never placeholders like `<local>` or `<dev@localhost>`).
   - `Subject: [PATCH] <subsystem>: <concise summary>` in English.
