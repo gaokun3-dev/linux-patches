@@ -1,6 +1,4 @@
-From 375074057f9d1b87d60e1f4fe9bda209a03f1c04 Mon Sep 17 00:00:00 2001
 From: Anandu Krishnan E <anandu.e@oss.qualcomm.com>
-Date: Tue, 17 Nov 2026 15:09:46 +0530
 Subject: [PATCH] misc: fastrpc: drop the DSP-response reference on channel
  removal
 

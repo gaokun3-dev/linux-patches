@@ -1,6 +1,4 @@
-From 138c28d615f9248f1d2a76e55b0b46874ffa2655 Mon Sep 17 00:00:00 2001
 From: Christian Brauner <brauner@kernel.org>
-Date: Thu, 19 Nov 2026 14:25:01 +0100
 Subject: [PATCH] fs: let pivot_root() move userspace_init_fs when nobody
  shares it
 

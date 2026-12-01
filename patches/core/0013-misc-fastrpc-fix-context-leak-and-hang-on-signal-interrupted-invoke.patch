@@ -1,6 +1,4 @@
-From 4c1d42017b61c400f9e00edec343bbd5d16b863c Mon Sep 17 00:00:00 2001
 From: Anandu Krishnan E <anandu.e@oss.qualcomm.com>
-Date: Tue, 17 Nov 2026 15:09:47 +0530
 Subject: [PATCH] misc: fastrpc: fix context leak and hang on
  signal-interrupted invoke
 

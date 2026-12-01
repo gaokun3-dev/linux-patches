@@ -1,6 +1,4 @@
-From 9993b522d4d702fdac641d6d1c2ab62e5be7a870 Mon Sep 17 00:00:00 2001
 From: Christian Brauner <brauner@kernel.org>
-Date: Thu, 19 Nov 2026 14:25:02 +0100
 Subject: [PATCH] fs: don't reset userspace_init_fs when PID 1 stops sharing it
 
 In Android's second stage init StartPropertyService() spawns two

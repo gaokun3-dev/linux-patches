@@ -1,6 +1,4 @@
-From aeb98b6492becdc3d4610ffd1d9946ed2bc5bfab Mon Sep 17 00:00:00 2001
 From: Akisaira <akisaira@outlook.com>
-Date: Wed, 18 Nov 2026 22:52:31 +1100
 Subject: [PATCH] staging: android: ashmem: drop VM_MAYWRITE before the mmap
  hook
 

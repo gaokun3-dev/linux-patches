@@ -1,6 +1,4 @@
-From 1043f2e740b1de598bad3f4953b02ef0538277d2 Mon Sep 17 00:00:00 2001
 From: Akisaira <akisaira@outlook.com>
-Date: Wed, 4 Nov 2026 21:46:52 +1100
 Subject: [PATCH] firmware: qcom: gaokun3 fpcmd: add the Goodix GDIX5125 sensor
 
 Some gaokun3 units carry a Goodix GDIX5125 instead of the FocalTech

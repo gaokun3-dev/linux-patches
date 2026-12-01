@@ -1,6 +1,4 @@
-From 5f23864f2ff50c1de8995d41d96a4d6f103ccc68 Mon Sep 17 00:00:00 2001
 From: Akisaira <akisaira@outlook.com>
-Date: Thu, 19 Nov 2026 01:07:27 +1100
 Subject: [PATCH] misc: fastrpc: fix locking and reference handling of
  interrupted invokes
 
