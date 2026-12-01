@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
 #
 # Adjust the buildbot gaokun3_defconfig so it can run Android.
 # Run from the kernel source tree root:
