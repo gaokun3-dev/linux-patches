@@ -1,18 +1,16 @@
 # linux-patches
 
-Mainline Linux kernel patch queue for the Huawei MateBook E Go 2022 / 2023 with the Snapdragon 8cx Gen 3 (`gaokun3`, `SC8280XP`, model `GK-W7X`). The 2022 standard edition uses the Snapdragon 8cx Gen 2 (`gaokun2`, `SC8180X`) and is not supported.
+Mainline Linux kernel patch queue for the Huawei MateBook E Go 2022 / 2023 with the Snapdragon 8cx Gen 3 (`gaokun3`, `SC8280XP`, model `GK-W7X` / `GK-W76`).
 
 ## Layout
 
 | Path | Contents |
 |---|---|
-| `base.conf` | Upstream baseline: tag and commit from the kernel.org stable repository |
-| `series` | All patches listed in application order |
-| `patches/<subsystem>/NNNN-*.patch` | Patches numbered sequentially from `0001` per subsystem; subsystems modify disjoint sets of files |
-| `config/` | Target-specific kernel configuration scripts (on this branch: `kernel-config-android.sh` and `kernel-config-7.4.sh`) |
-| `scripts/replay.py` | Replays the patch queue onto a kernel tree |
-
-Patches use mbox format (`From:`, `Subject: [PATCH]`, without `From <sha>` or `Date:` lines), with `Origin:` and `Upstream-Status:` trailers recording provenance and upstream status.
+| `base.conf` | Pinned upstream kernel baseline (`BASE_TAG`, `BASE_COMMIT`, `BASE_URL`) |
+| `series` | Active patches in application order |
+| `patches/<subsystem>/` | Patches numbered from `0001` per subsystem (disjoint file sets) |
+| `config/` | Target-specific kernel config scripts (on this branch: `kernel-config-android.sh`, `kernel-config-7.4.sh`) |
+| `scripts/` | Queue tooling (`replay.py`, `refresh.py`, `check.py`) |
 
 ## Replay
 
@@ -20,6 +18,23 @@ Patches use mbox format (`From:`, `Subject: [PATCH]`, without `From <sha>` or `D
 scripts/replay.py <kernel-tree> [--branch <branch>] [--tag]
 ```
 
-The kernel tree must be a clean git worktree that already contains the baseline commit specified in `base.conf`. The tool checks out the baseline and applies each patch in `series` sequentially via `git am`. This repository must be a full clone, because patch dates come from its history; the tool refuses a shallow clone (in GitHub Actions, check out with `fetch-depth: 0`).
+Applies `series` onto the baseline in `base.conf` in a clean kernel git worktree (this repository must be a full clone). Replaying the same queue commit always produces identical commit hashes; `--tag` creates a `q-<first-12-chars-of-queue-HEAD>` tag for reproducible builds. CI checks and replays every pull request and publishes `main` and immutable `q-` tags to the generated kernel tree repository (see [`.github/workflows/replay.yml`](.github/workflows/replay.yml)).
 
-Replaying the same queue commit always produces identical commit hashes. The committer is always `github-actions[bot]`, so a replay on any machine produces the same commits; authors come from the patches. Each patch's author and committer dates are set to the timestamp of the last commit in this repository that modified that patch file, so editing one patch leaves all preceding commit hashes unchanged. Each replayed commit also ends with a `Patch:` trailer identifying its source file, and `--tag` creates a `q-<first-12-chars-of-queue-HEAD>` tag so builds and releases can pin it to reproduce the exact same source tree.
+## Configuration
+
+Starting from an existing `.config` (such as `make ARCH=arm64 O=<kout> gaokun3_defconfig`), run the branch's config scripts in order from the kernel source root:
+
+```sh
+bash <repo>/config/kernel-config-android.sh <kout>
+bash <repo>/config/kernel-config-7.4.sh <kout>
+```
+
+Each script runs `olddefconfig` and verifies its required options.
+
+## Changing patches
+
+1. Replay the queue: `scripts/replay.py <kernel-tree> --branch work`
+2. Amend commits in the kernel tree (keeping their `Patch:` trailers), then export diffs back with `scripts/refresh.py <kernel-tree> <patch>` (or `--all` after a baseline rebase).
+3. Run `scripts/check.py` before committing.
+
+See [`AGENTS.md`](AGENTS.md) for patch format, subsystem rules, and baseline upgrade details.
