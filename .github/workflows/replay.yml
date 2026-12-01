@@ -15,8 +15,12 @@
 #   the secret TREE_DEPLOY_KEY: the private SSH key of a deploy key with write
 #   access to TREE_REPO. Only the publish job, which runs only for linux-*
 #   branches, can read it. Do not also store it as a repository secret: any
-#   branch could read that. Protect linux-* with a ruleset that requires pull
-#   requests, so only reviewed commits reach the key.
+#   branch could read that.
+# - a ruleset on linux-* that requires pull requests and also restricts
+#   creations, deletions and force pushes (repository admins may bypass).
+#   Requiring pull requests alone does not stop anyone with write access from
+#   creating a new linux-* branch at an unreviewed commit, whose own workflow
+#   would then run in environment "tree" with the key.
 # TREE_REPO must already contain BASE_TAG with its history, because the jobs
 # fetch the baseline from there with --depth 1 and push only the replayed
 # commits on top of it. Create TREE_REPO as a fork of a kernel repository, and
@@ -26,8 +30,10 @@
 # The publish job replays and publishes its branch as it is when the job
 # starts, not necessarily the commit that triggered the run: a re-run of an
 # older run publishes the current branch, and a commit pushed with [skip ci]
-# is published by the next run. When several commits reach a branch while a
-# run is in progress, only the last of them gets a tag.
+# is published by the next run. If this workflow file changed since the
+# triggering commit, the job publishes nothing, so old workflow logic never
+# publishes newer content. When several commits reach a branch while a run is
+# in progress, only the last of them gets a tag.
 name: replay
 
 on:
@@ -94,6 +100,14 @@ jobs:
 
       - name: Replay
         run: |
+          # This run's workflow comes from GITHUB_SHA; never apply it to a newer branch
+          # tip whose workflow differs.
+          workflow=.github/workflows/replay.yml
+          if [ "$(git rev-parse -q --verify "$GITHUB_SHA:$workflow")" != "$(git rev-parse HEAD:$workflow)" ]; then
+            echo "::notice::$workflow changed since $GITHUB_SHA; the run for the new tip publishes"
+            echo "SKIP_PUBLISH=1" >> "$GITHUB_ENV"
+            exit 0
+          fi
           if [ -z "$TREE_REPO" ]; then
             echo "::error::variable TREE_REPO is not set"
             exit 1
@@ -108,6 +122,7 @@ jobs:
       - name: Publish the tree
         env:
           TREE_DEPLOY_KEY: ${{ secrets.TREE_DEPLOY_KEY }}
+        if: env.SKIP_PUBLISH != '1'
         run: |
           if [ -z "$TREE_DEPLOY_KEY" ]; then
             echo "::error::secret TREE_DEPLOY_KEY is not set in environment tree"
@@ -122,6 +137,6 @@ jobs:
             > "$ssh_dir/known_hosts"
           export GIT_SSH_COMMAND="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes"
           # One atomic push: the branch moves only if the tag can be created too.
-          git -C "$tree" push --atomic "git@github.com:$TREE_REPO.git" \
+          git -C "$tree" -c core.hooksPath=/dev/null push --no-verify --atomic "git@github.com:$TREE_REPO.git" \
             "+refs/heads/replay:refs/heads/$TREE_BRANCH" "refs/tags/$TREE_TAG:refs/tags/$TREE_TAG"
           echo "Pushed $TREE_BRANCH and $TREE_TAG to $TREE_REPO" | tee -a "$GITHUB_STEP_SUMMARY"
