@@ -27,7 +27,7 @@ This patch queue is the single source of truth; the kernel tree is generated det
 
 ### Patch Format Guidelines
 
-- **Create patches with Git**: Make a new patch with `git format-patch -N` (`--no-numbered` keeps `Subject:` at `[PATCH]` rather than `[PATCH N/M]`), then delete the `From <sha>` line and the `Date:` header so it starts with `From:` and `Subject:`.
+- **Create patches with Git**: Make a new patch with `git format-patch -N` (`--no-numbered` keeps `Subject:` at `[PATCH]` rather than `[PATCH N/M]`), then delete the `From <sha>` line and the `Date:` header so it starts with `From:` and `Subject:`. For non-ASCII text, `git format-patch` also adds `MIME-Version`, `Content-Type` and `Content-Transfer-Encoding`: delete those too, the file stays UTF-8. `scripts/check.py` runs `git mailinfo` on every patch and reports any difference between what `git am` would record and the headers and message as written.
 - **Never hand-edit diffs**: To change a patch, replay the queue, amend its commit in the kernel tree (keeping its `Patch:` trailer), and run `scripts/refresh.py <tree> <patch>`. Every patch must apply cleanly on top of the previous ones; replay does not fall back to a three-way merge. To move to a new baseline, apply `series` with `git am -3`, resolve conflicts, then run `scripts/refresh.py <tree> --all`.
 - **Standard English mbox header**:
   - `From: Name <email>`: Real author identity (never placeholders like `<local>` or `<dev@localhost>`).

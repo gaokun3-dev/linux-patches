@@ -4,34 +4,43 @@
 
   scripts/check.py
 
-- base.conf defines BASE_TAG, BASE_COMMIT (40 hex digits) and BASE_URL.
+- base.conf has BASE_TAG, BASE_COMMIT (40 hex digits) and BASE_URL.
 - series and patches/ match one to one, without duplicates, and patches/ holds
   only patches/<subsystem>/NNNN-<topic>.patch files.
 - Within a subsystem, numbers are unique and series lists them in ascending
   order.
 - No kernel file is changed by patches from two subsystems.
-- Each patch starts with exactly two headers, "From: Name <address>" and
-  "Subject: [PATCH] <subsystem>: <summary>", so no "From <sha>" line, no
-  "Date:" and no "[PATCH N/M]". The address must not be a placeholder.
-- The last paragraph of the commit message carries exactly one Origin: and one
-  Upstream-Status: trailer with an allowed value.
-- The commit message and the added lines contain no CJK text.
+- Each patch starts with exactly two headers, "From:" and "Subject: [PATCH]
+  <subsystem>: <summary>": no "From <sha>" line, no "Date:", no MIME headers,
+  no "[PATCH N/M]".
+- What git am records matches the headers: author, subject and the whole
+  commit message, with no in-body headers and no line that ends the message
+  early. The author's address is not a placeholder.
+- git's trailer parser finds exactly one Origin: and one Upstream-Status:
+  trailer with an allowed value.
+- Headers and message are UTF-8, as are added lines, and contain no CJK text.
+- Diffs are in git format.
 
-Prints every problem found and exits with status 1 if there is any.
-Uses only the Python standard library.
+Uses git and the Python standard library. Prints every problem found and exits
+with status 1 if there is any.
 """
+import email.header
+import email.utils
 import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from common import ROOT, git, mailinfo, patchbreak, read_series, stripspace
 
 NAME_RE = re.compile(r"^(\d{4})-[A-Za-z0-9._+-]+\.patch$")
-AUTHOR_RE = re.compile(r"^(?P<name>[^<>]*\S)\s+<(?P<local>[^<>@\s]+)@(?P<domain>[^<>@\s]+)>$")
+ADDRESS_RE = re.compile(r"^[^<>@\s]+@(?P<domain>[^<>@\s]+)$")
 SUBJECT_RE = re.compile(r"^\[PATCH\] \S.*: \S")
 ORIGIN_RE = re.compile(r"^(local|(backport|other), \S.*)$")
 STATUS_RE = re.compile(r"^(Pending|(Submitted|Backport|Inappropriate) \[[^\]]+\])$")
-CJK_RE = re.compile("[　-〿぀-ヿ㐀-䶿一-鿿豈-﫿＀-￯]")
+CJK_RE = re.compile(
+    "[ᄀ-ᇿ⺀-⿟　-〿぀-ヿ㄀-ㄯ㄰-㆏"
+    "ㆠ-ㇿ㈀-㏿㐀-䶿一-鿿ꥠ-꥿가-퟿"
+    "豈-﫿︰-﹏＀-￯\U00020000-\U0003ffff]")
 PLACEHOLDER_DOMAINS = {"example.com", "example.net", "example.org", "localhost", "localdomain"}
 PLACEHOLDER_TLDS = {"example", "invalid", "local", "localdomain", "localhost", "test"}
 
@@ -50,11 +59,14 @@ def check_base_conf(p):
         p.add("base.conf", "missing")
         return
     conf = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line and not line.startswith("#") and "=" in line:
-            k, v = line.split("=", 1)
-            conf[k.strip()] = v.strip()
+    for n, line in enumerate(path.read_bytes().decode("utf-8", "replace").split("\n"), 1):
+        if not line or line.startswith("#"):
+            continue
+        m = re.fullmatch(r"([A-Z_]+)=(\S+)", line)
+        if not m:
+            p.add(f"base.conf:{n}", "not a KEY=value line (no spaces, no CR)")
+            continue
+        conf[m.group(1)] = m.group(2)
     for key in ("BASE_TAG", "BASE_COMMIT", "BASE_URL"):
         if not conf.get(key):
             p.add("base.conf", f"{key} is not set")
@@ -62,35 +74,21 @@ def check_base_conf(p):
         p.add("base.conf", "BASE_COMMIT is not a full 40-digit commit hash")
 
 
-def read_series(p):
-    path = ROOT / "series"
-    if not path.is_file():
-        p.add("series", "missing")
-        return []
-    entries = []
-    seen = set()
-    for n, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        if line in seen:
-            p.add(f"series:{n}", f"{line} is listed twice")
-            continue
-        seen.add(line)
-        entries.append((n, line))
-    return entries
-
-
-def check_layout(p, entries):
+def check_layout(p):
     """Check series against patches/ and return the series paths that exist, in order."""
-    listed = {rel for _, rel in entries}
+    entries = read_series()
+    seen = set()
     on_disk = {str(f.relative_to(ROOT)) for f in (ROOT / "patches").rglob("*")
                if f.is_file() or f.is_symlink()}
-    for rel in sorted(on_disk - listed):
+    for rel in sorted(on_disk - {rel for _, rel in entries}):
         p.add(rel, "not listed in series")
     order = []
     last = {}
     for n, rel in entries:
+        if rel in seen:
+            p.add(f"series:{n}", f"{rel} is listed twice")
+            continue
+        seen.add(rel)
         parts = rel.split("/")
         if len(parts) != 3 or parts[0] != "patches":
             p.add(f"series:{n}", f"{rel} is not patches/<subsystem>/<file>")
@@ -110,80 +108,103 @@ def check_layout(p, entries):
     return order
 
 
-def split_patch(text):
-    """Return (header lines, message lines, diff lines), or None without a "---" separator."""
-    lines = text.split("\n")
-    try:
-        blank = lines.index("")
-        sep = lines.index("---", blank)
-    except ValueError:
-        return None
-    return lines[:blank], lines[blank + 1:sep], lines[sep + 1:]
+def decode_header(value):
+    return str(email.header.make_header(email.header.decode_header(value)))
 
 
-def check_headers(p, rel, headers):
+def check_headers(p, rel, headers, info):
     names = ["From <sha>" if re.match(r"From [0-9a-f]{40} ", h) else h.split(":", 1)[0]
              for h in headers if not h.startswith((" ", "\t"))]
     if names != ["From", "Subject"]:
-        p.add(rel, f"headers are {', '.join(names) or 'missing'}; expected only From: and Subject:")
-    values = {}
-    current = None
+        p.add(rel, f"headers are {', '.join(names) or 'missing'}; expected only From: and Subject: "
+                   "(delete From <sha>, Date: and MIME headers)")
+    values, current = {}, None
     for h in headers:
         if h.startswith((" ", "\t")) and current:
             values[current] += " " + h.strip()
         elif ":" in h:
             current, v = h.split(":", 1)
             values[current] = v.strip()
-    author = values.get("From")
-    if author is not None:
-        m = AUTHOR_RE.match(author)
-        if not m:
-            p.add(rel, f"author {author!r} is not 'Name <address>'")
-        else:
-            domain = m.group("domain").lower()
-            if (domain in PLACEHOLDER_DOMAINS or "." not in domain
-                    or domain.rsplit(".", 1)[1] in PLACEHOLDER_TLDS):
-                p.add(rel, f"author address {m.group('local')}@{m.group('domain')} is a placeholder")
-    subject = values.get("Subject")
-    if subject is not None and not SUBJECT_RE.match(subject):
+    try:
+        author = decode_header(values.get("From", ""))
+        subject = decode_header(values.get("Subject", ""))
+    except Exception as e:
+        p.add(rel, f"cannot decode headers: {e}")
+        return
+    if not SUBJECT_RE.match(subject):
         p.add(rel, f"subject {subject!r} is not '[PATCH] <subsystem>: <summary>'")
+    elif info["subject"] != subject[len("[PATCH] "):]:
+        p.add(rel, f"git am would record the subject as {info['subject']!r}")
+    if email.utils.parseaddr(author) != (info["author"], info["email"]):
+        p.add(rel, f"git am would record the author as '{info['author']} <{info['email']}>', "
+                   f"not {author!r} (in-body From:?)")
+    m = ADDRESS_RE.match(info["email"])
+    if not info["author"] or not m:
+        p.add(rel, f"author {author!r} is not 'Name <address>'")
+    else:
+        domain = m.group("domain").lower()
+        if (domain in PLACEHOLDER_DOMAINS or domain.endswith(tuple("." + d for d in PLACEHOLDER_DOMAINS))
+                or "." not in domain or domain.rsplit(".", 1)[1] in PLACEHOLDER_TLDS):
+            p.add(rel, f"author address {info['email']} is a placeholder")
 
 
-def check_trailers(p, rel, message):
-    while message and message[-1] == "":
-        message = message[:-1]
-    start = len(message)
-    while start > 0 and message[start - 1] != "":
-        start -= 1
-    last_paragraph = message[start:]
+def check_message(p, rel, message, info):
+    for i, line in enumerate(message):
+        if patchbreak(line):
+            p.add(rel, f"git am would end the commit message at {line!r}")
+            return
+    if stripspace(info["message"]) != stripspace(message):
+        p.add(rel, "git am would record a different commit message (in-body headers?)")
+        return
+    # The whole commit message: git never looks for trailers in its first paragraph.
+    trailers = git(ROOT, "interpret-trailers", "--parse", "--no-divider",
+                   input=info["subject"] + "\n\n" + "\n".join(info["message"]) + "\n").stdout.splitlines()
     for key, value_re in (("Origin", ORIGIN_RE), ("Upstream-Status", STATUS_RE)):
-        everywhere = [l for l in message if l.startswith(key + ":")]
-        in_trailers = [l for l in last_paragraph if l.startswith(key + ":")]
-        if len(everywhere) != 1 or len(in_trailers) != 1:
-            p.add(rel, f"needs exactly one {key}: trailer in the last paragraph of the message "
-                       f"(found {len(everywhere)}, {len(in_trailers)} in the last paragraph)")
-            continue
-        value = in_trailers[0].split(":", 1)[1].strip()
-        if not value_re.match(value):
-            p.add(rel, f"{key}: {value!r} is not an allowed value")
+        found = [t.split(":", 1)[1].strip() for t in trailers if t.split(":", 1)[0] == key]
+        anywhere = sum(1 for l in message if l.startswith(key + ":"))
+        if len(found) != 1 or anywhere != 1:
+            p.add(rel, f"needs exactly one {key}: line, in the trailer block git parses "
+                       f"(found {anywhere}, {len(found)} as trailers)")
+        elif not value_re.match(found[0]):
+            p.add(rel, f"{key}: {found[0]!r} is not an allowed value")
 
 
 def check_patch(p, rel, files_by_sub):
-    text = (ROOT / rel).read_text(encoding="utf-8", errors="replace")
-    parts = split_patch(text)
-    if parts is None:
+    data = (ROOT / rel).read_bytes()
+    lines = data.split(b"\n")
+    try:
+        blank = lines.index(b"")
+        sep = lines.index(b"---", blank)
+    except ValueError:
         p.add(rel, "no header block and '---' separator found")
         return
-    headers, message, diff = parts
-    check_headers(p, rel, headers)
-    check_trailers(p, rel, message)
-    for line in headers + message:
+    try:
+        head = [l.decode("utf-8") for l in lines[:sep]]
+    except UnicodeDecodeError as e:
+        p.add(rel, f"headers or message are not valid UTF-8 ({e.reason})")
+        return
+    headers, message = head[:blank], head[blank + 1:]
+    info = mailinfo(data)
+    check_headers(p, rel, headers, info)
+    check_message(p, rel, message, info)
+    for line in head:
         if CJK_RE.search(line):
-            p.add(rel, f"commit message contains CJK text: {line.strip()[:60]!r}")
+            p.add(rel, f"headers or message contain CJK text: {line.strip()[:60]!r}")
             break
     files = set()
     git_headers = 0
-    for i, line in enumerate(diff):
+    diff = lines[sep + 1:]
+    for i, raw in enumerate(diff):
+        if raw.startswith(b"+") and not raw.startswith(b"+++ "):
+            try:
+                added = raw.decode("utf-8")
+            except UnicodeDecodeError:
+                p.add(rel, f"added line is not valid UTF-8: {raw[1:61]!r}")
+                continue
+            if CJK_RE.search(added):
+                p.add(rel, f"added line contains CJK text: {added[1:].strip()[:60]!r}")
+            continue
+        line = raw.decode("utf-8", "replace")
         if line.startswith("diff --git "):
             git_headers += 1
             m = re.fullmatch(r"diff --git a/(\S+) b/(\S+)", line)
@@ -191,14 +212,12 @@ def check_patch(p, rel, files_by_sub):
                 p.add(rel, f"cannot parse {line!r}")
                 continue
             files.update(m.groups())
-        elif (line.startswith("--- ") and i + 1 < len(diff) and diff[i + 1].startswith("+++ ")):
+        elif line.startswith("--- ") and i + 1 < len(diff) and diff[i + 1].startswith(b"+++ "):
             # File names of every hunk set, so a plain unified diff is checked too.
-            for name in (line[4:], diff[i + 1][4:]):
+            for name in (line[4:], diff[i + 1][4:].decode("utf-8", "replace")):
                 name = name.split("\t")[0]
                 if name.startswith(("a/", "b/")):
                     files.add(name[2:])
-        elif line.startswith("+") and not line.startswith("+++ ") and CJK_RE.search(line):
-            p.add(rel, f"added line contains CJK text: {line[1:].strip()[:60]!r}")
     if not files:
         p.add(rel, "changes no files")
     elif not git_headers:
@@ -213,7 +232,7 @@ def main():
         sys.exit(__doc__.strip())
     p = Problems()
     check_base_conf(p)
-    order = check_layout(p, read_series(p))
+    order = check_layout(p)
     files_by_sub = {}
     for rel in order:
         check_patch(p, rel, files_by_sub)
