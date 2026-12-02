@@ -257,3 +257,4 @@ patches/dts/0036-arm64-dts-qcom-sc8280xp-limit-the-video-core-clock-to-444-MHz.p
 patches/fingerprint/0001-firmware-qcom-scm-qseecom-app-load-shutdown-listener.patch
 patches/fingerprint/0002-firmware-qcom-gaokun3-fingerprint-ioctl.patch
 patches/fingerprint/0003-firmware-qcom-gaokun3-fpcmd-add-the-Goodix-GDIX5125-sensor.patch
+patches/fingerprint/0004-firmware-qcom-gaokun3-fpcmd-accept-any-reply-to-the-FTE7001-indirect-read.patch
