@@ -259,3 +259,4 @@ patches/fingerprint/0001-firmware-qcom-scm-qseecom-app-load-shutdown-listener.pa
 patches/fingerprint/0002-firmware-qcom-gaokun3-fingerprint-ioctl.patch
 patches/fingerprint/0003-firmware-qcom-gaokun3-fpcmd-add-the-Goodix-GDIX5125-sensor.patch
 patches/fingerprint/0004-firmware-qcom-gaokun3-fpcmd-accept-any-reply-to-the-FTE7001-indirect-read.patch
+patches/fingerprint/0005-firmware-qcom-gaokun3-fpcmd-report-Goodix-finger-down-and-lift-off.patch
