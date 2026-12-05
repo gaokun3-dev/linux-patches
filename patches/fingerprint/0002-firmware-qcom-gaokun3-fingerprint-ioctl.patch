@@ -14,8 +14,8 @@ Upstream-Status: Inappropriate [device-specific QSEE transport]
  drivers/firmware/qcom/Kconfig              |   9 +
  drivers/firmware/qcom/Makefile             |   1 +
  drivers/firmware/qcom/gaokun3_fpcmd.h      |  42 ++
- drivers/firmware/qcom/qcom_qseecom_fpcmd.c | 795 +++++++++++++++++++++
- 4 files changed, 847 insertions(+)
+ drivers/firmware/qcom/qcom_qseecom_fpcmd.c | 801 +++++++++++++++++++++
+ 4 files changed, 853 insertions(+)
  create mode 100644 drivers/firmware/qcom/gaokun3_fpcmd.h
  create mode 100644 drivers/firmware/qcom/qcom_qseecom_fpcmd.c
 
@@ -95,10 +95,10 @@ index 000000000000..c8350ce54420
 +#endif
 diff --git a/drivers/firmware/qcom/qcom_qseecom_fpcmd.c b/drivers/firmware/qcom/qcom_qseecom_fpcmd.c
 new file mode 100644
-index 000000000000..6a3514413c87
+index 000000000000..a81b21c9efc7
 --- /dev/null
 +++ b/drivers/firmware/qcom/qcom_qseecom_fpcmd.c
-@@ -0,0 +1,795 @@
+@@ -0,0 +1,801 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/*
 + * Gaokun3 FocalTech fingerprint transport over QSEE.
@@ -186,14 +186,14 @@ index 000000000000..6a3514413c87
 +static int fp_load(void)
 +{
 +	struct qcom_tzmem_pool_config cfg = {
-+		.initial_size = FP_IMG_ALIGN,
-+		.max_size = FP_IMG_ALIGN,
++		.initial_size = 2 * FP_IMG_ALIGN,
++		.max_size = 2 * FP_IMG_ALIGN,
 +		.policy = QCOM_TZMEM_POLICY_STATIC,
 +	};
 +	struct qcom_tzmem_pool *img_pool;
-+	void *stage, *filebuf = NULL;
++	void *stage, *img, *filebuf = NULL;
 +	phys_addr_t phys;
-+	size_t img_len = 0, stage_len;
++	size_t img_len = 0;
 +	int ret;
 +
 +	if (fp_loaded)
@@ -206,26 +206,32 @@ index 000000000000..6a3514413c87
 +		ret = -EINVAL;
 +		goto out_file;
 +	}
-+	stage_len = ALIGN(img_len, FP_IMG_ALIGN);
 +	img_pool = qcom_tzmem_pool_new(&cfg);
 +	if (IS_ERR(img_pool)) {
 +		ret = PTR_ERR(img_pool);
 +		goto out_file;
 +	}
-+	stage = qcom_tzmem_alloc(img_pool, stage_len, GFP_KERNEL);
++	/*
++	 * TZ requires a 4 MiB aligned image, but the pool comes from CMA, which
++	 * only guarantees CONFIG_CMA_ALIGNMENT (1 MiB).  An 8 MiB stage always
++	 * contains a 4 MiB aligned 4 MiB subrange.
++	 */
++	stage = qcom_tzmem_alloc(img_pool, 2 * FP_IMG_ALIGN, GFP_KERNEL);
 +	if (!stage) {
 +		ret = -ENOMEM;
 +		goto out_imgpool;
 +	}
 +	phys = qcom_tzmem_to_phys(stage);
-+	if (!phys || upper_32_bits(phys) || upper_32_bits(phys + img_len - 1)) {
++	img = stage + (ALIGN(phys, FP_IMG_ALIGN) - phys);
++	phys = ALIGN(phys, FP_IMG_ALIGN);
++	if (upper_32_bits(phys + img_len - 1)) {
 +		pr_err("fpcmd: TA buffer %pa must be entirely below 4 GiB\n", &phys);
 +		ret = -EINVAL;
 +		goto out_stage;
 +	}
 +	fp_dbg("TA buffer %pa selected\n", &phys);
-+	memset(stage, 0, stage_len);
-+	memcpy(stage, filebuf, img_len);
++	memset(img, 0, FP_IMG_ALIGN);
++	memcpy(img, filebuf, img_len);
 +
 +	/* Allocate everything before APP_START; no post-load allocation failure. */
 +	cfg.initial_size = cfg.max_size = 2 * FP_IO_SZ;
@@ -241,7 +247,7 @@ index 000000000000..6a3514413c87
 +		ret = -ENOMEM;
 +		goto out_io;
 +	}
-+	ret = qcom_scm_qseecom_app_load(stage, 0, img_len, &fp_app_id);
++	ret = qcom_scm_qseecom_app_load(img, 0, img_len, &fp_app_id);
 +	if (ret)
 +		goto out_io;
 +	fp_loaded = true;
