@@ -29,7 +29,7 @@ Upstream-Status: Pending
  1 file changed, 4 insertions(+)
 
 diff --git a/drivers/net/wireless/ath/ath11k/wmi.c b/drivers/net/wireless/ath/ath11k/wmi.c
-index 82d1c135eed7..51ec9aae69f9 100644
+index 08fd6795ed9e..8527db56350c 100644
 --- a/drivers/net/wireless/ath/ath11k/wmi.c
 +++ b/drivers/net/wireless/ath/ath11k/wmi.c
 @@ -7726,6 +7726,10 @@ static void ath11k_mgmt_rx_event(struct ath11k_base *ab, struct sk_buff *skb)

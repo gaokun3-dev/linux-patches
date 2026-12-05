@@ -30,10 +30,10 @@ Upstream-Status: Inappropriate [needs a board-2.bin name that linux-firmware lac
  1 file changed, 5 insertions(+), 2 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-index 884b9ee6bd3c..5189581536fa 100644
+index 012080d227d4..4c8c07c404b9 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-@@ -1020,8 +1020,11 @@ wifi@0 {
+@@ -1002,8 +1002,11 @@ wifi@0 {
  		vddrfa1p2-supply = <&vreg_pmu_rfa_1p2>;
  		vddrfa1p8-supply = <&vreg_pmu_rfa_1p7>;
  

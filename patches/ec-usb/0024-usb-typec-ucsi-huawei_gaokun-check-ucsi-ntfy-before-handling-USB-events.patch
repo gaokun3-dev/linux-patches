@@ -37,10 +37,10 @@ Upstream-Status: Pending
  1 file changed, 25 insertions(+), 7 deletions(-)
 
 diff --git a/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c b/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
-index 2351da067c59..e3490b42e333 100644
+index 07d89ee1e800..bba30de482ec 100644
 --- a/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
 +++ b/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
-@@ -378,7 +378,8 @@ static int gaokun_ucsi_refresh(struct gaokun_ucsi *uec)
+@@ -367,7 +367,8 @@ static int gaokun_ucsi_refresh(struct gaokun_ucsi *uec)
  	return idx;
  }
  
@@ -50,7 +50,7 @@ index 2351da067c59..e3490b42e333 100644
  {
  	struct gaokun_ucsi *uec = port->ucsi;
  	struct ucsi_connector *con;
-@@ -411,7 +412,7 @@ static void gaokun_ucsi_handle_usb_mode(struct gaokun_ucsi_port *port)
+@@ -400,7 +401,7 @@ static void gaokun_ucsi_handle_usb_mode(struct gaokun_ucsi_port *port)
  	 * port.
  	 */
  	if (idx < uec->ucsi->cap.num_connectors) {
@@ -59,7 +59,7 @@ index 2351da067c59..e3490b42e333 100644
  		if (con->port)
  			gaokun_set_orientation(con, port);
  	}
-@@ -455,19 +456,36 @@ static bool gaokun_ucsi_init_failed(struct gaokun_ucsi *uec)
+@@ -444,19 +445,36 @@ static bool gaokun_ucsi_init_failed(struct gaokun_ucsi *uec)
  	       !READ_ONCE(uec->ucsi->connector);
  }
  
@@ -100,7 +100,7 @@ index 2351da067c59..e3490b42e333 100644
  		 * Acknowledge it then, without handling the port.
  		 */
  		if (!gaokun_ucsi_init_failed(uec))
-@@ -492,7 +510,7 @@ static bool gaokun_ucsi_usb_notify_ind(struct gaokun_ucsi *uec)
+@@ -481,7 +499,7 @@ static bool gaokun_ucsi_usb_notify_ind(struct gaokun_ucsi *uec)
  		return false;
  	}
  

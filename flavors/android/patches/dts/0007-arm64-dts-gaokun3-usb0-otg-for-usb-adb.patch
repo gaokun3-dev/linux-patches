@@ -15,10 +15,10 @@ Upstream-Status: Inappropriate [Android-specific]
  1 file changed, 3 insertions(+), 1 deletion(-)
 
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-index 17f5745b9596..9f27b6adf529 100644
+index 4af9d661d26a..55cb31ddcac4 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-@@ -1292,7 +1292,9 @@ &usb_0 {
+@@ -1514,7 +1514,9 @@ &usb_0 {
  };
  
  &usb_0_dwc3 {

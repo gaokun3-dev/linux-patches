@@ -7,7 +7,9 @@
 # history), with the tag <branch>-<target>-<first 12 characters of the queue
 # commit> (never moved). The target suffix keeps these branches apart from
 # upstream's linux-* branches and from trees for other targets, such as a
-# future gaokun-ubuntu; the queue builds only gaokun-android so far.
+# future gaokun-ubuntu; the queue builds only gaokun-android so far: the common
+# series plus the android flavor (flavors/android/). Replaying a flavor applies
+# the common series first, so the common series on its own is covered too.
 #
 # Settings:
 # - variable TREE_REPO: the generated tree repository, as owner/name.
@@ -76,7 +78,7 @@ jobs:
           if [ -n "$TREE_REPO" ]; then
             fetch+=(--fetch "https://github.com/$TREE_REPO.git")
           fi
-          scripts/replay.py "$RUNNER_TEMP/tree" "${fetch[@]}" --fetch-base-url | tee -a "$GITHUB_STEP_SUMMARY"
+          scripts/replay.py "$RUNNER_TEMP/tree" --flavor android "${fetch[@]}" --fetch-base-url | tee -a "$GITHUB_STEP_SUMMARY"
 
   publish:
     needs: replay
@@ -87,6 +89,7 @@ jobs:
     env:
       TREE_REPO: ${{ vars.TREE_REPO }}
       TARGET: gaokun-android
+      FLAVOR: android
     steps:
       - name: Check out the branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -116,7 +119,7 @@ jobs:
           tag="$tree_branch-$(git rev-parse HEAD | cut -c1-12)"
           echo "TREE_BRANCH=$tree_branch" >> "$GITHUB_ENV"
           echo "TREE_TAG=$tag" >> "$GITHUB_ENV"
-          scripts/replay.py "$RUNNER_TEMP/tree" --fetch "https://github.com/$TREE_REPO.git" \
+          scripts/replay.py "$RUNNER_TEMP/tree" --flavor "$FLAVOR" --fetch "https://github.com/$TREE_REPO.git" \
             --branch replay --tag "$tag"
 
       - name: Publish the tree

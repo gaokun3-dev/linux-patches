@@ -15,10 +15,10 @@ Upstream-Status: Pending
  1 file changed, 2 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-index 5189581536fa..2c4326a0cb9e 100644
+index 4c8c07c404b9..9608a715db21 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-@@ -907,6 +907,8 @@ panel: panel@0 {
+@@ -889,6 +889,8 @@ panel: panel@0 {
  		panel-id-gpios = <&tlmm 102 GPIO_ACTIVE_HIGH>,
  				 <&tlmm 91 GPIO_ACTIVE_HIGH>;
  

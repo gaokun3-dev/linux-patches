@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Export patches again from the commits of a replayed kernel tree.
 
-  scripts/refresh.py <kernel-tree> [--rev <rev>] [--force] (--all | <patch>...)
+  scripts/refresh.py <kernel-tree> [--rev <rev>] [--flavor <flavor>] [--force] (--all | <patch>...)
 
 Replaces everything from the "---" separator on in each patch file with the
 git format-patch output of its commit in <kernel-tree>, between BASE_COMMIT
@@ -16,6 +16,11 @@ writes. Commits without a Patch: trailer, for example from a manual
 refresh.py warns about other commits, such as a separate fixup commit
 (squash it into the patch's commit) or commits on top of the series
 (exclude them with --rev).
+
+The series is the common one followed by the flavor's (flavors/<flavor>/series)
+when the tree was replayed with --flavor: the flavor is taken from the Patch:
+trailers that name flavors/<flavor>/ patches, or from --flavor. --all refreshes
+every patch of that series.
 
 The tree must have been replayed from the committed queue as it is now:
 every commit with a Patch: trailer must name a patch in series and carry the
@@ -33,7 +38,9 @@ Typical uses:
   (keeping the Patch: trailer), then refresh that patch; repeat as needed,
   and replay again once the refreshed patch is committed.
 - Move to a new baseline: update base.conf, apply the series to the new
-  baseline with `git am -3` (resolving conflicts), then refresh --all.
+  baseline with `git am -3` (resolving conflicts), followed by the flavor's
+  series, then refresh --all --flavor <flavor> (such commits have no Patch:
+  trailers to take the flavor from).
 
 git runs without the system and global configuration and without the global
 attributes file, and the diff options are given explicitly. Only the kernel
@@ -45,7 +52,8 @@ import argparse
 import sys
 from pathlib import Path
 
-from common import ROOT, GitError, git, last_change, mailinfo, patchbreak, read_conf, read_series, stripspace
+from common import (ROOT, GitError, flavors, git, last_change, mailinfo, patchbreak, read_conf, read_series,
+                    replay_series, stripspace)
 
 PINNED = ["-c", "diff.suppressBlankEmpty=false", "-c", "diff.relative=false",
           "-c", "core.bigFileThreshold=512m", "-c", "core.quotePath=true",
@@ -92,6 +100,8 @@ def main():
     ap = argparse.ArgumentParser(description="Export patches again from a replayed kernel tree")
     ap.add_argument("tree")
     ap.add_argument("--rev", default="HEAD")
+    ap.add_argument("--flavor", metavar="NAME",
+                    help="the flavor the tree was replayed with (default: taken from the Patch: trailers)")
     ap.add_argument("--force", action="store_true",
                     help="do not require a tree replayed from the current queue")
     ap.add_argument("--all", action="store_true", help="refresh every patch in series")
@@ -110,7 +120,35 @@ def main():
     if tgit("merge-base", "--is-ancestor", base, tip, check=False).returncode:
         die(f"{a.rev} in {tree} is not based on BASE_COMMIT {base}")
 
-    series = [rel for _, rel in read_series()]
+    # Commits between BASE_COMMIT and the tip, with their Patch: trailers.
+    commits = {}
+    log = tgit("log", "-z", f"{base}..{tip}",
+               "--format=%H%x00%s%x00%an <%ae>%x00%at%x00%(trailers:key=Patch,valueonly,separator=%x01)%x00").stdout
+    fields = log.split("\0")
+    for i in range(0, len(fields) - 5, 6):
+        sha, subject, author, adate, trailers = (f.strip("\n") for f in fields[i:i + 5])
+        commits[sha] = {"subject": subject, "author": author, "date": adate,
+                        "patches": [t.strip() for t in trailers.split("\x01") if t.strip()]}
+
+    # The flavor the tree was replayed with: the one its Patch: trailers name.
+    named = sorted({rel.split("/")[1] for c in commits.values() for rel in c["patches"]
+                    if rel.startswith("flavors/") and rel.count("/") >= 2})
+    if a.flavor is None and len(named) > 1:
+        die(f"commits in {tree} name patches of several flavors ({', '.join(named)})")
+    flavor = a.flavor if a.flavor is not None else (named[0] if named else None)
+    # A tree without any Patch: trailer (git am -3 onto a new baseline) names no flavor:
+    # refuse rather than refresh only the common series when it holds flavor patches.
+    if flavor is None and not any(c["patches"] for c in commits.values()):
+        subjects = {c["subject"] for c in commits.values()}
+        for f in flavors():
+            for _, rel in read_series(f):
+                if (ROOT / rel).is_file() and mailinfo((ROOT / rel).read_bytes())["subject"] in subjects:
+                    die(f"{tree} has no Patch: trailers and holds {rel} of the {f} flavor: "
+                        f"give --flavor {f}")
+    try:
+        series = replay_series(flavor)
+    except ValueError as e:
+        die(str(e))
     if a.all:
         targets = series
     else:
@@ -124,20 +162,13 @@ def main():
                 die(f"{arg} is not inside {ROOT}")
         for rel in targets:
             if rel not in series:
-                die(f"{rel} is not listed in series")
+                if flavor is None and rel.startswith("flavors/"):
+                    die(f"{rel} belongs to a flavor, but {tree} was not replayed with one "
+                        "(replay with --flavor, or give --flavor)")
+                die(f"{rel} is not listed in series" + (f" or flavors/{flavor}/series" if flavor else ""))
     for rel in targets:
         if not (ROOT / rel).is_file():
             die(f"{rel} does not exist")
-
-    # Commits between BASE_COMMIT and the tip, with their Patch: trailers.
-    commits = {}
-    log = tgit("log", "-z", f"{base}..{tip}",
-               "--format=%H%x00%s%x00%an <%ae>%x00%at%x00%(trailers:key=Patch,valueonly,separator=%x01)%x00").stdout
-    fields = log.split("\0")
-    for i in range(0, len(fields) - 5, 6):
-        sha, subject, author, adate, trailers = (f.strip("\n") for f in fields[i:i + 5])
-        commits[sha] = {"subject": subject, "author": author, "date": adate,
-                        "patches": [t.strip() for t in trailers.split("\x01") if t.strip()]}
 
     # The tree must come from the committed queue as it is now.
     stale = []

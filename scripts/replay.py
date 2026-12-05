@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Replay this repository's patch queue onto a kernel tree with deterministic commits.
 
-  scripts/replay.py <kernel-tree> [--fetch <url>]... [--fetch-base-url]
+  scripts/replay.py <kernel-tree> [--flavor <flavor>] [--fetch <url>]... [--fetch-base-url]
                     [--branch <branch>] [--tag <tag>]
 
 The kernel tree must be a clean git worktree. If it lacks BASE_COMMIT from
@@ -10,6 +10,7 @@ base.conf, --fetch fetches BASE_TAG with --depth 1 from the first URL that has
 it (--fetch-base-url tries BASE_URL from base.conf last); a missing or empty
 directory is initialized first. The tool then checks out BASE_COMMIT
 (detached HEAD) and applies each patch in series sequentially using git am,
+followed with --flavor by each patch in flavors/<flavor>/series,
 without a three-way fallback: a three-way merge needs the blobs a patch was
 made against, which only some clones have, so every patch must apply cleanly
 on top of the previous ones.
@@ -30,6 +31,9 @@ Replaying the same queue commit always yields identical commit hashes:
   commit.cleanup, commit.gpgSign or a commit-msg hook have no effect.
 A "Patch: <patch-path>" trailer is appended to each commit to record its source.
 
+--flavor: also apply this flavor's series after the common one (flavors/<name>/:
+  patches that only one target needs, such as android). Without it, only the
+  common series is applied.
 --branch: point this branch of the kernel tree at the result, moving it if it
   already exists.
 --tag: tag the result with this name. CI uses <tree branch>-<first 12
@@ -43,7 +47,7 @@ import re
 import sys
 from pathlib import Path
 
-from common import ROOT, GitError, git, last_change, read_conf, read_series
+from common import ROOT, GitError, git, last_change, read_conf, replay_series
 
 # The identity GitHub Actions commits with. It is part of every commit hash, so
 # it is fixed here instead of taken from the local git configuration.
@@ -110,6 +114,7 @@ def fetch_base(tree, urls, base):
 def main():
     ap = argparse.ArgumentParser(description="Replay the patch queue onto a kernel tree")
     ap.add_argument("tree")
+    ap.add_argument("--flavor", metavar="NAME")
     ap.add_argument("--fetch", action="append", default=[], metavar="URL")
     ap.add_argument("--fetch-base-url", action="store_true")
     ap.add_argument("--branch")
@@ -126,10 +131,14 @@ def main():
     if git(ROOT, "rev-parse", "--is-shallow-repository").stdout.strip() == "true":
         die(f"{ROOT} is a shallow clone: patch dates come from its history, "
             "fetch it in full first ('git fetch --unshallow', or fetch-depth: 0 in GitHub Actions)")
-    if git(ROOT, "status", "--porcelain", "--", "series", "base.conf", "patches").stdout:
+    if git(ROOT, "status", "--porcelain", "--", "series", "base.conf", "patches",
+           ":(glob)flavors/*/series", ":(glob)flavors/*/patches").stdout:
         die("patch queue has uncommitted changes: commit timestamps are replay inputs, please commit first")
     base = read_conf()
-    series = [rel for _, rel in read_series()]
+    try:
+        series = replay_series(a.flavor)
+    except ValueError as e:
+        die(str(e))
     dates = {}
     for rel in series:
         if (ROOT / rel).is_symlink() or not (ROOT / rel).is_file():
@@ -178,7 +187,7 @@ def main():
         tgit("branch", "-f", a.branch, head)
     if a.tag:
         tgit("tag", "--no-sign", "-f", a.tag, head)
-    print(f"Replay complete: {len(series)} patches")
+    print(f"Replay complete: {len(series)} patches" + (f" (flavor {a.flavor})" if a.flavor else ""))
     print(f"  queue {queue[:12]}, baseline {base['BASE_TAG']}")
     print(f"  HEAD  {head}")
     print(f"  tree  {tgit('rev-parse', 'HEAD^{tree}').stdout.strip()}")

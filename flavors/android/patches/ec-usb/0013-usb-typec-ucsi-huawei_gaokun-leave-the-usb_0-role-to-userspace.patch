@@ -18,10 +18,10 @@ Upstream-Status: Inappropriate [Android-specific]
  1 file changed, 11 insertions(+)
 
 diff --git a/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c b/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
-index 93e07781e871..cb7541cbe55b 100644
+index bba30de482ec..e3490b42e333 100644
 --- a/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
 +++ b/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
-@@ -238,6 +238,17 @@ static void gaokun_ucsi_update_connector(struct ucsi_connector *con)
+@@ -239,6 +239,17 @@ static void gaokun_ucsi_update_connector(struct ucsi_connector *con)
  {
  	struct gaokun_ucsi *uec = ucsi_get_drvdata(con->ucsi);
  
