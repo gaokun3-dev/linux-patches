@@ -17,7 +17,7 @@ Upstream-Status: Pending
  1 file changed, 8 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-index 68c6227d18c9..bb7d6efc26e7 100644
+index 3cbc553bc030..9319f394c2a2 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 @@ -215,6 +215,14 @@ gpu_mem: gpu-mem@8bf00000 {

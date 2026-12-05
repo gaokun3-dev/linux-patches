@@ -40,7 +40,7 @@ OUT="${1:?Usage: $0 <kernel-out-dir>}"
     --enable USB_CONFIGFS_F_MIDI \
     --enable OVERLAY_FS
 
-# ---- Allow the same kernel image to boot the LiveCD installer (see installer/tools/README.md) ----
+# ---- Allow the same kernel image to boot the LiveCD installer (see installer/tools/README.md in gaokun3-dev/installer) ----
 # LiveCD and Android share a single kernel binary, changing only initramfs and cmdline.
 # These options are inert on Android (zero overhead when unused) but required for LiveCD boot/install:
 #   SQUASHFS   -- LiveCD rootfs is squashfs; defaults to =m, and the LiveCD initramfs has no modules

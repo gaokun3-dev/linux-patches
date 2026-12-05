@@ -1,3 +1,4 @@
 # Patch files are applied byte for byte: never convert their line endings.
 * text=auto eol=lf
 patches/** -text
+flavors/*/patches/** -text

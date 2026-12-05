@@ -88,13 +88,41 @@ def read_conf(path=None):
     return conf
 
 
-def read_series():
-    """(line number, path) for each entry of series; blank lines and # comments are skipped."""
+FLAVOR_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+
+
+def flavors():
+    """Names of the flavors: the directories under flavors/ that have a series file."""
+    d = ROOT / "flavors"
+    if not d.is_dir():
+        return []
+    return sorted(f.name for f in d.iterdir() if f.is_dir() and (f / "series").is_file())
+
+
+def series_file(flavor=None):
+    """The common series, or flavors/<flavor>/series."""
+    return ROOT / "series" if flavor is None else ROOT / "flavors" / flavor / "series"
+
+
+def read_series(flavor=None):
+    """(line number, path) for each entry of the common series, or of the flavor's series;
+    blank lines and # comments are skipped."""
     out = []
-    for n, raw in enumerate((ROOT / "series").read_text(encoding="utf-8").splitlines(), 1):
+    for n, raw in enumerate(series_file(flavor).read_text(encoding="utf-8").splitlines(), 1):
         line = raw.strip()
         if line and not line.startswith("#"):
             out.append((n, line))
+    return out
+
+
+def replay_series(flavor=None):
+    """The patches a replay applies, in order: the common series, then the flavor's.
+    Raises ValueError for an unknown flavor."""
+    if flavor is not None and (not FLAVOR_RE.match(flavor) or flavor not in flavors()):
+        raise ValueError(f"unknown flavor {flavor!r} (flavors: {', '.join(flavors()) or 'none'})")
+    out = [rel for _, rel in read_series()]
+    if flavor is not None:
+        out += [rel for _, rel in read_series(flavor)]
     return out
 
 

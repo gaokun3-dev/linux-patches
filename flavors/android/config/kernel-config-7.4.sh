@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
 # Kernel config changes required for the 7.4 migration. Run after
-# config/kernel-config-android.sh (to be folded into it when merged).
+# flavors/android/config/kernel-config-android.sh (to be folded into it when merged).
 # Like kernel-config-android.sh, run from the kernel source tree root:
 #   bash <path>/kernel-config-7.4.sh <kernel-out-dir>
 set -euo pipefail

@@ -35,10 +35,10 @@ Upstream-Status: Pending
  1 file changed, 12 insertions(+), 5 deletions(-)
 
 diff --git a/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c b/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
-index 2433e69ba153..2351da067c59 100644
+index cfbe2ae80bb9..07d89ee1e800 100644
 --- a/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
 +++ b/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
-@@ -440,11 +440,12 @@ static void gaokun_ucsi_handle_usb_mode(struct gaokun_ucsi_port *port)
+@@ -429,11 +429,12 @@ static void gaokun_ucsi_handle_usb_mode(struct gaokun_ucsi_port *port)
  
  /*
   * Whether UCSI has given up initializing. ucsi_register() only queues
@@ -56,7 +56,7 @@ index 2433e69ba153..2351da067c59 100644
   */
  static bool gaokun_ucsi_init_failed(struct gaokun_ucsi *uec)
  {
-@@ -692,6 +693,12 @@ static int gaokun_ucsi_probe(struct auxiliary_device *adev,
+@@ -681,6 +682,12 @@ static int gaokun_ucsi_probe(struct auxiliary_device *adev,
  	if (IS_ERR(uec->ucsi))
  		return PTR_ERR(uec->ucsi);
  

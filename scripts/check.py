@@ -6,10 +6,12 @@
 
 - base.conf has BASE_TAG, BASE_COMMIT (40 hex digits) and BASE_URL.
 - series and patches/ match one to one, without duplicates, and patches/ holds
-  only patches/<subsystem>/NNNN-<topic>.patch files.
-- Within a subsystem, numbers are unique and series lists them in ascending
-  order.
-- No kernel file is changed by patches from two subsystems.
+  only patches/<subsystem>/NNNN-<topic>.patch files; so do flavors/<flavor>/series
+  and flavors/<flavor>/patches/ for each flavor.
+- Within a subsystem, numbers are unique across the common series and all
+  flavors, and each series lists them in ascending order.
+- No kernel file is changed by patches from two subsystems, in the common
+  series and in the common series plus any one flavor.
 - Each patch starts with exactly two headers, "From:" and "Subject: [PATCH]
   <subsystem>: <summary>": no "From <sha>" line, no "Date:", no MIME headers,
   no "[PATCH N/M]".
@@ -31,7 +33,7 @@ import re
 import sys
 from pathlib import Path
 
-from common import ROOT, git, mailinfo, patchbreak, read_series, stripspace
+from common import FLAVOR_RE, ROOT, flavors, git, mailinfo, patchbreak, read_series, stripspace
 
 NAME_RE = re.compile(r"^(\d{4})-[A-Za-z0-9._+-]+\.patch$")
 ADDRESS_RE = re.compile(r"^[^<>@\s]+@(?P<domain>[^<>@\s]+)$")
@@ -76,46 +78,78 @@ def check_base_conf(p):
 
 
 def check_layout(p):
-    """Check series against patches/ and return the series paths that exist, in order."""
-    entries = read_series()
-    seen = set()
-    on_disk = {str(f.relative_to(ROOT)) for f in (ROOT / "patches").rglob("*")
-               if f.is_file() or f.is_symlink()}
-    for rel in sorted(on_disk - {rel for _, rel in entries}):
-        p.add(rel, "not listed in series")
+    """Check each series against its patches/ directory. Returns {flavor: series paths
+    that exist, in order}, with None for the common series."""
+    d = ROOT / "flavors"
+    if d.is_symlink() or (d.exists() and not d.is_dir()):
+        p.add("flavors", "must be a directory")
+    elif d.exists():
+        for f in sorted(d.iterdir()):
+            rel = str(f.relative_to(ROOT))
+            if not f.is_dir() or f.is_symlink():
+                p.add(rel, "flavors/ holds only flavor directories")
+            elif not FLAVOR_RE.match(f.name):
+                p.add(rel, "flavor names are lower-case letters, digits and '-'")
+            elif not (f / "series").is_file():
+                p.add(rel, "has no series file")
+            else:
+                for e in sorted(f.iterdir()):
+                    if e.name == "series" and e.is_file() and not e.is_symlink():
+                        continue
+                    if e.name in ("patches", "config") and e.is_dir() and not e.is_symlink():
+                        continue
+                    p.add(str(e.relative_to(ROOT)), f"flavors/{f.name}/ holds only series, patches/ and config/")
     # Patches must be plain files: a symlink's target is outside what a queue
     # commit records, so it would change replays without changing the queue.
-    for rel in sorted(on_disk):
-        if (ROOT / rel).is_symlink():
-            p.add(rel, "is a symlink; patches must be regular files")
-    for line in git(ROOT, "ls-files", "-s", "--", "patches").stdout.splitlines():
+    for line in git(ROOT, "ls-files", "-s", "--", "patches", "flavors").stdout.splitlines():
         mode, _, rest = line.partition(" ")
-        if mode != "100644":
-            p.add(rest.split("\t", 1)[1], f"is committed with mode {mode}; patches must be 100644")
-    order = []
-    last = {}
-    for n, rel in entries:
-        if rel in seen:
-            p.add(f"series:{n}", f"{rel} is listed twice")
-            continue
-        seen.add(rel)
-        parts = rel.split("/")
-        if len(parts) != 3 or parts[0] != "patches":
-            p.add(f"series:{n}", f"{rel} is not patches/<subsystem>/<file>")
-            continue
-        if rel not in on_disk:
-            p.add(f"series:{n}", f"{rel} does not exist")
-            continue
-        m = NAME_RE.match(parts[2])
-        if not m:
-            p.add(rel, "file name is not NNNN-<topic>.patch")
-            continue
-        sub, num = parts[1], int(m.group(1))
-        if sub in last and num <= last[sub][0]:
-            p.add(f"series:{n}", f"{rel} comes after {last[sub][1]} but is not numbered higher")
-        last[sub] = (num, rel)
-        order.append(rel)
-    return order
+        rel = rest.split("\t", 1)[1]
+        if re.match(r"(patches|flavors/[^/]+/patches)(/|$)", rel) and mode != "100644":
+            p.add(rel, f"is committed with mode {mode}; patches must be 100644")
+    out = {}
+    numbers = {}
+    for flavor in [None] + [f for f in flavors() if FLAVOR_RE.match(f)]:
+        prefix = "" if flavor is None else f"flavors/{flavor}/"
+        label = f"{prefix}series"
+        entries = read_series(flavor)
+        pdir = ROOT / prefix / "patches"
+        on_disk = {str(f.relative_to(ROOT)) for f in pdir.rglob("*")
+                   if f.is_file() or f.is_symlink()} if pdir.is_dir() else set()
+        for rel in sorted(on_disk - {rel for _, rel in entries}):
+            p.add(rel, f"not listed in {label}")
+        for rel in sorted(on_disk):
+            if (ROOT / rel).is_symlink():
+                p.add(rel, "is a symlink; patches must be regular files")
+        seen = set()
+        order = []
+        last = {}
+        for n, rel in entries:
+            if rel in seen:
+                p.add(f"{label}:{n}", f"{rel} is listed twice")
+                continue
+            seen.add(rel)
+            parts = rel[len(prefix):].split("/") if rel.startswith(prefix) else []
+            if len(parts) != 3 or parts[0] != "patches":
+                p.add(f"{label}:{n}", f"{rel} is not {prefix}patches/<subsystem>/<file>")
+                continue
+            if rel not in on_disk:
+                p.add(f"{label}:{n}", f"{rel} does not exist")
+                continue
+            m = NAME_RE.match(parts[2])
+            if not m:
+                p.add(rel, "file name is not NNNN-<topic>.patch")
+                continue
+            sub, num = parts[1], int(m.group(1))
+            if sub in last and num <= last[sub][0]:
+                p.add(f"{label}:{n}", f"{rel} comes after {last[sub][1]} but is not numbered higher")
+            last[sub] = (num, rel)
+            if (sub, num) in numbers:
+                p.add(rel, f"has the number of {numbers[sub, num]}: a subsystem's numbers are "
+                      "shared by the common series and all flavors")
+            numbers[sub, num] = rel
+            order.append(rel)
+        out[flavor] = order
+    return out
 
 
 def decode_header(value):
@@ -235,9 +269,22 @@ def check_patch(p, rel, files_by_sub):
         p.add(rel, "changes no files")
     elif not git_headers:
         p.add(rel, "diff is not in git format (no 'diff --git' lines); regenerate it with git format-patch")
-    sub = rel.split("/")[1]
+    sub = Path(rel).parent.name
     for f in files:
         files_by_sub.setdefault(f, {}).setdefault(sub, []).append(rel)
+
+
+def report_overlaps(p, files_by_sub, flavor=None):
+    for f, subs in sorted(files_by_sub.items()):
+        if len(subs) < 2:
+            continue
+        rels = [r for rs in subs.values() for r in rs]
+        # A combination with a flavor reports only overlaps it adds to the common series.
+        if flavor is not None and not any(r.startswith(f"flavors/{flavor}/") for r in rels):
+            continue
+        users = "; ".join(f"{s}: {', '.join(Path(r).name for r in rs)}" for s, rs in sorted(subs.items()))
+        where = "" if flavor is None else f" with the {flavor} flavor"
+        p.add(f, f"changed by more than one subsystem{where} ({users})")
 
 
 def main():
@@ -246,17 +293,22 @@ def main():
     p = Problems()
     check_base_conf(p)
     order = check_layout(p)
-    files_by_sub = {}
-    for rel in order:
-        check_patch(p, rel, files_by_sub)
-    for f, subs in sorted(files_by_sub.items()):
-        if len(subs) > 1:
-            users = "; ".join(f"{s}: {', '.join(Path(r).name for r in rels)}" for s, rels in sorted(subs.items()))
-            p.add(f, f"changed by more than one subsystem ({users})")
+    common = {}
+    for rel in order[None]:
+        check_patch(p, rel, common)
+    report_overlaps(p, common)
+    for flavor, rels in order.items():
+        if flavor is None:
+            continue
+        combined = {f: {s: list(rs) for s, rs in subs.items()} for f, subs in common.items()}
+        for rel in rels:
+            check_patch(p, rel, combined)
+        report_overlaps(p, combined, flavor)
     if p.items:
         print("\n".join(p.items), file=sys.stderr)
         sys.exit(f"check: {len(p.items)} problem(s)")
-    print(f"check: {len(order)} patches OK")
+    counts = ", ".join(f"{len(rels)} in {'series' if f is None else f'flavors/{f}/series'}" for f, rels in order.items())
+    print(f"check: {sum(len(rels) for rels in order.values())} patches OK ({counts})")
 
 
 if __name__ == "__main__":

@@ -80,10 +80,10 @@ index 3dca739cee28..ee4eaca55c52 100644
  	atomic_t reset_count;
  	atomic_t recovery_count;
 diff --git a/drivers/net/wireless/ath/ath11k/wmi.c b/drivers/net/wireless/ath/ath11k/wmi.c
-index 08fd6795ed9e..82d1c135eed7 100644
+index 8527db56350c..51ec9aae69f9 100644
 --- a/drivers/net/wireless/ath/ath11k/wmi.c
 +++ b/drivers/net/wireless/ath/ath11k/wmi.c
-@@ -8646,7 +8646,8 @@ static int ath11k_wmi_tlv_wow_wakeup_host_parse(struct ath11k_base *ab,
+@@ -8650,7 +8650,8 @@ static int ath11k_wmi_tlv_wow_wakeup_host_parse(struct ath11k_base *ab,
  
  static void ath11k_wmi_event_wow_wakeup_host(struct ath11k_base *ab, struct sk_buff *skb)
  {
@@ -93,7 +93,7 @@ index 08fd6795ed9e..82d1c135eed7 100644
  	int ret;
  
  	ret = ath11k_wmi_tlv_iter(ab, skb->data, skb->len,
-@@ -8659,6 +8660,16 @@ static void ath11k_wmi_event_wow_wakeup_host(struct ath11k_base *ab, struct sk_b
+@@ -8663,6 +8664,16 @@ static void ath11k_wmi_event_wow_wakeup_host(struct ath11k_base *ab, struct sk_b
  
  	ath11k_dbg(ab, ATH11K_DBG_WMI, "event wow wakeup host");
  

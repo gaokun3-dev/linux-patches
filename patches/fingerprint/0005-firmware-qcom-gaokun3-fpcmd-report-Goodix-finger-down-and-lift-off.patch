@@ -58,7 +58,7 @@ Upstream-Status: Inappropriate [device-specific QSEE transport]
  3 files changed, 354 insertions(+), 19 deletions(-)
 
 diff --git a/drivers/firmware/qcom/gaokun3_fpcmd.h b/drivers/firmware/qcom/gaokun3_fpcmd.h
-index 5ad24117344..92b7c4a865d 100644
+index 5ad24117344e..92b7c4a865db 100644
 --- a/drivers/firmware/qcom/gaokun3_fpcmd.h
 +++ b/drivers/firmware/qcom/gaokun3_fpcmd.h
 @@ -57,4 +57,28 @@ struct gaokun3_fpcmd_capture {
@@ -91,7 +91,7 @@ index 5ad24117344..92b7c4a865d 100644
 +
  #endif
 diff --git a/drivers/firmware/qcom/gaokun3_fpcmd_goodix.h b/drivers/firmware/qcom/gaokun3_fpcmd_goodix.h
-index 79ad9bf3323..8ada96f4ade 100644
+index 79ad9bf33238..8ada96f4ade9 100644
 --- a/drivers/firmware/qcom/gaokun3_fpcmd_goodix.h
 +++ b/drivers/firmware/qcom/gaokun3_fpcmd_goodix.h
 @@ -16,7 +16,8 @@
@@ -195,7 +195,7 @@ index 79ad9bf3323..8ada96f4ade 100644
 +
  #endif
 diff --git a/drivers/firmware/qcom/qcom_qseecom_fpcmd.c b/drivers/firmware/qcom/qcom_qseecom_fpcmd.c
-index 02c657a877e..d7117410d41 100644
+index 02c657a877eb..d7117410d41f 100644
 --- a/drivers/firmware/qcom/qcom_qseecom_fpcmd.c
 +++ b/drivers/firmware/qcom/qcom_qseecom_fpcmd.c
 @@ -27,6 +27,8 @@

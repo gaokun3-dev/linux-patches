@@ -19,7 +19,7 @@ Upstream-Status: Pending
  1 file changed, 11 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-index 3d2b1fcd5d33..12de326cee27 100644
+index 7cea416e5cf1..0a58ac31c454 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 @@ -593,6 +593,17 @@ vreg_l9d: ldo9 {

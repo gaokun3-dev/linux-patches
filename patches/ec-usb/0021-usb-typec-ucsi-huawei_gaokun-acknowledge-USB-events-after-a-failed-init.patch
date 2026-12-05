@@ -48,7 +48,7 @@ Upstream-Status: Pending
  1 file changed, 41 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c b/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
-index cb7541cbe55b..2433e69ba153 100644
+index 93e07781e871..cfbe2ae80bb9 100644
 --- a/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
 +++ b/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
 @@ -118,6 +118,7 @@ struct gaokun_ucsi {
@@ -59,7 +59,7 @@ index cb7541cbe55b..2433e69ba153 100644
  };
  
  /* -------------------------------------------------------------------------- */
-@@ -437,12 +438,49 @@ static void gaokun_ucsi_handle_usb_mode(struct gaokun_ucsi_port *port)
+@@ -426,12 +427,49 @@ static void gaokun_ucsi_handle_usb_mode(struct gaokun_ucsi_port *port)
  	gaokun_ec_ucsi_pan_ack(uec->ec, port->idx);
  }
  
@@ -110,7 +110,7 @@ index cb7541cbe55b..2433e69ba153 100644
  		dev_err_ratelimited(uec->dev, "ucsi connector is not initialized yet\n");
  		return false;
  	}
-@@ -622,7 +660,8 @@ static void gaokun_ucsi_register_worker(struct work_struct *work)
+@@ -611,7 +649,8 @@ static void gaokun_ucsi_register_worker(struct work_struct *work)
  		return;
  	}
  

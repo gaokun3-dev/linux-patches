@@ -1,0 +1,17 @@
+# Android flavor: applied by scripts/replay.py --flavor android after the common series
+# (../../series), in this order. Each subsystem's numbers are shared with the common
+# series and never reused.
+flavors/android/patches/core/0002-bpf-inode-label-bpffs-lazily-for-android-genfscon.patch
+flavors/android/patches/core/0003-staging-android-port-ashmem-from-ack.patch
+flavors/android/patches/core/0004-staging-android-ashmem-drop-vm-maywrite-before-the-mmap-hook.patch
+flavors/android/patches/core/0005-netfilter-port-xt-quota2-from-ack.patch
+flavors/android/patches/core/0006-arm64-user-mmap-window-39-bits-on-48-bit-page-tables.patch
+flavors/android/patches/core/0007-selinux-netlink-route-remap-getlink-getneigh-priv-perms.patch
+flavors/android/patches/core/0008-kernel-report-a-set-release-to-android-apps.patch
+flavors/android/patches/core/0015-cgroup-relax-permissions-on-moving-tasks-between-cgroups.patch
+flavors/android/patches/wifi/0024-wifi-ath11k-keep-the-system-awake-briefly-after-a-WoW-wakeup.patch
+flavors/android/patches/ec-usb/0013-usb-typec-ucsi-huawei_gaokun-leave-the-usb_0-role-to-userspace.patch
+flavors/android/patches/ec-usb/0015-usb-gadget-add-android_usb-class-for-UsbDeviceManager.patch
+flavors/android/patches/ec-usb/0016-usb-gadget-configfs-take-none-as-unbind-and-wait-for-an-absent-UDC.patch
+flavors/android/patches/dts/0007-arm64-dts-gaokun3-usb0-otg-for-usb-adb.patch
+flavors/android/patches/dts/0011-arm64-dts-gaokun3-touchscreen-fuzz-0.patch

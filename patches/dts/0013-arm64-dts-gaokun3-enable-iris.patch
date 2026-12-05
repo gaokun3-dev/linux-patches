@@ -11,10 +11,10 @@ Upstream-Status: Pending
  1 file changed, 5 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-index 9589f27c45a6..68c6227d18c9 100644
+index 17f5745b9596..3cbc553bc030 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-@@ -798,6 +798,11 @@ ucsi1_sbu: endpoint {
+@@ -780,6 +780,11 @@ ucsi1_sbu: endpoint {
  	};
  };
  
