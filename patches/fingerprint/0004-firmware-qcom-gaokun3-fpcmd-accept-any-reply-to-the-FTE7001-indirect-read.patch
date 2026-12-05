@@ -32,10 +32,10 @@ Upstream-Status: Inappropriate [device-specific QSEE transport]
  1 file changed, 26 insertions(+), 19 deletions(-)
 
 diff --git a/drivers/firmware/qcom/qcom_qseecom_fpcmd.c b/drivers/firmware/qcom/qcom_qseecom_fpcmd.c
-index 3f74ee090d00..02c657a877eb 100644
+index 1e8134691228..4f803b7c24e6 100644
 --- a/drivers/firmware/qcom/qcom_qseecom_fpcmd.c
 +++ b/drivers/firmware/qcom/qcom_qseecom_fpcmd.c
-@@ -372,31 +372,31 @@ static int fp_read_indirect_byte(u8 *result)
+@@ -378,31 +378,31 @@ static int fp_read_indirect_byte(u8 *result)
  	int ret;
  
  	/* Windows ReadInfo_Indirectly asks the TA for one byte but accepts the
@@ -80,7 +80,7 @@ index 3f74ee090d00..02c657a877eb 100644
  }
  
  static int fp_read_register(u8 reg, size_t count, u8 *result)
-@@ -445,13 +445,17 @@ static int fp_init_sleep_mode(void)
+@@ -451,13 +451,17 @@ static int fp_init_sleep_mode(void)
  		if (!ret && status[0] == 0xa5 && status[1] == 0x5a)
  			break;
  	}
@@ -103,7 +103,7 @@ index 3f74ee090d00..02c657a877eb 100644
  	ret = -EIO;
  	for (attempt = 0; attempt < 3; attempt++) {
  		ret = fp_build_write(0x89, indirect_payload,
-@@ -471,8 +475,11 @@ static int fp_init_sleep_mode(void)
+@@ -477,8 +481,11 @@ static int fp_init_sleep_mode(void)
  	ret = fp_read_register(0x20, sizeof(status), status);
  	if (ret)
  		return ret;

@@ -468,7 +468,7 @@ index 000000000000..79ad9bf33238
 +
 +#endif
 diff --git a/drivers/firmware/qcom/qcom_qseecom_fpcmd.c b/drivers/firmware/qcom/qcom_qseecom_fpcmd.c
-index 6a3514413c87..3f74ee090d00 100644
+index a81b21c9efc7..1e8134691228 100644
 --- a/drivers/firmware/qcom/qcom_qseecom_fpcmd.c
 +++ b/drivers/firmware/qcom/qcom_qseecom_fpcmd.c
 @@ -1,6 +1,6 @@
@@ -524,7 +524,7 @@ index 6a3514413c87..3f74ee090d00 100644
  
  struct fp_qsee_header {
  	__le32 command;
-@@ -174,6 +191,8 @@ static int fp_unload(void)
+@@ -180,6 +197,8 @@ static int fp_unload(void)
  		return ret;
  	}
  	fp_loaded = false;
@@ -533,7 +533,7 @@ index 6a3514413c87..3f74ee090d00 100644
  	fp_free_io();
  	fp_dbg("app_shutdown(%u) ok\n", fp_app_id);
  	module_put(THIS_MODULE);
-@@ -650,11 +669,494 @@ static int fp_vendor_probe(void)
+@@ -656,11 +675,494 @@ static int fp_vendor_probe(void)
  	return 0;
  }
  
@@ -1028,7 +1028,7 @@ index 6a3514413c87..3f74ee090d00 100644
  	u8 status;
  	int ret;
  
-@@ -670,23 +1172,45 @@ static long fp_ioctl(struct file *file, unsigned int command,
+@@ -676,23 +1178,45 @@ static long fp_ioctl(struct file *file, unsigned int command,
  		ret = fp_unload();
  		mutex_unlock(&fp_lock);
  		return ret;
@@ -1077,7 +1077,7 @@ index 6a3514413c87..3f74ee090d00 100644
  		mutex_unlock(&fp_lock);
  		return ret;
  	case GAOKUN3_FPCMD_IOC_CAPTURE:
-@@ -697,16 +1221,26 @@ static long fp_ioctl(struct file *file, unsigned int command,
+@@ -703,16 +1227,26 @@ static long fp_ioctl(struct file *file, unsigned int command,
  		mutex_lock(&fp_lock);
  		if (!fp_loaded)
  			ret = -ENODEV;
@@ -1105,7 +1105,7 @@ index 6a3514413c87..3f74ee090d00 100644
  		mutex_unlock(&fp_lock);
  		if (ret)
  			return ret;
-@@ -739,8 +1273,10 @@ static int fp_release(struct inode *inode, struct file *file)
+@@ -745,8 +1279,10 @@ static int fp_release(struct inode *inode, struct file *file)
  
  	mutex_lock(&fp_lock);
  	ret = fp_unload();
@@ -1117,7 +1117,7 @@ index 6a3514413c87..3f74ee090d00 100644
  	mutex_unlock(&fp_lock);
  	return ret;
  }
-@@ -792,4 +1328,4 @@ static void __exit fpcmd_exit(void)
+@@ -798,4 +1334,4 @@ static void __exit fpcmd_exit(void)
  module_init(fpcmd_init);
  module_exit(fpcmd_exit);
  MODULE_LICENSE("GPL");
