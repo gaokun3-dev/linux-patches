@@ -15,3 +15,5 @@ flavors/android/patches/ec-usb/0015-usb-gadget-add-android_usb-class-for-UsbDevi
 flavors/android/patches/ec-usb/0016-usb-gadget-configfs-take-none-as-unbind-and-wait-for-an-absent-UDC.patch
 flavors/android/patches/dts/0007-arm64-dts-gaokun3-usb0-otg-for-usb-adb.patch
 flavors/android/patches/dts/0011-arm64-dts-gaokun3-touchscreen-fuzz-0.patch
+flavors/android/patches/drm/0022-drm-panel-himax-hx83121a-keep-the-panel-the-firmware-left-lit.patch
+flavors/android/patches/drm/0023-drm-msm-keep-the-display-the-firmware-left-lit-at-probe.patch
