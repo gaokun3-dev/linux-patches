@@ -23,10 +23,10 @@ Upstream-Status: Inappropriate [device-specific policy]
  1 file changed, 6 insertions(+)
 
 diff --git a/drivers/nvme/host/core.c b/drivers/nvme/host/core.c
-index f43582e5f6c4..2dcbc98134ae 100644
+index d602425e0529..6f0c8aadd2ce 100644
 --- a/drivers/nvme/host/core.c
 +++ b/drivers/nvme/host/core.c
-@@ -5377,6 +5377,12 @@ void nvme_mark_namespaces_dead(struct nvme_ctrl *ctrl)
+@@ -5413,6 +5413,12 @@ void nvme_mark_namespaces_dead(struct nvme_ctrl *ctrl)
  	struct nvme_ns *ns;
  	int srcu_idx;
  

@@ -29,7 +29,7 @@ Upstream-Status: Pending
  2 files changed, 96 insertions(+), 5 deletions(-)
 
 diff --git a/drivers/gpu/drm/panel/panel-himax-hx83121a.c b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
-index 1ff4606c542..1c73ab9b875 100644
+index 1ff4606c5426..1c73ab9b8757 100644
 --- a/drivers/gpu/drm/panel/panel-himax-hx83121a.c
 +++ b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
 @@ -55,6 +55,8 @@ struct himax {
@@ -177,7 +177,7 @@ index 1ff4606c542..1c73ab9b875 100644
  
  /* Model name: BOE PPC357DB1-4 */
 diff --git a/include/drm/drm_mipi_dsi.h b/include/drm/drm_mipi_dsi.h
-index 7ff43967251..e2b79504291 100644
+index 7ff43967251e..e2b795042917 100644
 --- a/include/drm/drm_mipi_dsi.h
 +++ b/include/drm/drm_mipi_dsi.h
 @@ -101,11 +101,17 @@ struct mipi_dsi_host_ops {

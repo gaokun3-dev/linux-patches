@@ -108,10 +108,10 @@ Upstream-Status: Pending
  1 file changed, 21 insertions(+), 7 deletions(-)
 
 diff --git a/sound/soc/qcom/sc8280xp.c b/sound/soc/qcom/sc8280xp.c
-index e136407c56bf..5f352dc16f57 100644
+index 874b4a19c78a..647ccf152ee0 100644
 --- a/sound/soc/qcom/sc8280xp.c
 +++ b/sound/soc/qcom/sc8280xp.c
-@@ -243,14 +243,28 @@ static int sc8280xp_snd_init(struct snd_soc_pcm_runtime *rtd)
+@@ -244,14 +244,28 @@ static int sc8280xp_snd_init(struct snd_soc_pcm_runtime *rtd)
  	case WSA_CODEC_DMA_RX_0:
  	case WSA_CODEC_DMA_RX_1:
  		/*

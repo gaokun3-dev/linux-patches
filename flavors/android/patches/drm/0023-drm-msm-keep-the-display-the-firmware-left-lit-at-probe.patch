@@ -77,7 +77,7 @@ Upstream-Status: Pending
  create mode 100644 drivers/gpu/drm/msm/msm_handoff.c
 
 diff --git a/drivers/gpu/drm/msm/Makefile b/drivers/gpu/drm/msm/Makefile
-index 6419043f36f..72078a1e958 100644
+index 6419043f36f1..72078a1e9583 100644
 --- a/drivers/gpu/drm/msm/Makefile
 +++ b/drivers/gpu/drm/msm/Makefile
 @@ -123,6 +123,7 @@ msm-y += \
@@ -89,7 +89,7 @@ index 6419043f36f..72078a1e958 100644
  	msm_iommu.o \
  	msm_perfcntr.o \
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c
-index fd8200036bc..fbad5f680b6 100644
+index fd8200036bcf..fbad5f680b6e 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c
 @@ -1169,6 +1169,12 @@ static void dpu_encoder_virt_atomic_mode_set(struct drm_encoder *drm_enc,
@@ -106,7 +106,7 @@ index fd8200036bc..fbad5f680b6 100644
  		DPU_ERROR("invalid encoder\n");
  		return;
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
-index 038af781a3f..98171d7b4af 100644
+index 038af781a3fb..98171d7b4afd 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
 @@ -10,6 +10,7 @@
@@ -396,7 +396,7 @@ index 038af781a3f..98171d7b4af 100644
  error:
  	_dpu_kms_hw_destroy(dpu_kms);
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.h
-index a214ab106c4..82ac27d1f3a 100644
+index a214ab106c49..82ac27d1f3ad 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.h
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.h
 @@ -108,6 +108,12 @@ struct dpu_kms {
@@ -419,7 +419,7 @@ index a214ab106c4..82ac27d1f3a 100644
 +
  #endif /* __dpu_kms_H__ */
 diff --git a/drivers/gpu/drm/msm/dp/dp_display.c b/drivers/gpu/drm/msm/dp/dp_display.c
-index c0c150e2c57..0f71639c819 100644
+index c0c150e2c575..0f71639c8198 100644
 --- a/drivers/gpu/drm/msm/dp/dp_display.c
 +++ b/drivers/gpu/drm/msm/dp/dp_display.c
 @@ -1338,6 +1338,12 @@ static int msm_dp_pm_runtime_resume(struct device *dev)
@@ -436,7 +436,7 @@ index c0c150e2c57..0f71639c819 100644
  	 * for eDP, host cotroller, HPD block and PHY are enabled here
  	 * but with HPD irq disabled
 diff --git a/drivers/gpu/drm/msm/dsi/dsi.c b/drivers/gpu/drm/msm/dsi/dsi.c
-index 090726be506..54b9e1e6667 100644
+index 090726be5061..54b9e1e6667d 100644
 --- a/drivers/gpu/drm/msm/dsi/dsi.c
 +++ b/drivers/gpu/drm/msm/dsi/dsi.c
 @@ -105,6 +105,12 @@ static struct msm_dsi *dsi_init(struct platform_device *pdev)
@@ -474,7 +474,7 @@ index 090726be506..54b9e1e6667 100644
  		void *data)
  {
 diff --git a/drivers/gpu/drm/msm/dsi/dsi.h b/drivers/gpu/drm/msm/dsi/dsi.h
-index 93c028a122f..70117db4323 100644
+index 93c028a122f3..70117db4323a 100644
 --- a/drivers/gpu/drm/msm/dsi/dsi.h
 +++ b/drivers/gpu/drm/msm/dsi/dsi.h
 @@ -76,6 +76,8 @@ int msm_dsi_host_power_on(struct mipi_dsi_host *host,
@@ -496,7 +496,7 @@ index 93c028a122f..70117db4323 100644
  			     enum msm_dsi_phy_usecase uc);
  void msm_dsi_phy_pll_save_state(struct msm_dsi_phy *phy);
 diff --git a/drivers/gpu/drm/msm/dsi/dsi_host.c b/drivers/gpu/drm/msm/dsi/dsi_host.c
-index 5ce1670e0c8..06c0a29c004 100644
+index 5ce1670e0c85..06c0a29c0044 100644
 --- a/drivers/gpu/drm/msm/dsi/dsi_host.c
 +++ b/drivers/gpu/drm/msm/dsi/dsi_host.c
 @@ -186,6 +186,7 @@ struct msm_dsi_host {
@@ -566,7 +566,7 @@ index 5ce1670e0c8..06c0a29c004 100644
  			struct msm_dsi_phy_shared_timings *phy_shared_timings,
  			bool is_bonded_dsi, struct msm_dsi_phy *phy)
 diff --git a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
-index a14e71d8c8a..ec244805b2c 100644
+index a14e71d8c8a4..ec244805b2c1 100644
 --- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
 +++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
 @@ -610,6 +610,11 @@ static int dsi_phy_get_id(struct msm_dsi_phy *phy)
@@ -641,7 +641,7 @@ index a14e71d8c8a..ec244805b2c 100644
  {
  	if (!phy || !phy->cfg->ops.disable)
 diff --git a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
-index 21a59d66e8d..4a8be40529c 100644
+index 21a59d66e8dc..4a8be40529c4 100644
 --- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
 +++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
 @@ -22,6 +22,7 @@ struct msm_dsi_phy_ops {
@@ -669,7 +669,7 @@ index 21a59d66e8d..4a8be40529c 100644
  
  /*
 diff --git a/drivers/gpu/drm/msm/dsi/phy/dsi_phy_7nm.c b/drivers/gpu/drm/msm/dsi/phy/dsi_phy_7nm.c
-index d11b106f726..9189dd5dee0 100644
+index d11b106f7268..9189dd5dee04 100644
 --- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy_7nm.c
 +++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy_7nm.c
 @@ -497,6 +497,15 @@ static int dsi_pll_7nm_vco_prepare(struct clk_hw *hw)
@@ -831,7 +831,7 @@ index d11b106f726..9189dd5dee0 100644
  	},
  	.min_pll_rate = 600000000UL,
 diff --git a/drivers/gpu/drm/msm/msm_drv.h b/drivers/gpu/drm/msm/msm_drv.h
-index 2840e8a5052..4930cd30813 100644
+index 2840e8a5052d..4930cd308132 100644
 --- a/drivers/gpu/drm/msm/msm_drv.h
 +++ b/drivers/gpu/drm/msm/msm_drv.h
 @@ -221,6 +221,46 @@ int msm_register_mmu(struct drm_device *dev, struct msm_mmu *mmu);
@@ -907,7 +907,7 @@ index 2840e8a5052..4930cd30813 100644
  	return NULL;
 diff --git a/drivers/gpu/drm/msm/msm_handoff.c b/drivers/gpu/drm/msm/msm_handoff.c
 new file mode 100644
-index 00000000000..9f5bc0e9735
+index 000000000000..9f5bc0e97358
 --- /dev/null
 +++ b/drivers/gpu/drm/msm/msm_handoff.c
 @@ -0,0 +1,215 @@
@@ -1127,7 +1127,7 @@ index 00000000000..9f5bc0e9735
 +	msm_handoff.kms = NULL;
 +}
 diff --git a/drivers/gpu/drm/msm/msm_iommu.c b/drivers/gpu/drm/msm/msm_iommu.c
-index da6782fca6b..988a48e1415 100644
+index da6782fca6bd..988a48e1415d 100644
 --- a/drivers/gpu/drm/msm/msm_iommu.c
 +++ b/drivers/gpu/drm/msm/msm_iommu.c
 @@ -732,7 +732,16 @@ static const struct msm_mmu_funcs funcs = {
@@ -1212,7 +1212,7 @@ index da6782fca6b..988a48e1415 100644
  {
  	struct adreno_smmu_priv *adreno_smmu = dev_get_drvdata(dev);
 diff --git a/drivers/gpu/drm/msm/msm_kms.c b/drivers/gpu/drm/msm/msm_kms.c
-index e5d0ea62944..d2c5796efd0 100644
+index e5d0ea629448..d2c5796efd04 100644
 --- a/drivers/gpu/drm/msm/msm_kms.c
 +++ b/drivers/gpu/drm/msm/msm_kms.c
 @@ -169,6 +169,13 @@ static int msm_kms_fault_handler(void *arg, unsigned long iova, int flags, void
@@ -1327,7 +1327,7 @@ index e5d0ea62944..d2c5796efd0 100644
  
  void msm_drm_kms_post_init(struct device *dev)
 diff --git a/drivers/gpu/drm/msm/msm_kms.h b/drivers/gpu/drm/msm/msm_kms.h
-index f25b31e502d..20560102372 100644
+index f25b31e502d2..20560102372e 100644
 --- a/drivers/gpu/drm/msm/msm_kms.h
 +++ b/drivers/gpu/drm/msm/msm_kms.h
 @@ -97,6 +97,12 @@ struct msm_kms_funcs {
@@ -1344,7 +1344,7 @@ index f25b31e502d..20560102372 100644
  	 * Format handling:
  	 */
 diff --git a/drivers/gpu/drm/msm/msm_mdss.c b/drivers/gpu/drm/msm/msm_mdss.c
-index 259d362475c..2f733aa6ca6 100644
+index 259d362475c8..2f733aa6ca62 100644
 --- a/drivers/gpu/drm/msm/msm_mdss.c
 +++ b/drivers/gpu/drm/msm/msm_mdss.c
 @@ -243,10 +243,22 @@ static void msm_mdss_6x_setup_ubwc(struct msm_mdss *msm_mdss)
@@ -1448,7 +1448,7 @@ index 259d362475c..2f733aa6ca6 100644
  }
  
 diff --git a/drivers/gpu/drm/msm/msm_mmu.h b/drivers/gpu/drm/msm/msm_mmu.h
-index 8915662fbd4..4db6b341e53 100644
+index 8915662fbd4d..4db6b341e53b 100644
 --- a/drivers/gpu/drm/msm/msm_mmu.h
 +++ b/drivers/gpu/drm/msm/msm_mmu.h
 @@ -77,6 +77,11 @@ static inline void msm_mmu_init(struct msm_mmu *mmu, struct device *dev,

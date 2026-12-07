@@ -1,6 +1,4 @@
 patches/core/0001-efi-pstore-register-backend-when-efivars-ops-arrive-.patch
-patches/core/0009-fs-let-pivot-root-move-userspace-init-fs-when-nobody-shares-it.patch
-patches/core/0010-fs-don-t-reset-userspace-init-fs-when-pid-1-stops-sharing-it.patch
 patches/core/0011-misc-fastrpc-remove-dead-context-drain-in-fastrpc-user-free.patch
 patches/core/0012-misc-fastrpc-drop-the-dsp-response-reference-on-channel-removal.patch
 patches/core/0013-misc-fastrpc-fix-context-leak-and-hang-on-signal-interrupted-invoke.patch
