@@ -20,10 +20,10 @@ Upstream-Status: Pending
  1 file changed, 6 insertions(+)
 
 diff --git a/sound/soc/qcom/sc8280xp.c b/sound/soc/qcom/sc8280xp.c
-index 5f352dc16f57..dd2797a75863 100644
+index 647ccf152ee0..39946c8d7ad2 100644
 --- a/sound/soc/qcom/sc8280xp.c
 +++ b/sound/soc/qcom/sc8280xp.c
-@@ -311,6 +311,7 @@ static int sc8280xp_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
+@@ -312,6 +312,7 @@ static int sc8280xp_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
  	struct snd_interval *channels = hw_param_interval(params,
  					SNDRV_PCM_HW_PARAM_CHANNELS);
  	struct snd_mask *fmt = hw_param_mask(params, SNDRV_PCM_HW_PARAM_FORMAT);
@@ -31,7 +31,7 @@ index 5f352dc16f57..dd2797a75863 100644
  
  	rate->min = rate->max = 48000;
  	snd_mask_set_format(fmt, SNDRV_PCM_FORMAT_S16_LE);
-@@ -323,6 +324,11 @@ static int sc8280xp_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
+@@ -324,6 +325,11 @@ static int sc8280xp_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
  	case TX_CODEC_DMA_TX_3:
  		channels->min = 1;
  		break;

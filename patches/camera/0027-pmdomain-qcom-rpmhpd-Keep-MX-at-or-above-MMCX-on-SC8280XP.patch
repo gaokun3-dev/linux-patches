@@ -23,7 +23,7 @@ Upstream-Status: Pending
  1 file changed, 18 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/pmdomain/qcom/rpmhpd.c b/drivers/pmdomain/qcom/rpmhpd.c
-index 919efa34e3a3..c1973672a032 100644
+index 3f50e7d5dd10..fab1fd64d627 100644
 --- a/drivers/pmdomain/qcom/rpmhpd.c
 +++ b/drivers/pmdomain/qcom/rpmhpd.c
 @@ -165,6 +165,22 @@ static struct rpmhpd mmcx_ao_w_cx_parent = {
