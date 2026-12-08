@@ -84,6 +84,7 @@ patches/drm/0018-drm-panel-himax-hx83121a-turn-the-backlight-off-in-unprepare.pa
 patches/drm/0019-drm-msm-dpu-clear-the-DSPP-pointer-when-no-DSPP-is-assigned.patch
 patches/drm/0020-drm-msm-dpu-clear-the-DSC-blocks-left-by-a-previous-reservation.patch
 patches/drm/0021-drm-msm-dpu-only-reassign-resources-when-the-encoder-is-reprogrammed.patch
+patches/drm/0024-drm-panel-himax-hx83121a-switch-the-backlight-in-enable-and-disable.patch
 patches/iris/0001-media-iris-irq-thread-skips-hw-access-after-power-off.patch
 patches/iris/0002-media-iris-venus-compatible-decoder-capture-g_fmt.patch
 patches/iris/0003-media-iris-flush-all-on-capture-streamoff-except-drc.patch

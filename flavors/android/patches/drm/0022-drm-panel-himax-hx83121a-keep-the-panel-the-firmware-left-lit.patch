@@ -29,7 +29,7 @@ Upstream-Status: Pending
  2 files changed, 96 insertions(+), 5 deletions(-)
 
 diff --git a/drivers/gpu/drm/panel/panel-himax-hx83121a.c b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
-index 1ff4606c5426..1c73ab9b8757 100644
+index 2afeac0fbfaf..d54540fdcd95 100644
 --- a/drivers/gpu/drm/panel/panel-himax-hx83121a.c
 +++ b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
 @@ -55,6 +55,8 @@ struct himax {
@@ -41,9 +41,9 @@ index 1ff4606c5426..1c73ab9b8757 100644
  };
  
  struct panel_desc {
-@@ -120,10 +122,18 @@ static int himax_prepare(struct drm_panel *panel)
- 	struct drm_dsc_picture_parameter_set pps;
- 	int ret;
+@@ -126,10 +128,18 @@ static int himax_prepare(struct drm_panel *panel)
+ 	 */
+ 	backlight_disable(ctx->backlight);
  
 -	ret = regulator_bulk_enable(ARRAY_SIZE(himax_supplies),
 -				    ctx->supplies);
@@ -64,7 +64,7 @@ index 1ff4606c5426..1c73ab9b8757 100644
  
  	himax_reset(ctx);
  
-@@ -799,6 +809,73 @@ static const struct panel_desc *himax_detect_panel(struct device *dev,
+@@ -835,6 +845,73 @@ static const struct panel_desc *himax_detect_panel(struct device *dev,
  	return &boe_ppc357db1_4_desc;
  }
  
@@ -138,7 +138,7 @@ index 1ff4606c5426..1c73ab9b8757 100644
  static int himax_probe(struct mipi_dsi_device *dsi)
  {
  	struct mipi_dsi_device_info dsi_info = {"dsi-secondary", 0, NULL};
-@@ -826,7 +903,10 @@ static int himax_probe(struct mipi_dsi_device *dsi)
+@@ -862,7 +939,10 @@ static int himax_probe(struct mipi_dsi_device *dsi)
  	if (ret < 0)
  		return ret;
  
@@ -150,7 +150,7 @@ index 1ff4606c5426..1c73ab9b8757 100644
  	if (IS_ERR(ctx->reset_gpio))
  		return dev_err_probe(dev, PTR_ERR(ctx->reset_gpio),
  				     "Failed to get reset-gpios\n");
-@@ -897,6 +977,9 @@ static int himax_probe(struct mipi_dsi_device *dsi)
+@@ -933,6 +1013,9 @@ static int himax_probe(struct mipi_dsi_device *dsi)
  			return dev_err_probe(dev, ret, "Failed to get backlight\n");
  	}
  
@@ -160,7 +160,7 @@ index 1ff4606c5426..1c73ab9b8757 100644
  	drm_panel_add(&ctx->panel);
  
  	for (i = 0; i < num_dsi; i++) {
-@@ -907,6 +990,7 @@ static int himax_probe(struct mipi_dsi_device *dsi)
+@@ -943,6 +1026,7 @@ static int himax_probe(struct mipi_dsi_device *dsi)
  		ret = devm_mipi_dsi_attach(dev, ctx->dsi[i]);
  		if (ret < 0) {
  			drm_panel_remove(&ctx->panel);
@@ -168,7 +168,7 @@ index 1ff4606c5426..1c73ab9b8757 100644
  			return dev_err_probe(dev, ret,
  					     "Failed to attach to DSI host\n");
  		}
-@@ -922,6 +1006,7 @@ static void himax_remove(struct mipi_dsi_device *dsi)
+@@ -958,6 +1042,7 @@ static void himax_remove(struct mipi_dsi_device *dsi)
  	if (ctx->backlight)
  		sysfs_remove_group(&ctx->backlight->dev.kobj, &himax_bl_group);
  	drm_panel_remove(&ctx->panel);
