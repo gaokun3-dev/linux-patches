@@ -1,0 +1,188 @@
+From: Akisaira <akisaira@outlook.com>
+Subject: [PATCH] arm64: dts: qcom: sc8280xp: enable Adreno ACD
+
+Adaptive Clock Distribution (ACD) throttles the GPU clock while the GX
+supply droops. msm enables it when the GPU OPPs carry
+qcom,opp-acd-level values: a6xx_gmu_acd_probe() collects them and tells
+the AOSS over QMP that ACD is in use, and a6xx_hfi_start() sends the
+table to the GMU (HFI_FEATURE_ACD and HFI_H2F_MSG_ACD). The sc8280xp GPU
+OPPs have no ACD levels, so the Adreno 690 runs without it.
+
+Qualcomm's Windows graphics driver for this SoC (qcdx8280,
+30.0.3611.3300) has the levels. Its INF names a configuration file as
+AcpiBaseFile: qcdxkmbase8280.bin, or one of two variants for some ACPI
+hardware revisions of the GPU device. Each file lists the GPU P-states
+with their frequency, their RPMh level and a value in the format of the
+upstream ACD levels (0x882e5ffd in sm8550.dtsi, 0x882c5ffd in
+sm8650.dtsi). The 270 to 690 MHz states of qcdxkmbase8280.bin have the
+frequencies and RPMh levels of this OPP table, and the value depends
+only on the voltage corner: 0x882c5ffd from NOM_L1 up, 0x882e5ffd from
+SVS_L1 to NOM and 0x882f5ffd for LOW_SVS and SVS. The two variants use
+the same value for every corner they contain. The only ACD-related
+string in the driver is a DisableGmuACD setting, which suggests that
+Windows runs with ACD by default.
+
+Add the levels, and the qcom,qmp phandle: once any level is present,
+a6xx_gmu_acd_probe() fails the GPU initialisation when it cannot reach
+the AOSS. Use the "operating-points-v2-adreno" compatible, which the
+binding defines for qcom,opp-acd-level. Nothing reads the compatible of
+this table; the OPP core only follows the operating-points-v2 phandle.
+
+SA8295P and SA8540P include this file, but their GFX rail is not on
+RPMh (sa8540p.dtsi drops the gpucc power domain because cmd-db has no
+gfx.lvl there). The levels belong to the RPMh corners of SC8280XP and
+ACD has not been tried on these parts, so remove the levels and the QMP
+link again in sa8540p.dtsi.
+
+On a Huawei MateBook E Go (GMU firmware 3.1.10) the GMU accepts the
+table. With the GPU busy at 690, 547 and 410 MHz, the GPU CC ACD
+register at 0x03d99004 reads 0x882c5ffd, 0x882e5ffd and 0x882f5ffd,
+against 0 without this change. An ALU-bound
+GLES load runs at the same throughput as before at these frequencies,
+with bit-identical results. Power was not measured.
+
+Assisted-by: Claude:claude-opus-5-5
+Origin: local
+Upstream-Status: Pending
+---
+ arch/arm64/boot/dts/qcom/sa8540p.dtsi  | 43 ++++++++++++++++++++++++++
+ arch/arm64/boot/dts/qcom/sc8280xp.dtsi | 11 ++++++-
+ 2 files changed, 53 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/sa8540p.dtsi b/arch/arm64/boot/dts/qcom/sa8540p.dtsi
+index 23888029cc11..e81fbf6271da 100644
+--- a/arch/arm64/boot/dts/qcom/sa8540p.dtsi
++++ b/arch/arm64/boot/dts/qcom/sa8540p.dtsi
+@@ -167,6 +167,11 @@ opp-2592000000 {
+ 	};
+ };
+ 
++&gmu {
++	/* Only used to announce ACD, see gpu_opp_table */
++	/delete-property/ qcom,qmp;
++};
++
+ &gpucc {
+ 	/* SA8295P and SA8540P doesn't provide gfx.lvl */
+ 	/delete-property/ power-domains;
+@@ -174,6 +179,44 @@ &gpucc {
+ 	status = "disabled";
+ };
+ 
++&gpu_opp_table {
++	/*
++	 * The ACD levels come from SC8280XP, whose GFX rail is on RPMh. On
++	 * SA8295P and SA8540P it is not (see gpucc), so run without ACD.
++	 */
++	opp-270000000 {
++		/delete-property/ qcom,opp-acd-level;
++	};
++
++	opp-410000000 {
++		/delete-property/ qcom,opp-acd-level;
++	};
++
++	opp-500000000 {
++		/delete-property/ qcom,opp-acd-level;
++	};
++
++	opp-547000000 {
++		/delete-property/ qcom,opp-acd-level;
++	};
++
++	opp-606000000 {
++		/delete-property/ qcom,opp-acd-level;
++	};
++
++	opp-640000000 {
++		/delete-property/ qcom,opp-acd-level;
++	};
++
++	opp-655000000 {
++		/delete-property/ qcom,opp-acd-level;
++	};
++
++	opp-690000000 {
++		/delete-property/ qcom,opp-acd-level;
++	};
++};
++
+ &gpu_smmu {
+ 	status = "disabled";
+ };
+diff --git a/arch/arm64/boot/dts/qcom/sc8280xp.dtsi b/arch/arm64/boot/dts/qcom/sc8280xp.dtsi
+index a746e0250665..2f80a9de6359 100644
+--- a/arch/arm64/boot/dts/qcom/sc8280xp.dtsi
++++ b/arch/arm64/boot/dts/qcom/sc8280xp.dtsi
+@@ -3424,54 +3424,62 @@ gpu_zap_shader: zap-shader {
+ 			};
+ 
+ 			gpu_opp_table: opp-table {
+-				compatible = "operating-points-v2";
++				compatible = "operating-points-v2-adreno", "operating-points-v2";
+ 
+ 				opp-270000000 {
+ 					opp-hz = /bits/ 64 <270000000>;
+ 					opp-level = <RPMH_REGULATOR_LEVEL_LOW_SVS>;
+ 					opp-peak-kBps = <1804000>;
++					qcom,opp-acd-level = <0x882f5ffd>;
+ 				};
+ 
+ 				opp-410000000 {
+ 					opp-hz = /bits/ 64 <410000000>;
+ 					opp-level = <RPMH_REGULATOR_LEVEL_SVS>;
+ 					opp-peak-kBps = <6220000>;
++					qcom,opp-acd-level = <0x882f5ffd>;
+ 				};
+ 
+ 				opp-500000000 {
+ 					opp-hz = /bits/ 64 <500000000>;
+ 					opp-level = <RPMH_REGULATOR_LEVEL_SVS_L1>;
+ 					opp-peak-kBps = <6220000>;
++					qcom,opp-acd-level = <0x882e5ffd>;
+ 				};
+ 
+ 				opp-547000000 {
+ 					opp-hz = /bits/ 64 <547000000>;
+ 					opp-level = <RPMH_REGULATOR_LEVEL_SVS_L2>;
+ 					opp-peak-kBps = <6220000>;
++					qcom,opp-acd-level = <0x882e5ffd>;
+ 				};
+ 
+ 				opp-606000000 {
+ 					opp-hz = /bits/ 64 <606000000>;
+ 					opp-level = <RPMH_REGULATOR_LEVEL_NOM>;
+ 					opp-peak-kBps = <10944000>;
++					qcom,opp-acd-level = <0x882e5ffd>;
+ 				};
+ 
+ 				opp-640000000 {
+ 					opp-hz = /bits/ 64 <640000000>;
+ 					opp-level = <RPMH_REGULATOR_LEVEL_NOM_L1>;
+ 					opp-peak-kBps = <10944000>;
++					qcom,opp-acd-level = <0x882c5ffd>;
+ 				};
+ 
+ 				opp-655000000 {
+ 					opp-hz = /bits/ 64 <655000000>;
+ 					opp-level = <RPMH_REGULATOR_LEVEL_TURBO>;
+ 					opp-peak-kBps = <10944000>;
++					qcom,opp-acd-level = <0x882c5ffd>;
+ 				};
+ 
+ 				opp-690000000 {
+ 					opp-hz = /bits/ 64 <690000000>;
+ 					opp-level = <RPMH_REGULATOR_LEVEL_TURBO_L1>;
+ 					opp-peak-kBps = <10944000>;
++					qcom,opp-acd-level = <0x882c5ffd>;
+ 				};
+ 			};
+ 		};
+@@ -3504,6 +3512,7 @@ gmu: gmu@3d6a000 {
+ 			power-domain-names = "cx",
+ 					     "gx";
+ 			iommus = <&gpu_smmu 5 0xc00>;
++			qcom,qmp = <&aoss_qmp>;
+ 			operating-points-v2 = <&gmu_opp_table>;
+ 
+ 			gmu_opp_table: opp-table {
