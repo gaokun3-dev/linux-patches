@@ -10,6 +10,8 @@ flavors/android/patches/core/0007-selinux-netlink-route-remap-getlink-getneigh-p
 flavors/android/patches/core/0008-kernel-report-a-set-release-to-android-apps.patch
 flavors/android/patches/core/0015-cgroup-relax-permissions-on-moving-tasks-between-cgroups.patch
 flavors/android/patches/wifi/0024-wifi-ath11k-keep-the-system-awake-briefly-after-a-WoW-wakeup.patch
+flavors/android/patches/wifi/0026-wifi-ath11k-keep-the-system-awake-while-an-access-point-has-clients.patch
+flavors/android/patches/wifi/0027-wifi-ath11k-keep-an-access-point-up-when-the-firmware-declines-WoW.patch
 flavors/android/patches/ec-usb/0013-usb-typec-ucsi-huawei_gaokun-leave-the-usb_0-role-to-userspace.patch
 flavors/android/patches/ec-usb/0015-usb-gadget-add-android_usb-class-for-UsbDeviceManager.patch
 flavors/android/patches/ec-usb/0016-usb-gadget-configfs-take-none-as-unbind-and-wait-for-an-absent-UDC.patch
