@@ -243,6 +243,8 @@ patches/dts/0034-arm64-dts-qcom-sc8280xp-huawei-gaokun3-Probe-the-camera-modules
 patches/dts/0035-arm64-dts-qcom-sc8280xp-huawei-gaokun3-Describe-the-S5K3L6-rear-camera.patch
 patches/dts/0036-arm64-dts-qcom-sc8280xp-limit-the-video-core-clock-to-444-MHz.patch
 patches/dts/0037-arm64-dts-qcom-sc8280xp-huawei-gaokun3-Keep-vreg_l6b-and-vreg_l6d-in-high-power-mode.patch
+patches/dts/0040-arm64-configs-gaokun3-enable-fingerprint-camera-flash-and-ALSA-sequencer.patch
+patches/dts/0041-arm64-configs-gaokun3-enable-NTFS3-TPROXY-and-zstd-for-zram.patch
 patches/fingerprint/0001-firmware-qcom-scm-qseecom-app-load-shutdown-listener.patch
 patches/fingerprint/0002-firmware-qcom-gaokun3-fingerprint-ioctl.patch
 patches/fingerprint/0003-firmware-qcom-gaokun3-fpcmd-add-the-Goodix-GDIX5125-sensor.patch

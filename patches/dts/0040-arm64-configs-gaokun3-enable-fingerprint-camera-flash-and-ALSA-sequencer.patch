@@ -1,0 +1,97 @@
+From: KawaiiHachimi <bilibili@att.net>
+Subject: [PATCH] arm64: configs: gaokun3: enable fingerprint, camera, flash
+ and ALSA sequencer
+
+Enable in the base defconfig the board drivers that the Android
+flavor's config script already turns on:
+
+- GAOKUN3_FPCMD, the fingerprint sensor transport;
+- the sensor drivers for the other camera modules a unit can be built
+  with, OV13B10, S5K3L6 and S5K4H7, beside the HI846 and DW9714 already
+  enabled, and the camera module prober, which enables the node of the
+  module that is fitted;
+- the PMIC flash LED driver, for the rear flash.
+
+Also enable the ALSA sequencer, which MIDI software on desktop
+distributions uses.
+
+The prober registers its own platform device when it initializes and
+has no device table, so nothing would load it as a module: it is built
+in. GPIO_SHARED_PROXY, through which gpiolib hands out a GPIO that two
+enabled nodes share, is built in instead of a module, as in the Android
+config. The sensor drivers are modules, like the HI846 driver already;
+one that probes more than a second after the prober can still time out
+enabling MCLK (see the prober's fix that keeps CCI resumed).
+
+[Akisaira: squashed four commits (4145b5ff5b65, cd491ad469ec,
+ b0f13a7503e5, 4e58eee22319); HUAWEI_GAOKUN3_CAMERA_PROBER is =y
+ instead of =m; lines placed where savedefconfig puts them; commit
+ message written]
+Signed-off-by: Akisaira <akisaira@outlook.com>
+Assisted-by: Claude:claude-opus-5-5
+Origin: other, https://github.com/gaokun3/linux/commit/4e58eee2231969aa8188b696c77560dc2fa51742
+Upstream-Status: Inappropriate [board defconfig]
+---
+ arch/arm64/configs/gaokun3_defconfig | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/arch/arm64/configs/gaokun3_defconfig b/arch/arm64/configs/gaokun3_defconfig
+index f95adc9bfad..00183362aec 100644
+--- a/arch/arm64/configs/gaokun3_defconfig
++++ b/arch/arm64/configs/gaokun3_defconfig
+@@ -176,6 +176,7 @@ CONFIG_FW_LOADER_COMPRESS_ZSTD=y
+ CONFIG_MHI_BUS_PCI_GENERIC=m
+ CONFIG_SYSFB_SIMPLEFB=y
+ CONFIG_EFI_CAPSULE_LOADER=y
++CONFIG_GAOKUN3_FPCMD=y
+ CONFIG_QCOM_TZMEM_MODE_SHMBRIDGE=y
+ CONFIG_QCOM_QSEECOM=y
+ CONFIG_QCOM_QSEECOM_UEFISECAPP=y
+@@ -263,6 +264,7 @@ CONFIG_PINCTRL_SINGLE=y
+ CONFIG_PINCTRL_QCOM_SPMI_PMIC=y
+ CONFIG_PINCTRL_LPASS_LPI=m
+ CONFIG_PINCTRL_SC8280XP_LPASS_LPI=m
++CONFIG_GPIO_SHARED_PROXY=y
+ CONFIG_POWER_RESET_QCOM_PON=y
+ CONFIG_BATTERY_HUAWEI_GAOKUN=y
+ CONFIG_THERMAL=y
+@@ -290,6 +292,9 @@ CONFIG_V4L_MEM2MEM_DRIVERS=y
+ CONFIG_VIDEO_QCOM_CAMSS=m
+ CONFIG_VIDEO_QCOM_IRIS=m
+ CONFIG_VIDEO_HI846=m
++CONFIG_VIDEO_OV13B10=m
++CONFIG_VIDEO_S5K3L6=m
++CONFIG_VIDEO_S5K4H7=m
+ CONFIG_VIDEO_DW9714=m
+ CONFIG_DRM=y
+ CONFIG_DRM_LOAD_EDID_FIRMWARE=y
+@@ -311,6 +316,7 @@ CONFIG_BACKLIGHT_PWM=m
+ CONFIG_FRAMEBUFFER_CONSOLE_ROTATION=y
+ CONFIG_SOUND=m
+ CONFIG_SND=m
++CONFIG_SND_SEQUENCER=m
+ # CONFIG_SND_DRIVERS is not set
+ # CONFIG_SND_PCI is not set
+ # CONFIG_SND_SPI is not set
+@@ -349,8 +355,10 @@ CONFIG_UCSI_HUAWEI_GAOKUN=y
+ CONFIG_TYPEC_MUX_GPIO_SBU=m
+ CONFIG_NEW_LEDS=y
+ CONFIG_LEDS_CLASS=m
++CONFIG_LEDS_CLASS_FLASH=m
+ CONFIG_LEDS_CLASS_MULTICOLOR=m
+ CONFIG_LEDS_GPIO=m
++CONFIG_LEDS_QCOM_FLASH=m
+ CONFIG_RTC_CLASS=y
+ CONFIG_RTC_DRV_PM8XXX=y
+ CONFIG_DMADEVICES=y
+@@ -366,6 +374,7 @@ CONFIG_DMABUF_HEAPS_CMA=y
+ CONFIG_VHOST_NET=m
+ # CONFIG_SURFACE_PLATFORMS is not set
+ CONFIG_EC_HUAWEI_GAOKUN=y
++CONFIG_HUAWEI_GAOKUN3_CAMERA_PROBER=y
+ CONFIG_COMMON_CLK_QCOM=y
+ CONFIG_QCOM_CLK_RPMH=y
+ CONFIG_SC_CAMCC_8280XP=m
+-- 
+2.53.0
+
