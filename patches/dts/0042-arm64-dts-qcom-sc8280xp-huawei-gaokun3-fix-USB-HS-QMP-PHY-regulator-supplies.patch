@@ -1,0 +1,116 @@
+From: Gray David <3059305632@qq.com>
+Subject: [PATCH] arm64: dts: qcom: sc8280xp-huawei-gaokun3: fix USB HS/QMP PHY
+ regulator supplies
+
+Align the USB2 HS PHY and USB3 QMP PHY supplies on Huawei MateBook E Go
+with the SC8280XP reference power grid (matching CRD, ThinkPad X13s,
+Arcata, and Blackrock):
+- usb_0_hsphy vdda-pll: vreg_l6d -> vreg_l9d (0.912V, shared with qmpphy)
+- usb_1_hsphy vdda-pll: vreg_l6b -> vreg_l4b (0.912V, shared with qmpphy)
+- usb_0/1_qmpphy: fix swapped vdda-phy (0.912V) and vdda-pll (1.2V)
+- usb_2_hsphy0/1 & usb_2_qmpphy0/1: fix vreg_l1b/vreg_l8d/vreg_l4d mapping
+
+Without usb_0_hsphy and usb_1_hsphy holding references on vreg_l9d and
+vreg_l4b, QMP combo PHY force-cycles on Type-C orientation or mode switches
+drop those 0.912V rails to 0, browning out the active USB2 HS PHY
+mid-transfer and triggering DWC3 USBSTS.HCE / xHCI 'HC died' (which
+previously required marking vreg_l4b regulator-always-on in dts/0021).
+
+Tested on Huawei MateBook E Go (SC8280XP) with repeated USB-C hotplug and
+180-degree orientation flips on both left (usb_0) and right (usb_1) ports.
+
+Analysis and patch drafting were assisted by AI; all changes were reviewed
+and tested on hardware by the author.
+
+Signed-off-by: Gray David <3059305632@qq.com>
+Origin: local
+Upstream-Status: Pending
+---
+ .../boot/dts/qcom/sc8280xp-huawei-gaokun3.dts | 24 +++++++++----------
+ 1 file changed, 12 insertions(+), 12 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
+index 4af9d66..50c2d8a 100644
+--- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
++++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
+@@ -1522,7 +1522,7 @@
+ };
+ 
+ &usb_0_hsphy {
+-	vdda-pll-supply = <&vreg_l6d>;
++	vdda-pll-supply = <&vreg_l9d>;
+ 	vdda18-supply = <&vreg_l1c>;
+ 	vdda33-supply = <&vreg_l7d>;
+ 
+@@ -1530,8 +1530,8 @@
+ };
+ 
+ &usb_0_qmpphy {
+-	vdda-phy-supply = <&vreg_l4d>;
+-	vdda-pll-supply = <&vreg_l9d>;
++	vdda-phy-supply = <&vreg_l9d>;
++	vdda-pll-supply = <&vreg_l4d>;
+ 
+ 	mode-switch;
+ 	orientation-switch;
+@@ -1560,7 +1560,7 @@
+ };
+ 
+ &usb_1_hsphy {
+-	vdda-pll-supply = <&vreg_l6b>;
++	vdda-pll-supply = <&vreg_l4b>;
+ 	vdda18-supply = <&vreg_l1c>;
+ 	vdda33-supply = <&vreg_l13c>;
+ 
+@@ -1568,8 +1568,8 @@
+ };
+ 
+ &usb_1_qmpphy {
+-	vdda-phy-supply = <&vreg_l3b>;
+-	vdda-pll-supply = <&vreg_l4b>;
++	vdda-phy-supply = <&vreg_l4b>;
++	vdda-pll-supply = <&vreg_l3b>;
+ 
+ 	mode-switch;
+ 	orientation-switch;
+@@ -1590,7 +1590,7 @@
+ };
+ 
+ &usb_2_hsphy0 {
+-	vdda-pll-supply = <&vreg_l6d>;
++	vdda-pll-supply = <&vreg_l1b>;
+ 	vdda18-supply = <&vreg_l1c>;
+ 	vdda33-supply = <&vreg_l7d>;
+ 
+@@ -1598,7 +1598,7 @@
+ };
+ 
+ &usb_2_hsphy1 {
+-	vdda-pll-supply = <&vreg_l6d>;
++	vdda-pll-supply = <&vreg_l8d>;
+ 	vdda18-supply = <&vreg_l1c>;
+ 	vdda33-supply = <&vreg_l7d>;
+ 
+@@ -1622,15 +1622,15 @@
+ };
+ 
+ &usb_2_qmpphy0 {
+-	vdda-phy-supply = <&vreg_l4d>;
+-	vdda-pll-supply = <&vreg_l1b>;
++	vdda-phy-supply = <&vreg_l1b>;
++	vdda-pll-supply = <&vreg_l4d>;
+ 
+ 	status = "okay";
+ };
+ 
+ &usb_2_qmpphy1 {
+-	vdda-phy-supply = <&vreg_l4d>;
+-	vdda-pll-supply = <&vreg_l8d>;
++	vdda-phy-supply = <&vreg_l8d>;
++	vdda-pll-supply = <&vreg_l4d>;
+ 
+ 	status = "okay";
+ };
+-- 
+2.56.1
+
