@@ -1,0 +1,7 @@
+# Desktop flavor: applied by scripts/replay.py --flavor desktop after the common series
+# (../../series), in this order. Each subsystem's numbers are shared with the common
+# series and never reused.
+flavors/desktop/patches/sched/0001-sched-fair-add-BORE-7.0.1-Burst-Oriented-Response-Enhancer.patch
+flavors/desktop/patches/net/0001-tcp-bbr3-add-BBRv3-congestion-control.patch
+flavors/desktop/patches/net/0002-bbr-Fix-bbr-name-to-bbr3.patch
+flavors/desktop/patches/dts/0039-arm64-dts-qcom-sc8280xp-huawei-gaokun3-enable-DisplayPort-audio.patch
