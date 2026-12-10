@@ -121,6 +121,7 @@ patches/iris/0032-media-iris-report-the-DCI-P3-colour-primaries-of-decoded-strea
 patches/iris/0033-media-iris-gen1-accept-P010-encoder-input-for-HEVC-Main-10.patch
 patches/iris/0034-media-iris-gen1-write-the-raw-format-s-colorimetry-into-the-stream.patch
 patches/iris/0035-media-iris-gen1-add-HDR10-static-metadata-to-HEVC-Main-10-encoding.patch
+patches/iris/0036-media-iris-gen1-support-decode-order-output-and-H.264-deblocking-controls.patch
 patches/camera/0001-media-hi846-fix-hi846_write_reg_16-handling.patch
 patches/camera/0002-media-hi846-fix-link-frequency-handling.patch
 patches/camera/0003-media-hi846-Add-6MP-and-8MP-modes-support.patch
