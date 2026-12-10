@@ -169,6 +169,7 @@ patches/camera/0046-platform-arm64-Add-a-camera-module-prober-for-the-Huawei-Mat
 patches/camera/0047-media-i2c-Add-a-driver-for-the-Samsung-S5K3L6-sensor.patch
 patches/camera/0048-media-i2c-s5k3l6-Leave-the-phase-detection-pixels-uncorrected-at-full-size.patch
 patches/camera/0049-media-i2c-hi846-Fix-default-and-mode-crop-rectangles.patch
+patches/camera/0050-platform-arm64-huawei-gaokun3-camera-prober-keep-CCI-resumed-while-enabling-MCLK.patch
 patches/audio/0001-asoc-sc8280xp-retune-wsa-speaker-gain-ceilings.patch
 patches/audio/0002-soundwire-qcom-let-the-last-data-port-be-allocated.patch
 patches/audio/0003-ASoC-codecs-wsa883x-hand-the-PA-gain-over-to-DRE-after-unmute.patch
