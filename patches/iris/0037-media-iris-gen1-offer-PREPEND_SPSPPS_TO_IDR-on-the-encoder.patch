@@ -1,0 +1,88 @@
+From: KawaiiHachimi <bilibili@att.net>
+Subject: [PATCH] media: iris: gen1: offer PREPEND_SPSPPS_TO_IDR on the encoder
+
+With V4L2_MPEG_VIDEO_HEADER_MODE_JOINED_WITH_1ST_FRAME, the gen1 encoder
+sets HFI_PROPERTY_CONFIG_VENC_SYNC_FRAME_SEQUENCE_HEADER, and the
+SC8280XP firmware then puts the parameter sets in front of every sync
+frame. V4L2_CID_MPEG_VIDEO_PREPEND_SPSPPS_TO_IDR is not offered, though,
+so a client cannot ask for that. Offer the control, and set the property
+also when a client asks for it together with
+V4L2_MPEG_VIDEO_HEADER_MODE_SEPARATE. In JOINED_WITH_1ST_FRAME mode the
+property is set whatever the control's value.
+
+The ROM's v4l2_codec2 uses JOINED_WITH_1ST_FRAME, so the firmware
+already prepended the parameter sets, and v4l2_codec2's own check of
+each key frame never had to add any. With the control offered, it
+leaves the parameter sets to the device and skips that check; the
+bitstream is the same. SEPARATE together with the control, which sends
+the property where it was not sent before, has not been tested, nor
+have the other gen1 platforms that share these tables.
+
+[Akisaira: subject reworded; commit message written]
+Signed-off-by: Akisaira <akisaira@outlook.com>
+Assisted-by: Claude:claude-opus-5-5
+Origin: other, https://github.com/gaokun3/linux/commit/e9ff651100f762d1cad8cf4b0c38904f519d7f84
+Upstream-Status: Pending
+---
+ drivers/media/platform/qcom/iris/iris_ctrls.c    |  7 ++++---
+ drivers/media/platform/qcom/iris/iris_hfi_gen1.c | 14 ++++++++++++++
+ 2 files changed, 18 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/media/platform/qcom/iris/iris_ctrls.c b/drivers/media/platform/qcom/iris/iris_ctrls.c
+index fdc5024e2ba..2e46f048006 100644
+--- a/drivers/media/platform/qcom/iris/iris_ctrls.c
++++ b/drivers/media/platform/qcom/iris/iris_ctrls.c
+@@ -788,14 +788,15 @@ int iris_set_profile_level_gen1(struct iris_inst *inst, enum platform_inst_fw_ca
+ int iris_set_header_mode_gen1(struct iris_inst *inst, enum platform_inst_fw_cap_type cap_id)
+ {
+ 	const struct iris_hfi_session_ops *hfi_ops = inst->hfi_session_ops;
++	u32 prepend_sps_pps = inst->fw_caps[PREPEND_SPSPPS_TO_IDR].value;
+ 	u32 header_mode = inst->fw_caps[cap_id].value;
+ 	u32 hfi_id = inst->fw_caps[cap_id].hfi_id;
+ 	u32 hfi_val;
+ 
+-	if (header_mode == V4L2_MPEG_VIDEO_HEADER_MODE_SEPARATE)
+-		hfi_val = 0;
+-	else
++	if (prepend_sps_pps || header_mode != V4L2_MPEG_VIDEO_HEADER_MODE_SEPARATE)
+ 		hfi_val = 1;
++	else
++		hfi_val = 0;
+ 
+ 	return hfi_ops->session_set_property(inst, hfi_id,
+ 					 HFI_HOST_FLAGS_NONE,
+diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1.c
+index 6502bde7513..75dd553e34a 100644
+--- a/drivers/media/platform/qcom/iris/iris_hfi_gen1.c
++++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1.c
+@@ -143,6 +143,13 @@ static const struct platform_inst_fw_cap inst_fw_cap_sm8250_enc[] = {
+ 		.flags = CAP_FLAG_OUTPUT_PORT | CAP_FLAG_MENU,
+ 		.set = iris_set_header_mode_gen1,
+ 	},
++	{
++		.cap_id = PREPEND_SPSPPS_TO_IDR,
++		.min = 0,
++		.max = 1,
++		.step_or_mask = 1,
++		.value = 0,
++	},
+ 	{
+ 		.cap_id = BITRATE,
+ 		.min = BITRATE_MIN,
+@@ -599,6 +606,13 @@ static const struct platform_inst_fw_cap inst_fw_cap_gen1_ar50lt_enc[] = {
+ 		.flags = CAP_FLAG_OUTPUT_PORT | CAP_FLAG_MENU,
+ 		.set = iris_set_header_mode_gen1,
+ 	},
++	{
++		.cap_id = PREPEND_SPSPPS_TO_IDR,
++		.min = 0,
++		.max = 1,
++		.step_or_mask = 1,
++		.value = 0,
++	},
+ 	{
+ 		.cap_id = BITRATE,
+ 		.min = BITRATE_MIN,
+-- 
+2.53.0
+
