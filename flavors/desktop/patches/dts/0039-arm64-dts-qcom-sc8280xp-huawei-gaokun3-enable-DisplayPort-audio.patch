@@ -1,0 +1,74 @@
+From: zhzy0077 <zhzy0077@users.noreply.github.com>
+Subject: [PATCH] arm64: dts: qcom: sc8280xp-huawei-gaokun3: enable DisplayPort
+ audio
+
+Add the DISPLAY_PORT_RX_0 and DISPLAY_PORT_RX_1 back-end links to the
+sound card, with the two DisplayPort controllers as codecs, as the
+ThinkPad X13s does. The sc8280xp machine driver sets up a jack for each
+of them, which reports the sink when the display is enabled on a
+monitor whose EDID announces audio, and an AudioReach topology with
+DisplayPort graphs can then play to a monitor on either USB-C port.
+
+The front-end PCMs, and so the PCM numbers userspace sees, come from
+the topology. As on the X13s, the sound card now waits for the msm
+display driver to bind, as that registers the DisplayPort codecs.
+
+[Akisaira: dropped the original's dp_display.c change, which calls
+ msm_dp_display_post_enable() again when HPD reports connected while
+ video is on: the gaokun3 UCSI driver reports connected on every
+ DisplayPort event, and the call races with atomic_disable; commit
+ message rewritten]
+Signed-off-by: Akisaira <akisaira@outlook.com>
+Assisted-by: Claude:claude-opus-5-5
+Origin: other, https://github.com/gaokun3/linux/commit/03526bb51a0551904f08f706e883f3b0e49b14c0
+Upstream-Status: Pending
+---
+ .../boot/dts/qcom/sc8280xp-huawei-gaokun3.dts | 32 +++++++++++++++++++
+ 1 file changed, 32 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
+index 4af9d661d26..bc2967634cb 100644
+--- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
++++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
+@@ -1366,6 +1366,38 @@ &sound {
+ 			"VA DMIC2", "VA MIC BIAS3",
+ 			"TX SWR_ADC1", "ADC2_OUTPUT";
+ 
++	displayport-0-dai-link {
++		link-name = "DisplayPort0 Playback";
++
++		cpu {
++			sound-dai = <&q6apmbedai DISPLAY_PORT_RX_0>;
++		};
++
++		codec {
++			sound-dai = <&mdss0_dp0>;
++		};
++
++		platform {
++			sound-dai = <&q6apm>;
++		};
++	};
++
++	displayport-1-dai-link {
++		link-name = "DisplayPort1 Playback";
++
++		cpu {
++			sound-dai = <&q6apmbedai DISPLAY_PORT_RX_1>;
++		};
++
++		codec {
++			sound-dai = <&mdss0_dp1>;
++		};
++
++		platform {
++			sound-dai = <&q6apm>;
++		};
++	};
++
+ 	wcd-playback-dai-link {
+ 		link-name = "WCD Playback";
+ 
+-- 
+2.53.0
+

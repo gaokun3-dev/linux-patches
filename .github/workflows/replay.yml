@@ -6,10 +6,12 @@
 # example linux-7.4.y-gaokun-android (force-pushed, since a replay rewrites
 # history), with the tag <branch>-<target>-<first 12 characters of the queue
 # commit> (never moved). The target suffix keeps these branches apart from
-# upstream's linux-* branches and from trees for other targets, such as a
-# future gaokun-ubuntu; the queue builds only gaokun-android so far: the common
-# series plus the android flavor (flavors/android/). Replaying a flavor applies
-# the common series first, so the common series on its own is covered too.
+# upstream's linux-* branches and from each other. Each target is the common
+# series plus one flavor: gaokun-android with flavors/android/ and
+# gaokun-desktop with flavors/desktop/. Every run replays the queue with every
+# flavor in flavors/, so a flavor that no longer applies blocks publishing
+# both targets; replaying a flavor applies the common series first, so the
+# common series on its own is covered too.
 #
 # Settings:
 # - variable TREE_REPO: the generated tree repository, as owner/name.
@@ -78,7 +80,11 @@ jobs:
           if [ -n "$TREE_REPO" ]; then
             fetch+=(--fetch "https://github.com/$TREE_REPO.git")
           fi
-          scripts/replay.py "$RUNNER_TEMP/tree" --flavor android "${fetch[@]}" --fetch-base-url | tee -a "$GITHUB_STEP_SUMMARY"
+          # The first replay fetches the baseline; the next ones reuse the tree.
+          for dir in flavors/*/; do
+            flavor=$(basename "$dir")
+            scripts/replay.py "$RUNNER_TEMP/tree" --flavor "$flavor" "${fetch[@]}" --fetch-base-url | tee -a "$GITHUB_STEP_SUMMARY"
+          done
 
   publish:
     needs: replay
@@ -86,10 +92,19 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: tree
+    strategy:
+      # A failed target must not cancel the other; a re-run publishes it.
+      fail-fast: false
+      matrix:
+        include:
+          - target: gaokun-android
+            flavor: android
+          - target: gaokun-desktop
+            flavor: desktop
     env:
       TREE_REPO: ${{ vars.TREE_REPO }}
-      TARGET: gaokun-android
-      FLAVOR: android
+      TARGET: ${{ matrix.target }}
+      FLAVOR: ${{ matrix.flavor }}
     steps:
       - name: Check out the branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

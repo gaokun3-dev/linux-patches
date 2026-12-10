@@ -9,7 +9,7 @@ Mainline Linux kernel patch queue for the Huawei MateBook E Go 2022 / 2023 with 
 | `base.conf` | Pinned upstream kernel baseline (`BASE_TAG`, `BASE_COMMIT`, `BASE_URL`) |
 | `series` | The common series: patches every target needs, in application order |
 | `patches/<subsystem>/` | Patches numbered from `0001` per subsystem (disjoint file sets) |
-| `flavors/<flavor>/` | Patches and config scripts that only one target needs: its own `series`, applied after the common series, `patches/<subsystem>/` and `config/` (on this branch: `android`, with `kernel-config-android.sh` and `kernel-config-7.4.sh`) |
+| `flavors/<flavor>/` | Patches and config scripts that only one target needs: its own `series`, applied after the common series, `patches/<subsystem>/` and `config/` (on this branch: `android`, with `kernel-config-android.sh` and `kernel-config-7.4.sh`, and `desktop`, for desktop Linux distributions, with `kernel-config-desktop.sh`) |
 | `scripts/` | Queue tooling (`replay.py`, `refresh.py`, `check.py`) |
 
 ## Replay
@@ -18,22 +18,25 @@ Mainline Linux kernel patch queue for the Huawei MateBook E Go 2022 / 2023 with 
 scripts/replay.py <kernel-tree> [--flavor <flavor>] [--branch <branch>] [--tag <tag>]
 ```
 
-Applies `series`, then with `--flavor` the flavor's series (for example `--flavor android`), onto the baseline in `base.conf` in a clean kernel git worktree (this repository must be a full clone). Replaying the same queue commit always produces identical commit hashes; `--tag` tags the result for reproducible builds. CI checks and replays every pull request, and publishes each `linux-*` branch, replayed with the android flavor, to the generated kernel tree repository as `<branch>-gaokun-android` (for example `linux-7.4.y-gaokun-android`), with an immutable tag `<branch>-gaokun-android-<first 12 characters of the queue commit>` (see [`.github/workflows/replay.yml`](.github/workflows/replay.yml)).
+Applies `series`, then with `--flavor` the flavor's series (for example `--flavor android`), onto the baseline in `base.conf` in a clean kernel git worktree (this repository must be a full clone). Replaying the same queue commit always produces identical commit hashes; `--tag` tags the result for reproducible builds. CI checks every pull request and replays it with each flavor, and publishes each `linux-*` branch, replayed with each flavor, to the generated kernel tree repository as `<branch>-gaokun-<flavor>` (for example `linux-7.4.y-gaokun-android` and `linux-7.4.y-gaokun-desktop`), with an immutable tag `<branch>-gaokun-<flavor>-<first 12 characters of the queue commit>` (see [`.github/workflows/replay.yml`](.github/workflows/replay.yml)).
 
 ## Configuration
 
 Starting from an existing `.config` (such as `make ARCH=arm64 O=<kout> gaokun3_defconfig`), run the flavor's config scripts in order from the kernel source root:
 
 ```sh
+# android
 bash <repo>/flavors/android/config/kernel-config-android.sh <kout>
 bash <repo>/flavors/android/config/kernel-config-7.4.sh <kout>
+# desktop
+bash <repo>/flavors/desktop/config/kernel-config-desktop.sh <kout>
 ```
 
 Each script runs `olddefconfig` and verifies its required options.
 
 ## Changing patches
 
-1. Replay the queue with the flavor whose patches you change, or with `--flavor android` to get every patch: `scripts/replay.py <kernel-tree> --flavor android --branch work`
+1. Replay the queue with the flavor whose patches you change (for common patches, any flavor): `scripts/replay.py <kernel-tree> --flavor android --branch work`
 2. Amend commits in the kernel tree (keeping their `Patch:` trailers), then export diffs back with `scripts/refresh.py <kernel-tree> <patch>` (or `--all` after a baseline rebase; refresh.py takes the flavor from the `Patch:` trailers, or `--flavor`).
 3. Run `scripts/check.py` before committing.
 

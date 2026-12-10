@@ -1,0 +1,56 @@
+From: Peter Jung <admin@ptr1337.dev>
+Subject: [PATCH] bbr: Fix bbr name to bbr3
+
+Register BBRv3 as "bbr3", so that it can be loaded beside the in-tree
+BBR, which registers "bbr", and add it to the default congestion control
+choice.
+
+Signed-off-by: Peter Jung <admin@ptr1337.dev>
+[Akisaira: commit message body added]
+Signed-off-by: Akisaira <akisaira@outlook.com>
+Assisted-by: Claude:claude-opus-5-5
+Origin: other, https://github.com/CachyOS/linux/commit/0813cd56d365788a3dd2fcd57bbe5d82a004e5e5
+Upstream-Status: Inappropriate [out-of-tree congestion control]
+---
+ net/ipv4/Kconfig    | 4 ++++
+ net/ipv4/tcp_bbr3.c | 2 +-
+ 2 files changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/net/ipv4/Kconfig b/net/ipv4/Kconfig
+index 4d729edc70e..b998ce47107 100644
+--- a/net/ipv4/Kconfig
++++ b/net/ipv4/Kconfig
+@@ -745,6 +745,9 @@ choice
+ 	config DEFAULT_BBR
+ 		bool "BBR" if TCP_CONG_BBR=y
+ 
++	config DEFAULT_BBR3
++		bool "BBR3" if TCP_CONG_BBR3=y
++
+ 	config DEFAULT_RENO
+ 		bool "Reno"
+ endchoice
+@@ -769,6 +772,7 @@ config DEFAULT_TCP_CONG
+ 	default "dctcp" if DEFAULT_DCTCP
+ 	default "cdg" if DEFAULT_CDG
+ 	default "bbr" if DEFAULT_BBR
++	default "bbr3" if DEFAULT_BBR3
+ 	default "cubic"
+ 
+ config TCP_AO
+diff --git a/net/ipv4/tcp_bbr3.c b/net/ipv4/tcp_bbr3.c
+index 474d28b25ba..58d848db3da 100644
+--- a/net/ipv4/tcp_bbr3.c
++++ b/net/ipv4/tcp_bbr3.c
+@@ -2353,7 +2353,7 @@ __bpf_kfunc static void bbr_set_state(struct sock *sk, u8 new_state)
+ 
+ static struct tcp_congestion_ops tcp_bbr_cong_ops __read_mostly = {
+ 	.flags		= TCP_CONG_NON_RESTRICTED | TCP_CONG_WANTS_CE_EVENTS,
+-	.name		= "bbr",
++	.name		= "bbr3",
+ 	.owner		= THIS_MODULE,
+ 	.init		= bbr_init,
+ 	.cong_control	= bbr_main,
+-- 
+2.53.0
+
