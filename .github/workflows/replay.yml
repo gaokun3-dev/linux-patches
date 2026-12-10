@@ -31,6 +31,14 @@
 # push each new BASE_TAG to it from a full kernel clone before changing
 # base.conf. Pull requests fall back to BASE_URL when TREE_REPO lacks it.
 #
+# The jobs replay with --sparse: the baseline is fetched without file contents
+# (--filter=blob:none), only the files the patches change are checked out, and
+# git fetches their contents from the same URL when it checks them out. The
+# index still lists every file, so the commits are the same as from a full
+# checkout. git.kernel.org does not support filters and sends the whole
+# baseline. The push sends only objects the replay created, which the partial
+# clone holds.
+#
 # The publish job replays and publishes its branch as it is when the job
 # starts, not necessarily the commit that triggered the run: a re-run of an
 # older run publishes the current branch, and a commit pushed with [skip ci]
@@ -80,10 +88,12 @@ jobs:
           if [ -n "$TREE_REPO" ]; then
             fetch+=(--fetch "https://github.com/$TREE_REPO.git")
           fi
-          # The first replay fetches the baseline; the next ones reuse the tree.
+          # The first replay fetches the baseline; the next ones reuse the tree and
+          # add the files their patches change to its sparse checkout.
           for dir in flavors/*/; do
             flavor=$(basename "$dir")
-            scripts/replay.py "$RUNNER_TEMP/tree" --flavor "$flavor" "${fetch[@]}" --fetch-base-url | tee -a "$GITHUB_STEP_SUMMARY"
+            scripts/replay.py "$RUNNER_TEMP/tree" --flavor "$flavor" "${fetch[@]}" --fetch-base-url --sparse \
+              | tee -a "$GITHUB_STEP_SUMMARY"
           done
 
   publish:
@@ -135,7 +145,7 @@ jobs:
           echo "TREE_BRANCH=$tree_branch" >> "$GITHUB_ENV"
           echo "TREE_TAG=$tag" >> "$GITHUB_ENV"
           scripts/replay.py "$RUNNER_TEMP/tree" --flavor "$FLAVOR" --fetch "https://github.com/$TREE_REPO.git" \
-            --branch replay --tag "$tag"
+            --sparse --branch replay --tag "$tag"
 
       - name: Publish the tree
         env:

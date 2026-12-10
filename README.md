@@ -15,10 +15,13 @@ Mainline Linux kernel patch queue for the Huawei MateBook E Go 2022 / 2023 with 
 ## Replay
 
 ```sh
-scripts/replay.py <kernel-tree> [--flavor <flavor>] [--branch <branch>] [--tag <tag>]
+scripts/replay.py <kernel-tree> [--flavor <flavor>] [--fetch <url>]... [--fetch-base-url]
+                  [--sparse] [--branch <branch>] [--tag <tag>]
 ```
 
 Applies `series`, then with `--flavor` the flavor's series (for example `--flavor android`), onto the baseline in `base.conf` in a clean kernel git worktree (this repository must be a full clone). Replaying the same queue commit always produces identical commit hashes; `--tag` tags the result for reproducible builds. CI checks every pull request and replays it with each flavor, and publishes each `linux-*` branch, replayed with each flavor, to the generated kernel tree repository as `<branch>-gaokun-<flavor>` (for example `linux-7.4.y-gaokun-android` and `linux-7.4.y-gaokun-desktop`), with an immutable tag `<branch>-gaokun-<flavor>-<first 12 characters of the queue commit>` (see [`.github/workflows/replay.yml`](.github/workflows/replay.yml)).
+
+`--fetch <url>` fetches the baseline into a tree that lacks it, initializing a missing or empty directory first (`--fetch-base-url` also tries `BASE_URL`). CI also passes `--sparse`, which fetches the baseline without file contents and checks out only the files the patches change; the commits are the same, but the tree cannot be built.
 
 ## Configuration
 
