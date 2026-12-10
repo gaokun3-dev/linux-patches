@@ -1,0 +1,139 @@
+From: KawaiiHachimi <bilibili@att.net>
+Subject: [PATCH] platform: arm64: huawei-gaokun3-camera-prober: keep CCI
+ resumed while enabling MCLK
+
+The MCLK branches of the camera clock controller run only while
+TITAN_TOP_GDSC is on; downstream, every sensor node votes for it with a
+gdscr-supply. Nothing in the mainline device tree or clock driver ties
+the MCLK clocks to the GDSC: it is the power domain of the CCI
+controllers and of CAMSS, so it is on only while one of them is
+runtime-resumed.
+
+The prober powers a connector and enables its MCLK from its own
+platform device, before it talks to the bus. CCI resumes only around
+its own transfers and autosuspends a second later; once it has, the
+MCLK enable times out with the branch stuck off, and the connector is
+not probed.
+
+Hold a runtime PM reference on the CCI controller of the connector's
+bus from just before MCLK is set up until it is disabled again. CCI
+enables runtime PM before it adds its adapters, and the prober defers
+until the adapter exists, so the reference is never taken too early.
+
+The sensor drivers also enable MCLK before their first transfer. Built
+in, a sensor driver probes right after the prober has released the
+connector, while CCI is still resumed; a sensor driver that probes
+later, such as a module loaded more than a second afterwards, can still
+hit the timeout. That needs MCLK tied to the GDSC and is not addressed
+here.
+
+[Akisaira: dropped pm_runtime_mark_last_busy() before
+ pm_runtime_put_autosuspend(), which marks the device busy itself;
+ reworded the comment on the GDSC; commit message written]
+Signed-off-by: Akisaira <akisaira@outlook.com>
+Assisted-by: Claude:claude-opus-5-5
+Origin: other, https://github.com/gaokun3/linux/commit/4ac4a8cf2ceb4c7a9897eea2253aa0abacd3d740
+Upstream-Status: Pending
+---
+ .../arm64/huawei-gaokun3-camera-prober.c      | 33 +++++++++++++++++--
+ 1 file changed, 31 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/platform/arm64/huawei-gaokun3-camera-prober.c b/drivers/platform/arm64/huawei-gaokun3-camera-prober.c
+index cf2db2015a5..c63a7a4ea8d 100644
+--- a/drivers/platform/arm64/huawei-gaokun3-camera-prober.c
++++ b/drivers/platform/arm64/huawei-gaokun3-camera-prober.c
+@@ -18,7 +18,9 @@
+ #include <linux/i2c-of-prober.h>
+ #include <linux/module.h>
+ #include <linux/of.h>
++#include <linux/of_platform.h>
+ #include <linux/platform_device.h>
++#include <linux/pm_runtime.h>
+ #include <linux/regulator/consumer.h>
+ #include <linux/units.h>
+ 
+@@ -47,6 +49,7 @@ struct gaokun3_cam_connector {
+ 
+ struct gaokun3_cam_ctx {
+ 	const struct gaokun3_cam_connector *conn;
++	struct device *cci_dev;
+ 	struct regulator *supplies[GAOKUN3_CAM_NUM_SUPPLIES];
+ 	struct clk *mclk;
+ 	struct gpio_desc *reset;
+@@ -86,6 +89,7 @@ static void gaokun3_cam_power_off(struct gaokun3_cam_ctx *ctx)
+ 	usleep_range(1000, 1500);
+ 
+ 	clk_disable_unprepare(ctx->mclk);
++	pm_runtime_put_autosuspend(ctx->cci_dev);
+ 
+ 	for (i = GAOKUN3_CAM_NUM_SUPPLIES; i-- > 0;)
+ 		regulator_disable(ctx->supplies[i]);
+@@ -129,17 +133,29 @@ static int gaokun3_cam_power_on(struct device *dev, struct gaokun3_cam_ctx *ctx)
+ 		usleep_range(2000, 2500);
+ 	}
+ 
++	/*
++	 * MCLK runs only while TITAN_TOP_GDSC is on, and nothing ties the
++	 * clock to the GDSC. The CCI controller of this bus is in that power
++	 * domain: keep it runtime-resumed while MCLK is on, or the clock
++	 * enable times out once CCI has autosuspended.
++	 */
++	ret = pm_runtime_resume_and_get(ctx->cci_dev);
++	if (ret) {
++		dev_err_probe(dev, ret, "%s: cannot resume CCI\n", conn->name);
++		goto disable_supplies;
++	}
++
+ 	ret = clk_set_rate(ctx->mclk, conn->mclk_rate);
+ 	if (ret) {
+ 		dev_err_probe(dev, ret, "%s: cannot set MCLK to %lu Hz\n",
+ 			      conn->name, conn->mclk_rate);
+-		goto disable_supplies;
++		goto put_cci;
+ 	}
+ 
+ 	ret = clk_prepare_enable(ctx->mclk);
+ 	if (ret) {
+ 		dev_err_probe(dev, ret, "%s: cannot enable MCLK\n", conn->name);
+-		goto disable_supplies;
++		goto put_cci;
+ 	}
+ 	usleep_range(1000, 1500);
+ 
+@@ -150,6 +166,8 @@ static int gaokun3_cam_power_on(struct device *dev, struct gaokun3_cam_ctx *ctx)
+ 
+ 	return 0;
+ 
++put_cci:
++	pm_runtime_put_autosuspend(ctx->cci_dev);
+ disable_supplies:
+ 	while (i--)
+ 		regulator_disable(ctx->supplies[i]);
+@@ -174,6 +192,9 @@ static void gaokun3_cam_put(struct gaokun3_cam_ctx *ctx)
+ 		regulator_put(ctx->supplies[i]);
+ 		ctx->supplies[i] = NULL;
+ 	}
++
++	put_device(ctx->cci_dev);
++	ctx->cci_dev = NULL;
+ }
+ 
+ static int gaokun3_cam_get(struct device *dev, struct device_node *node,
+@@ -224,6 +245,14 @@ static int gaokun3_cam_enable(struct device *dev, struct device_node *bus_node,
+ 				     ctx->conn->name, ctx->conn->compatible,
+ 				     bus_node);
+ 
++	struct device_node *cci_node __free(device_node) =
++		of_get_parent(bus_node);
++	struct platform_device *cci_pdev =
++		cci_node ? of_find_device_by_node(cci_node) : NULL;
++	if (!cci_pdev)
++		return -EPROBE_DEFER;
++	ctx->cci_dev = &cci_pdev->dev;
++
+ 	ret = gaokun3_cam_get(dev, node, ctx);
+ 	if (!ret)
+ 		ret = gaokun3_cam_power_on(dev, ctx);
+-- 
+2.53.0
+

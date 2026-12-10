@@ -4,6 +4,7 @@ patches/core/0012-misc-fastrpc-drop-the-dsp-response-reference-on-channel-remova
 patches/core/0013-misc-fastrpc-fix-context-leak-and-hang-on-signal-interrupted-invoke.patch
 patches/core/0014-misc-fastrpc-fix-locking-and-reference-handling-of-interrupted-invokes.patch
 patches/core/0016-thermal-of-Let-passive-trips-follow-the-ACPI-passive-cooling-equation.patch
+patches/core/0017-misc-fastrpc-fix-use-after-free-of-fastrpc_user-in-dma-buf-ops.patch
 patches/iommu/0001-iommu-arm-smmu-qcom-add-the-SC8280XP-CP-non-pixel-context.patch
 patches/iommu/0002-iommu-arm-smmu-qcom-keep-the-CP-non-pixel-bank-live-across-several-mappings.patch
 patches/pcie-pm/0001-PCI-qcom-keep-an-active-only-PCIe-MEM-vote-in-L2-on-SC8280XP.patch
@@ -120,6 +121,8 @@ patches/iris/0032-media-iris-report-the-DCI-P3-colour-primaries-of-decoded-strea
 patches/iris/0033-media-iris-gen1-accept-P010-encoder-input-for-HEVC-Main-10.patch
 patches/iris/0034-media-iris-gen1-write-the-raw-format-s-colorimetry-into-the-stream.patch
 patches/iris/0035-media-iris-gen1-add-HDR10-static-metadata-to-HEVC-Main-10-encoding.patch
+patches/iris/0036-media-iris-gen1-support-decode-order-output-and-H.264-deblocking-controls.patch
+patches/iris/0037-media-iris-gen1-offer-PREPEND_SPSPPS_TO_IDR-on-the-encoder.patch
 patches/camera/0001-media-hi846-fix-hi846_write_reg_16-handling.patch
 patches/camera/0002-media-hi846-fix-link-frequency-handling.patch
 patches/camera/0003-media-hi846-Add-6MP-and-8MP-modes-support.patch
@@ -169,6 +172,8 @@ patches/camera/0046-platform-arm64-Add-a-camera-module-prober-for-the-Huawei-Mat
 patches/camera/0047-media-i2c-Add-a-driver-for-the-Samsung-S5K3L6-sensor.patch
 patches/camera/0048-media-i2c-s5k3l6-Leave-the-phase-detection-pixels-uncorrected-at-full-size.patch
 patches/camera/0049-media-i2c-hi846-Fix-default-and-mode-crop-rectangles.patch
+patches/camera/0050-platform-arm64-huawei-gaokun3-camera-prober-keep-CCI-resumed-while-enabling-MCLK.patch
+patches/camera/0051-media-i2c-dw9714-move-the-lens-with-linear-slope-control.patch
 patches/audio/0001-asoc-sc8280xp-retune-wsa-speaker-gain-ceilings.patch
 patches/audio/0002-soundwire-qcom-let-the-last-data-port-be-allocated.patch
 patches/audio/0003-ASoC-codecs-wsa883x-hand-the-PA-gain-over-to-DRE-after-unmute.patch
@@ -240,8 +245,11 @@ patches/dts/0034-arm64-dts-qcom-sc8280xp-huawei-gaokun3-Probe-the-camera-modules
 patches/dts/0035-arm64-dts-qcom-sc8280xp-huawei-gaokun3-Describe-the-S5K3L6-rear-camera.patch
 patches/dts/0036-arm64-dts-qcom-sc8280xp-limit-the-video-core-clock-to-444-MHz.patch
 patches/dts/0037-arm64-dts-qcom-sc8280xp-huawei-gaokun3-Keep-vreg_l6b-and-vreg_l6d-in-high-power-mode.patch
+patches/dts/0040-arm64-configs-gaokun3-enable-fingerprint-camera-flash-and-ALSA-sequencer.patch
+patches/dts/0041-arm64-configs-gaokun3-enable-NTFS3-TPROXY-and-zstd-for-zram.patch
 patches/fingerprint/0001-firmware-qcom-scm-qseecom-app-load-shutdown-listener.patch
 patches/fingerprint/0002-firmware-qcom-gaokun3-fingerprint-ioctl.patch
 patches/fingerprint/0003-firmware-qcom-gaokun3-fpcmd-add-the-Goodix-GDIX5125-sensor.patch
 patches/fingerprint/0004-firmware-qcom-gaokun3-fpcmd-accept-any-reply-to-the-FTE7001-indirect-read.patch
 patches/fingerprint/0005-firmware-qcom-gaokun3-fpcmd-report-Goodix-finger-down-and-lift-off.patch
+patches/fingerprint/0006-firmware-qcom-scm-flush-the-app-image-s-linear-alias-before-APP_START.patch

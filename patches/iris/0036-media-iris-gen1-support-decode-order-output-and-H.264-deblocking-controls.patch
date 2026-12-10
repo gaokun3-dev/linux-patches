@@ -1,0 +1,434 @@
+From: KawaiiHachimi <bilibili@att.net>
+Subject: [PATCH] media: iris: gen1: support decode-order output and H.264
+ deblocking controls
+
+Four additions for clients other than Android's v4l2_codec2, such as
+VA-API drivers built on V4L2 stateful decoding:
+
+- Decoder: V4L2_CID_MPEG_VIDEO_DEC_DISPLAY_DELAY_ENABLE, with
+  V4L2_CID_MPEG_VIDEO_DEC_DISPLAY_DELAY fixed at 0, asks for frames in
+  decode order, which the gen1 firmware provides through
+  HFI_PROPERTY_PARAM_VDEC_OUTPUT_ORDER. The property is sent only when
+  the client has set the control, so display order stays the default.
+- Encoder: V4L2_CID_MPEG_VIDEO_H264_LOOP_FILTER_MODE, _ALPHA and _BETA
+  map to HFI_PROPERTY_PARAM_VENC_H264_DEBLOCK_CONTROL on gen1, again
+  sent only when the client has set one of them.
+- The decoder's CAPTURE queue accepts up to DEFAULT_MAX_HOST_BUF_COUNT
+  (64) buffers instead of the vb2 default of 32, for clients that hold
+  more decoded frames than the DPB needs. On gen1 the CAPTURE buffers
+  are the firmware's OUTPUT2 buffers, which are announced with the DPB
+  count; whether the firmware takes more than 32 of them is not known.
+- A buffer returned with V4L2_BUF_FLAG_ERROR keeps its timestamp
+  instead of 0, so the client can tell which frame failed. The gen1
+  firmware returns a timestamp only with a payload, so a dropped frame
+  still comes back with 0.
+
+The last two are in code shared by all iris platforms; gen2 firmware
+already reports a host buffer limit of 64.
+
+On Android, v4l2_codec2 sets none of the new controls. It asks for
+max(V4L2_CID_MIN_BUFFERS_FOR_CAPTURE + 4, output delay + 9) CAPTURE
+buffers, 25 for H.264 and HEVC, and would go past the old limit of 32
+only if the firmware asked for at least 29. A buffer returned with an
+error carries no payload, and v4l2_codec2 requeues a CAPTURE buffer
+without payload whatever its timestamp.
+
+[Akisaira: commit message written]
+Signed-off-by: Akisaira <akisaira@outlook.com>
+Assisted-by: Claude:claude-opus-5-5
+Origin: other, https://github.com/gaokun3/linux/commit/364271ebbd7da8a413a8aacc8233b1e31f5a64b3
+Upstream-Status: Pending
+---
+ .../media/platform/qcom/iris/iris_buffer.c    |  3 +-
+ drivers/media/platform/qcom/iris/iris_ctrls.c | 58 ++++++++++++++
+ drivers/media/platform/qcom/iris/iris_ctrls.h |  1 +
+ .../media/platform/qcom/iris/iris_hfi_gen1.c  | 75 +++++++++++++++++++
+ .../qcom/iris/iris_hfi_gen1_command.c         | 49 ++++++++++++
+ .../qcom/iris/iris_hfi_gen1_defines.h         | 14 ++++
+ .../platform/qcom/iris/iris_platform_common.h |  5 ++
+ drivers/media/platform/qcom/iris/iris_vidc.c  |  2 +
+ 8 files changed, 206 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/media/platform/qcom/iris/iris_buffer.c b/drivers/media/platform/qcom/iris/iris_buffer.c
+index 1a98588065e..2af2458a505 100644
+--- a/drivers/media/platform/qcom/iris/iris_buffer.c
++++ b/drivers/media/platform/qcom/iris/iris_buffer.c
+@@ -1072,7 +1072,8 @@ int iris_vb2_buffer_done(struct iris_inst *inst, struct iris_buffer *buf)
+ 	if (buf->flags & V4L2_BUF_FLAG_ERROR) {
+ 		state = VB2_BUF_STATE_ERROR;
+ 		vb2_set_plane_payload(vb2, 0, 0);
+-		vb2->timestamp = 0;
++		/* Allow userspace to associate the error with the input frame. */
++		vb2->timestamp = buf->timestamp;
+ 		v4l2_m2m_buf_done(vbuf, state);
+ 		return 0;
+ 	}
+diff --git a/drivers/media/platform/qcom/iris/iris_ctrls.c b/drivers/media/platform/qcom/iris/iris_ctrls.c
+index 554958c833d..fdc5024e2ba 100644
+--- a/drivers/media/platform/qcom/iris/iris_ctrls.c
++++ b/drivers/media/platform/qcom/iris/iris_ctrls.c
+@@ -55,6 +55,12 @@ static enum platform_inst_fw_cap_type iris_get_cap_id(u32 id)
+ 		return GOP_SIZE;
+ 	case V4L2_CID_MPEG_VIDEO_H264_ENTROPY_MODE:
+ 		return ENTROPY_MODE;
++	case V4L2_CID_MPEG_VIDEO_H264_LOOP_FILTER_MODE:
++		return DEBLOCK_MODE_H264;
++	case V4L2_CID_MPEG_VIDEO_H264_LOOP_FILTER_ALPHA:
++		return DEBLOCK_ALPHA_H264;
++	case V4L2_CID_MPEG_VIDEO_H264_LOOP_FILTER_BETA:
++		return DEBLOCK_BETA_H264;
+ 	case V4L2_CID_MPEG_VIDEO_H264_MIN_QP:
+ 		return MIN_FRAME_QP_H264;
+ 	case V4L2_CID_MPEG_VIDEO_HEVC_MIN_QP:
+@@ -157,6 +163,10 @@ static enum platform_inst_fw_cap_type iris_get_cap_id(u32 id)
+ 		return LAYER5_BITRATE_HEVC;
+ 	case V4L2_CID_MPEG_VIDEO_FORCE_KEY_FRAME:
+ 		return REQUEST_SYNC_FRAME;
++	case V4L2_CID_MPEG_VIDEO_DEC_DISPLAY_DELAY_ENABLE:
++		return DISPLAY_DELAY_ENABLE;
++	case V4L2_CID_MPEG_VIDEO_DEC_DISPLAY_DELAY:
++		return DISPLAY_DELAY;
+ 	case V4L2_CID_MPEG_VIDEO_MULTI_SLICE_MODE:
+ 		return SLICE_MODE;
+ 	case V4L2_CID_MPEG_VIDEO_MULTI_SLICE_MAX_BYTES:
+@@ -209,6 +219,12 @@ static u32 iris_get_v4l2_id(enum platform_inst_fw_cap_type cap_id)
+ 		return V4L2_CID_MPEG_VIDEO_GOP_SIZE;
+ 	case ENTROPY_MODE:
+ 		return V4L2_CID_MPEG_VIDEO_H264_ENTROPY_MODE;
++	case DEBLOCK_MODE_H264:
++		return V4L2_CID_MPEG_VIDEO_H264_LOOP_FILTER_MODE;
++	case DEBLOCK_ALPHA_H264:
++		return V4L2_CID_MPEG_VIDEO_H264_LOOP_FILTER_ALPHA;
++	case DEBLOCK_BETA_H264:
++		return V4L2_CID_MPEG_VIDEO_H264_LOOP_FILTER_BETA;
+ 	case MIN_FRAME_QP_H264:
+ 		return V4L2_CID_MPEG_VIDEO_H264_MIN_QP;
+ 	case MIN_FRAME_QP_HEVC:
+@@ -311,6 +327,10 @@ static u32 iris_get_v4l2_id(enum platform_inst_fw_cap_type cap_id)
+ 		return V4L2_CID_MPEG_VIDEO_HEVC_HIER_CODING_L5_BR;
+ 	case REQUEST_SYNC_FRAME:
+ 		return V4L2_CID_MPEG_VIDEO_FORCE_KEY_FRAME;
++	case DISPLAY_DELAY_ENABLE:
++		return V4L2_CID_MPEG_VIDEO_DEC_DISPLAY_DELAY_ENABLE;
++	case DISPLAY_DELAY:
++		return V4L2_CID_MPEG_VIDEO_DEC_DISPLAY_DELAY;
+ 	case SLICE_MODE:
+ 		return V4L2_CID_MPEG_VIDEO_MULTI_SLICE_MODE;
+ 	case SLICE_MAX_BYTES:
+@@ -1763,6 +1783,44 @@ int iris_set_slice_count(struct iris_inst *inst, enum platform_inst_fw_cap_type
+ 					     &hfi_value, sizeof(u32));
+ }
+ 
++int iris_set_deblock_gen1(struct iris_inst *inst, enum platform_inst_fw_cap_type cap_id)
++{
++	const struct iris_hfi_session_ops *hfi_ops = inst->hfi_session_ops;
++	u32 hfi_id = inst->fw_caps[cap_id].hfi_id;
++	struct hfi_h264_db_control db;
++
++	if (inst->codec != V4L2_PIX_FMT_H264)
++		return 0;
++
++	if (!((inst->fw_caps[DEBLOCK_MODE_H264].flags |
++	       inst->fw_caps[DEBLOCK_ALPHA_H264].flags |
++	       inst->fw_caps[DEBLOCK_BETA_H264].flags) & CAP_FLAG_CLIENT_SET))
++		return 0;
++
++	switch (inst->fw_caps[DEBLOCK_MODE_H264].value) {
++	case V4L2_MPEG_VIDEO_H264_LOOP_FILTER_MODE_ENABLED:
++		db.mode = HFI_H264_DB_MODE_ALL_BOUNDARY;
++		break;
++	case V4L2_MPEG_VIDEO_H264_LOOP_FILTER_MODE_DISABLED:
++		db.mode = HFI_H264_DB_MODE_DISABLE;
++		break;
++	case V4L2_MPEG_VIDEO_H264_LOOP_FILTER_MODE_DISABLED_AT_SLICE_BOUNDARY:
++		db.mode = HFI_H264_DB_MODE_SKIP_SLICE_BOUNDARY;
++		break;
++	default:
++		return -EINVAL;
++	}
++
++	db.slice_alpha_offset = inst->fw_caps[DEBLOCK_ALPHA_H264].value;
++	db.slice_beta_offset = inst->fw_caps[DEBLOCK_BETA_H264].value;
++
++	return hfi_ops->session_set_property(inst, hfi_id,
++					     HFI_HOST_FLAGS_NONE,
++					     iris_get_port_info(inst, cap_id),
++					     HFI_PAYLOAD_STRUCTURE,
++					     &db, sizeof(db));
++}
++
+ /*
+  * HDR10 static metadata only applies to PQ content, so send it for HEVC
+  * Main 10 with the SMPTE ST 2084 transfer set on the raw format, and leave
+diff --git a/drivers/media/platform/qcom/iris/iris_ctrls.h b/drivers/media/platform/qcom/iris/iris_ctrls.h
+index 5e939f01d83..0471eea1e1b 100644
+--- a/drivers/media/platform/qcom/iris/iris_ctrls.h
++++ b/drivers/media/platform/qcom/iris/iris_ctrls.h
+@@ -29,6 +29,7 @@ int iris_set_bitrate_mode_gen1(struct iris_inst *inst, enum platform_inst_fw_cap
+ int iris_set_bitrate_mode_gen2(struct iris_inst *inst, enum platform_inst_fw_cap_type cap_id);
+ int iris_set_entropy_mode_gen1(struct iris_inst *inst, enum platform_inst_fw_cap_type cap_id);
+ int iris_set_entropy_mode_gen2(struct iris_inst *inst, enum platform_inst_fw_cap_type cap_id);
++int iris_set_deblock_gen1(struct iris_inst *inst, enum platform_inst_fw_cap_type cap_id);
+ int iris_set_min_qp(struct iris_inst *inst, enum platform_inst_fw_cap_type cap_id);
+ int iris_set_max_qp(struct iris_inst *inst, enum platform_inst_fw_cap_type cap_id);
+ int iris_set_frame_qp(struct iris_inst *inst, enum platform_inst_fw_cap_type cap_id);
+diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1.c
+index 90b32ae2bb4..6502bde7513 100644
+--- a/drivers/media/platform/qcom/iris/iris_hfi_gen1.c
++++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1.c
+@@ -14,6 +14,22 @@
+ #define BITRATE_STEP		100
+ 
+ static const struct platform_inst_fw_cap inst_fw_cap_sm8250_dec[] = {
++	{
++		.cap_id = DISPLAY_DELAY_ENABLE,
++		.min = 0,
++		.max = 1,
++		.step_or_mask = 1,
++		.value = 0,
++		.hfi_id = HFI_PROPERTY_PARAM_VDEC_OUTPUT_ORDER,
++		.flags = CAP_FLAG_INPUT_PORT,
++	},
++	{
++		.cap_id = DISPLAY_DELAY,
++		.min = 0,
++		.max = 0,
++		.step_or_mask = 1,
++		.value = 0,
++	},
+ 	{
+ 		.cap_id = PIPE,
+ 		/* .max, .min and .value are set via platform data */
+@@ -186,6 +202,35 @@ static const struct platform_inst_fw_cap inst_fw_cap_sm8250_enc[] = {
+ 		.flags = CAP_FLAG_OUTPUT_PORT | CAP_FLAG_MENU,
+ 		.set = iris_set_entropy_mode_gen1,
+ 	},
++	{
++		.cap_id = DEBLOCK_MODE_H264,
++		.min = V4L2_MPEG_VIDEO_H264_LOOP_FILTER_MODE_ENABLED,
++		.max = V4L2_MPEG_VIDEO_H264_LOOP_FILTER_MODE_DISABLED_AT_SLICE_BOUNDARY,
++		.step_or_mask =
++			BIT(V4L2_MPEG_VIDEO_H264_LOOP_FILTER_MODE_ENABLED) |
++			BIT(V4L2_MPEG_VIDEO_H264_LOOP_FILTER_MODE_DISABLED) |
++			BIT(V4L2_MPEG_VIDEO_H264_LOOP_FILTER_MODE_DISABLED_AT_SLICE_BOUNDARY),
++		.value = V4L2_MPEG_VIDEO_H264_LOOP_FILTER_MODE_ENABLED,
++		.hfi_id = HFI_PROPERTY_PARAM_VENC_H264_DEBLOCK_CONTROL,
++		.flags = CAP_FLAG_OUTPUT_PORT | CAP_FLAG_MENU,
++		.set = iris_set_deblock_gen1,
++	},
++	{
++		.cap_id = DEBLOCK_ALPHA_H264,
++		.min = -6,
++		.max = 6,
++		.step_or_mask = 1,
++		.value = 0,
++		.flags = CAP_FLAG_OUTPUT_PORT,
++	},
++	{
++		.cap_id = DEBLOCK_BETA_H264,
++		.min = -6,
++		.max = 6,
++		.step_or_mask = 1,
++		.value = 0,
++		.flags = CAP_FLAG_OUTPUT_PORT,
++	},
+ 	{
+ 		.cap_id = MIN_FRAME_QP_H264,
+ 		.min = MIN_QP_8BIT,
+@@ -395,6 +440,7 @@ static const struct platform_inst_fw_cap inst_fw_cap_sm8250_enc[] = {
+ };
+ 
+ static const u32 sm8250_vdec_input_config_param_default[] = {
++	HFI_PROPERTY_PARAM_VDEC_OUTPUT_ORDER,
+ 	HFI_PROPERTY_CONFIG_VIDEOCORES_USAGE,
+ 	HFI_PROPERTY_PARAM_UNCOMPRESSED_FORMAT_SELECT,
+ 	HFI_PROPERTY_PARAM_UNCOMPRESSED_PLANE_ACTUAL_CONSTRAINTS_INFO,
+@@ -612,6 +658,35 @@ static const struct platform_inst_fw_cap inst_fw_cap_gen1_ar50lt_enc[] = {
+ 		.flags = CAP_FLAG_OUTPUT_PORT | CAP_FLAG_MENU,
+ 		.set = iris_set_entropy_mode_gen1,
+ 	},
++	{
++		.cap_id = DEBLOCK_MODE_H264,
++		.min = V4L2_MPEG_VIDEO_H264_LOOP_FILTER_MODE_ENABLED,
++		.max = V4L2_MPEG_VIDEO_H264_LOOP_FILTER_MODE_DISABLED_AT_SLICE_BOUNDARY,
++		.step_or_mask =
++			BIT(V4L2_MPEG_VIDEO_H264_LOOP_FILTER_MODE_ENABLED) |
++			BIT(V4L2_MPEG_VIDEO_H264_LOOP_FILTER_MODE_DISABLED) |
++			BIT(V4L2_MPEG_VIDEO_H264_LOOP_FILTER_MODE_DISABLED_AT_SLICE_BOUNDARY),
++		.value = V4L2_MPEG_VIDEO_H264_LOOP_FILTER_MODE_ENABLED,
++		.hfi_id = HFI_PROPERTY_PARAM_VENC_H264_DEBLOCK_CONTROL,
++		.flags = CAP_FLAG_OUTPUT_PORT | CAP_FLAG_MENU,
++		.set = iris_set_deblock_gen1,
++	},
++	{
++		.cap_id = DEBLOCK_ALPHA_H264,
++		.min = -6,
++		.max = 6,
++		.step_or_mask = 1,
++		.value = 0,
++		.flags = CAP_FLAG_OUTPUT_PORT,
++	},
++	{
++		.cap_id = DEBLOCK_BETA_H264,
++		.min = -6,
++		.max = 6,
++		.step_or_mask = 1,
++		.value = 0,
++		.flags = CAP_FLAG_OUTPUT_PORT,
++	},
+ 	{
+ 		.cap_id = MIN_FRAME_QP_H264,
+ 		.min = MIN_QP_8BIT_AR50LT,
+diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
+index d3f224777c1..e82bbc36521 100644
+--- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
++++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
+@@ -630,6 +630,21 @@ iris_hfi_gen1_packet_session_set_property(struct hfi_session_set_property_pkt *p
+ 		packet->shdr.hdr.size += sizeof(*count);
+ 		break;
+ 	}
++	case HFI_PROPERTY_PARAM_VDEC_OUTPUT_ORDER: {
++		u32 *in = pdata;
++
++		switch (*in) {
++		case HFI_OUTPUT_ORDER_DECODE:
++		case HFI_OUTPUT_ORDER_DISPLAY:
++			break;
++		default:
++			return -EINVAL;
++		}
++
++		packet->data[1] = *in;
++		packet->shdr.hdr.size += sizeof(u32);
++		break;
++	}
+ 	case HFI_PROPERTY_PARAM_VDEC_MULTI_STREAM: {
+ 		struct hfi_multi_stream *in = pdata;
+ 		struct hfi_multi_stream *multi = prop_data;
+@@ -724,6 +739,25 @@ iris_hfi_gen1_packet_session_set_property(struct hfi_session_set_property_pkt *p
+ 		packet->shdr.hdr.size += sizeof(*entropy);
+ 		break;
+ 	}
++	case HFI_PROPERTY_PARAM_VENC_H264_DEBLOCK_CONTROL: {
++		struct hfi_h264_db_control *db = prop_data;
++		struct hfi_h264_db_control *in = pdata;
++
++		switch (in->mode) {
++		case HFI_H264_DB_MODE_DISABLE:
++		case HFI_H264_DB_MODE_SKIP_SLICE_BOUNDARY:
++		case HFI_H264_DB_MODE_ALL_BOUNDARY:
++			break;
++		default:
++			return -EINVAL;
++		}
++
++		db->mode = in->mode;
++		db->slice_alpha_offset = in->slice_alpha_offset;
++		db->slice_beta_offset = in->slice_beta_offset;
++		packet->shdr.hdr.size += sizeof(*db);
++		break;
++	}
+ 	case HFI_PROPERTY_PARAM_VENC_SESSION_QP_RANGE_V2: {
+ 		struct hfi_quantization_range_v2 *range = prop_data;
+ 		struct hfi_quantization_range_v2 *in = pdata;
+@@ -1330,6 +1364,19 @@ static int iris_hfi_gen1_set_signal_info(struct iris_inst *inst, u32 plane)
+ 	return hfi_gen1_set_property(inst, ptype, &info, sizeof(info));
+ }
+ 
++static int iris_hfi_gen1_set_output_order(struct iris_inst *inst, u32 plane)
++{
++	struct platform_inst_fw_cap *cap = &inst->fw_caps[DISPLAY_DELAY_ENABLE];
++	u32 order = cap->value ? HFI_OUTPUT_ORDER_DECODE : HFI_OUTPUT_ORDER_DISPLAY;
++
++	/* Leave the firmware default unchanged unless userspace sets the control. */
++	if (!(cap->flags & CAP_FLAG_CLIENT_SET))
++		return 0;
++
++	return hfi_gen1_set_property(inst, HFI_PROPERTY_PARAM_VDEC_OUTPUT_ORDER,
++				     &order, sizeof(order));
++}
++
+ static int iris_hfi_gen1_session_set_config_params(struct iris_inst *inst, u32 plane)
+ {
+ 	struct iris_hfi_prop_type_handle const *handler = NULL;
+@@ -1340,6 +1387,8 @@ static int iris_hfi_gen1_session_set_config_params(struct iris_inst *inst, u32 p
+ 	int ret;
+ 
+ 	static const struct iris_hfi_prop_type_handle vdec_prop_type_handle_inp_arr[] = {
++		{HFI_PROPERTY_PARAM_VDEC_OUTPUT_ORDER,
++			iris_hfi_gen1_set_output_order},
+ 		{HFI_PROPERTY_PARAM_FRAME_SIZE,
+ 			iris_hfi_gen1_set_resolution},
+ 		{HFI_PROPERTY_CONFIG_VIDEOCORES_USAGE,
+diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_defines.h b/drivers/media/platform/qcom/iris/iris_hfi_gen1_defines.h
+index 9e891145ef4..10c3d19b970 100644
+--- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_defines.h
++++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_defines.h
+@@ -69,7 +69,11 @@
+ 
+ #define HFI_PROPERTY_CONFIG_BUFFER_REQUIREMENTS		0x202001
+ 
++#define HFI_PROPERTY_PARAM_VDEC_OUTPUT_ORDER		0x1203005
+ #define HFI_PROPERTY_PARAM_VDEC_DPB_COUNTS		0x120300e
++
++#define HFI_OUTPUT_ORDER_DISPLAY			0x1000001
++#define HFI_OUTPUT_ORDER_DECODE				0x1000002
+ #define HFI_PROPERTY_CONFIG_VDEC_ENTROPY		0x1204004
+ 
+ #define HFI_BUFFER_INPUT				0x1
+@@ -457,6 +461,16 @@ struct hfi_bitrate {
+ 	u32 layer_id;
+ };
+ 
++#define HFI_H264_DB_MODE_DISABLE		0x1
++#define HFI_H264_DB_MODE_SKIP_SLICE_BOUNDARY	0x2
++#define HFI_H264_DB_MODE_ALL_BOUNDARY		0x3
++
++struct hfi_h264_db_control {
++	u32 mode;
++	s32 slice_alpha_offset;
++	s32 slice_beta_offset;
++};
++
+ #define HFI_H264_CABAC_MODEL_0			0x1
+ 
+ struct hfi_h264_entropy_control {
+diff --git a/drivers/media/platform/qcom/iris/iris_platform_common.h b/drivers/media/platform/qcom/iris/iris_platform_common.h
+index d009fa1b09c..43cbe1bb8e7 100644
+--- a/drivers/media/platform/qcom/iris/iris_platform_common.h
++++ b/drivers/media/platform/qcom/iris/iris_platform_common.h
+@@ -158,6 +158,9 @@ enum platform_inst_fw_cap_type {
+ 	FRAME_RC_ENABLE,
+ 	GOP_SIZE,
+ 	ENTROPY_MODE,
++	DEBLOCK_MODE_H264,
++	DEBLOCK_ALPHA_H264,
++	DEBLOCK_BETA_H264,
+ 	MIN_FRAME_QP_H264,
+ 	MIN_FRAME_QP_HEVC,
+ 	MAX_FRAME_QP_H264,
+@@ -212,6 +215,8 @@ enum platform_inst_fw_cap_type {
+ 	SLICE_MAX_BYTES,
+ 	SLICE_MAX_MB,
+ 	HDR10_STATIC_INFO,
++	DISPLAY_DELAY_ENABLE,
++	DISPLAY_DELAY,
+ 	INST_FW_CAP_MAX,
+ };
+ 
+diff --git a/drivers/media/platform/qcom/iris/iris_vidc.c b/drivers/media/platform/qcom/iris/iris_vidc.c
+index b7499e21d40..1b891b184a5 100644
+--- a/drivers/media/platform/qcom/iris/iris_vidc.c
++++ b/drivers/media/platform/qcom/iris/iris_vidc.c
+@@ -154,6 +154,8 @@ iris_m2m_queue_init(void *priv, struct vb2_queue *src_vq, struct vb2_queue *dst_
+ 	dst_vq->drv_priv = inst;
+ 	dst_vq->buf_struct_size = sizeof(struct iris_buffer);
+ 	dst_vq->min_reqbufs_allocation = MIN_BUFFERS;
++	if (inst->domain == DECODER)
++		dst_vq->max_num_buffers = DEFAULT_MAX_HOST_BUF_COUNT;
+ 	dst_vq->dev = inst->core->dev;
+ 	dst_vq->lock = &inst->ctx_q_lock;
+ 
+-- 
+2.53.0
+
