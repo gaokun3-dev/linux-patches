@@ -49,7 +49,8 @@ A "Patch: <patch-path>" trailer is appended to each commit to record its source.
   git.kernel.org, sends the whole baseline instead. The index still lists
   every file of the baseline, so the commits are the same as in a
   full checkout. The tree must be new or empty, or a non-cone sparse checkout,
-  such as one an earlier --sparse replay left, whose patterns are extended.
+  such as one an earlier --sparse replay left, whose patterns are extended. A
+  new sparse tree also skips the index checksum (index.skipHash).
 --branch: point this branch of the kernel tree at the result, moving it if it
   already exists.
 --tag: tag the result with this name. CI uses <tree branch>-<first 12
@@ -185,6 +186,10 @@ def sparse_checkout(tgit, tree, series):
         if patterns:
             tgit("sparse-checkout", "add", "--stdin", input=b"\n".join(patterns) + b"\n", text=False)
     else:
+        # The index still lists all files of the baseline (about 10 MB for
+        # the kernel), and git hashes all of it on every index write, several
+        # per patch. The hash only guards the file against corruption.
+        tgit("config", "index.skipHash", "true")
         tgit("sparse-checkout", "set", "--no-cone", "--stdin",
              input=b"\n".join(patterns) + b"\n", text=False)
 
