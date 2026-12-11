@@ -211,6 +211,7 @@ patches/input/0025-Input-himax-spi-drop-frames-that-fail-the-checksum-and-re-ini
 patches/input/0026-Input-himax-spi-keep-a-tap-locked-while-its-signal-collapses.patch
 patches/input/0027-Input-himax-spi-let-the-IC-idle-while-nothing-touches-the-panel.patch
 patches/input/0028-Input-himax-spi-return-a-failed-register-write-as-an-error.patch
+patches/input/0029-Input-hx83121a-withhold-pen-anchors-that-sit-on-a-finger.patch
 patches/dts/0001-arm64-dts-qcom-sc8280xp-Add-memory-region-for-audio-PD.patch
 patches/dts/0002-arm64-dts-qcom-sc8280xp-add-MDSS-registers-interconnect.patch
 patches/dts/0003-arm64-dts-qcom-sc8208xp-move-dsi1_phy-before-dsi1.patch
