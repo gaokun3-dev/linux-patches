@@ -5,3 +5,4 @@ flavors/desktop/patches/sched/0001-sched-fair-add-BORE-7.0.1-Burst-Oriented-Resp
 flavors/desktop/patches/net/0001-tcp-bbr3-add-BBRv3-congestion-control.patch
 flavors/desktop/patches/net/0002-bbr-Fix-bbr-name-to-bbr3.patch
 flavors/desktop/patches/dts/0039-arm64-dts-qcom-sc8280xp-huawei-gaokun3-enable-DisplayPort-audio.patch
+flavors/desktop/patches/dts/0043-arm64-configs-gaokun3-build-BBRv3-and-name-the-desktop-kernel.patch

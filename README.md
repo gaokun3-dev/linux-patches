@@ -9,7 +9,7 @@ Mainline Linux kernel patch queue for the Huawei MateBook E Go 2022 / 2023 with 
 | `base.conf` | Pinned upstream kernel baseline (`BASE_TAG`, `BASE_COMMIT`, `BASE_URL`) |
 | `series` | The common series: patches every target needs, in application order |
 | `patches/<subsystem>/` | Patches numbered from `0001` per subsystem (disjoint file sets) |
-| `flavors/<flavor>/` | Patches and config scripts that only one target needs: its own `series`, applied after the common series, `patches/<subsystem>/` and `config/` (on this branch: `android`, with `kernel-config-android.sh` and `kernel-config-7.4.sh`, and `desktop`, for desktop Linux distributions, with `kernel-config-desktop.sh`) |
+| `flavors/<flavor>/` | Patches and config scripts that only one target needs: its own `series`, applied after the common series, `patches/<subsystem>/` and, if the flavor needs them, `config/` (on this branch: `android`, with `kernel-config-android.sh` and `kernel-config-7.4.sh`, and `desktop`, for desktop Linux distributions, which changes `gaokun3_defconfig` with a patch instead) |
 | `scripts/` | Queue tooling (`replay.py`, `refresh.py`, `check.py`) |
 
 ## Replay
@@ -25,14 +25,11 @@ Applies `series`, then with `--flavor` the flavor's series (for example `--flavo
 
 ## Configuration
 
-Starting from an existing `.config` (such as `make ARCH=arm64 O=<kout> gaokun3_defconfig`), run the flavor's config scripts in order from the kernel source root:
+Start from `make ARCH=arm64 O=<kout> gaokun3_defconfig`. The desktop flavor changes `gaokun3_defconfig` itself, so a tree replayed with it, such as `linux-7.4.y-gaokun-desktop`, needs nothing more. For android, run the flavor's config scripts in order from the kernel source root:
 
 ```sh
-# android
 bash <repo>/flavors/android/config/kernel-config-android.sh <kout>
 bash <repo>/flavors/android/config/kernel-config-7.4.sh <kout>
-# desktop
-bash <repo>/flavors/desktop/config/kernel-config-desktop.sh <kout>
 ```
 
 Each script runs `olddefconfig` and verifies its required options.
