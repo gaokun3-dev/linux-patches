@@ -30,18 +30,18 @@ Signed-off-by: Gray David <3059305632@qq.com>
  multiport QMP PHYs put their 21.8 mA vdda-phy load on vreg_l1b and
  vreg_l8d (the HS PHYs there set none) and the regulator core voted
  these rails into LPM, the PM8350 NLDOs switching to HPM only from
- 30 mA; updated the vreg_l9d and vreg_l4b comments; tested these
- changes on gaokun3 without the pipe_clk change]
+ 30 mA; updated the vreg_l9d comment; tested these changes on gaokun3
+ without the pipe_clk change]
 Signed-off-by: Akisaira <akisaira@outlook.com>
 Assisted-by: Claude:claude-opus-5-5
 Origin: local
 Upstream-Status: Pending
 ---
- .../boot/dts/qcom/sc8280xp-huawei-gaokun3.dts | 67 ++++++++-----------
- 1 file changed, 28 insertions(+), 39 deletions(-)
+ .../boot/dts/qcom/sc8280xp-huawei-gaokun3.dts | 54 ++++++++-----------
+ 1 file changed, 21 insertions(+), 33 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-index bc2967634cb0..36499e698aac 100644
+index c6e03d38b1d4..2d685a9e5840 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 @@ -570,9 +570,6 @@ vreg_l1b: ldo1 {
@@ -54,27 +54,7 @@ index bc2967634cb0..36499e698aac 100644
  		};
  
  		vreg_l2b: ldo2 {
-@@ -600,12 +597,13 @@ vreg_l4b: ldo4 {
- 			regulator-max-microvolt = <912000>;
- 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
- 			/*
--			 * usb_1_qmpphy is its only consumer here, but port1's
--			 * USB2 side needs it too: mainline also has usb_1_hsphy
--			 * on this rail. Without this, every forced combo PHY
--			 * re-initialisation (orientation or mode switch) turns
--			 * it off, and USB2 on port1 can stop seeing any plug
--			 * or unplug until reboot.
-+			 * usb_1_hsphy and usb_1_qmpphy use it. While
-+			 * usb_1_qmpphy was its only consumer, every forced
-+			 * combo PHY re-initialisation (orientation or mode
-+			 * switch) turned it off, and USB2 on port1 could stop
-+			 * seeing any plug or unplug until reboot. The HS PHY's
-+			 * reference now keeps it on; always-on stays until
-+			 * port1 has been tested without it.
- 			 */
- 			regulator-always-on;
- 			// HACK: wrongly voting for LPM may block DP Alt
-@@ -745,9 +743,6 @@ vreg_l8d: ldo8 {
+@@ -736,9 +733,6 @@ vreg_l8d: ldo8 {
  			regulator-min-microvolt = <912000>;
  			regulator-max-microvolt = <912000>;
  			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
@@ -84,7 +64,7 @@ index bc2967634cb0..36499e698aac 100644
  		};
  
  		vreg_l9d: ldo9 {
-@@ -756,14 +751,12 @@ vreg_l9d: ldo9 {
+@@ -747,14 +741,12 @@ vreg_l9d: ldo9 {
  			regulator-max-microvolt = <912000>;
  			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
  			/*
@@ -105,7 +85,7 @@ index bc2967634cb0..36499e698aac 100644
  			 */
  			regulator-always-on;
  			// HACK: wrongly voting for LPM may block DP Alt
-@@ -771,17 +764,13 @@ vreg_l9d: ldo9 {
+@@ -762,17 +754,13 @@ vreg_l9d: ldo9 {
  			// regulator-allowed-modes = <RPMH_REGULATOR_MODE_LPM
  			// 			   RPMH_REGULATOR_MODE_HPM>;
  		};
@@ -124,7 +104,7 @@ index bc2967634cb0..36499e698aac 100644
  	};
  	/* pmr735a
  	 * "PPP_RESOURCE_ID_SMPS3_E" / s3e
-@@ -1554,7 +1543,7 @@ &usb_0_dwc3_hs {
+@@ -1545,7 +1533,7 @@ &usb_0_dwc3_hs {
  };
  
  &usb_0_hsphy {
@@ -133,7 +113,7 @@ index bc2967634cb0..36499e698aac 100644
  	vdda18-supply = <&vreg_l1c>;
  	vdda33-supply = <&vreg_l7d>;
  
-@@ -1562,8 +1551,8 @@ &usb_0_hsphy {
+@@ -1553,8 +1541,8 @@ &usb_0_hsphy {
  };
  
  &usb_0_qmpphy {
@@ -144,7 +124,7 @@ index bc2967634cb0..36499e698aac 100644
  
  	mode-switch;
  	orientation-switch;
-@@ -1592,7 +1581,7 @@ &usb_1_dwc3_hs {
+@@ -1583,7 +1571,7 @@ &usb_1_dwc3_hs {
  };
  
  &usb_1_hsphy {
@@ -153,7 +133,7 @@ index bc2967634cb0..36499e698aac 100644
  	vdda18-supply = <&vreg_l1c>;
  	vdda33-supply = <&vreg_l13c>;
  
-@@ -1600,8 +1589,8 @@ &usb_1_hsphy {
+@@ -1591,8 +1579,8 @@ &usb_1_hsphy {
  };
  
  &usb_1_qmpphy {
@@ -164,7 +144,7 @@ index bc2967634cb0..36499e698aac 100644
  
  	mode-switch;
  	orientation-switch;
-@@ -1622,7 +1611,7 @@ &usb_2 {
+@@ -1613,7 +1601,7 @@ &usb_2 {
  };
  
  &usb_2_hsphy0 {
@@ -173,7 +153,7 @@ index bc2967634cb0..36499e698aac 100644
  	vdda18-supply = <&vreg_l1c>;
  	vdda33-supply = <&vreg_l7d>;
  
-@@ -1630,7 +1619,7 @@ &usb_2_hsphy0 {
+@@ -1621,7 +1609,7 @@ &usb_2_hsphy0 {
  };
  
  &usb_2_hsphy1 {
@@ -182,7 +162,7 @@ index bc2967634cb0..36499e698aac 100644
  	vdda18-supply = <&vreg_l1c>;
  	vdda33-supply = <&vreg_l7d>;
  
-@@ -1638,7 +1627,7 @@ &usb_2_hsphy1 {
+@@ -1629,7 +1617,7 @@ &usb_2_hsphy1 {
  };
  
  &usb_2_hsphy2 {
@@ -191,7 +171,7 @@ index bc2967634cb0..36499e698aac 100644
  	vdda18-supply = <&vreg_l8c>;
  	vdda33-supply = <&vreg_l2d>;
  
-@@ -1646,7 +1635,7 @@ &usb_2_hsphy2 {
+@@ -1637,7 +1625,7 @@ &usb_2_hsphy2 {
  };
  
  &usb_2_hsphy3 {
@@ -200,7 +180,7 @@ index bc2967634cb0..36499e698aac 100644
  	vdda18-supply = <&vreg_l8c>;
  	vdda33-supply = <&vreg_l2d>;
  
-@@ -1654,15 +1643,15 @@ &usb_2_hsphy3 {
+@@ -1645,15 +1633,15 @@ &usb_2_hsphy3 {
  };
  
  &usb_2_qmpphy0 {

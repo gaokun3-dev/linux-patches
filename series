@@ -229,7 +229,6 @@ patches/dts/0017-arm64-dts-gaokun3-vreg-l9d-always-on.patch
 patches/dts/0018-arm64-dts-gaokun3-EC-IRQ-as-wakeup-source.patch
 patches/dts/0019-arm64-dts-gaokun3-map-the-speaker-ports-statically.patch
 patches/dts/0020-arm64-dts-gaokun3-add-the-panel-ID-pins.patch
-patches/dts/0021-arm64-dts-gaokun3-vreg-l4b-always-on.patch
 patches/dts/0022-arm64-dts-gaokun3-lower-the-DMIC-clock-to-3.2-MHz.patch
 patches/dts/0023-arm64-dts-qcom-sc8280xp-huawei-gaokun3-keep-VCC_WLAN_3R9-on.patch
 patches/dts/0024-arm64-dts-qcom-sc8280xp-huawei-gaokun3-move-wake-gpios-to-the-Wi-Fi-node.patch
