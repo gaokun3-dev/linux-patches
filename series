@@ -64,7 +64,6 @@ patches/ec-usb/0023-usb-typec-ucsi-huawei_gaokun-retry-the-initialization-after-
 patches/ec-usb/0024-usb-typec-ucsi-huawei_gaokun-check-ucsi-ntfy-before-handling-USB-events.patch
 patches/ec-usb/0025-usb-xhci-fail-system-suspend-while-a-USB2-port-is-resuming.patch
 patches/ec-usb/0026-usb-dwc3-qcom-legacy-don-t-lose-a-remote-wakeup-during-system-suspend.patch
-patches/ec-usb/0027-phy-qcom-qmp-combo-park-pipe_clk-on-ref-clock-during-Type-C-force-cycles.patch
 patches/drm/0001-drm-msm-dsi-avoid-link-clock-toggles-during-active-video-cmd-xfer.patch
 patches/drm/0002-drm-panel-himax-hx83121a-enable-DSC-by-default.patch
 patches/drm/0003-drm-msm-dpu-fix-DSC-timing-width-truncation.patch
