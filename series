@@ -249,6 +249,7 @@ patches/dts/0038-arm64-dts-qcom-sc8280xp-enable-Adreno-ACD.patch
 patches/dts/0039-arm64-dts-qcom-sc8280xp-huawei-gaokun3-enable-DisplayPort-audio.patch
 patches/dts/0040-arm64-configs-gaokun3-enable-fingerprint-camera-flash-and-ALSA-sequencer.patch
 patches/dts/0041-arm64-configs-gaokun3-enable-NTFS3-TPROXY-and-zstd-for-zram.patch
+patches/dts/0042-arm64-dts-qcom-sc8280xp-huawei-gaokun3-fix-USB-HS-QMP-PHY-regulator-supplies.patch
 patches/fingerprint/0001-firmware-qcom-scm-qseecom-app-load-shutdown-listener.patch
 patches/fingerprint/0002-firmware-qcom-gaokun3-fingerprint-ioctl.patch
 patches/fingerprint/0003-firmware-qcom-gaokun3-fpcmd-add-the-Goodix-GDIX5125-sensor.patch
