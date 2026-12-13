@@ -1,0 +1,73 @@
+From: Konrad Dybcio <konrad.dybcio@oss.qualcomm.com>
+Subject: [PATCH] phy: qcom: qmp-combo: Make v4/v5 targets use the right clamp
+
+The clamp in PCS_MISC may or may not exist on some of these targets,
+but in any case it's not the right one to assert. Switch over to the
+one the hardware programming guide calls for.
+
+Signed-off-by: Konrad Dybcio <konrad.dybcio@oss.qualcomm.com>
+Reviewed-by: Abel Vesa <abel.vesa@oss.qualcomm.com>
+Reviewed-by: Manivannan Sadhasivam <manivannan.sadhasivam@oss.qualcomm.com>
+Link: https://patch.msgid.link/20261102-topic-qmp_aon_clamp-v1-2-141c2cb6cdf6@oss.qualcomm.com
+Signed-off-by: Vinod Koul <vkoul@kernel.org>
+Origin: backport, https://git.kernel.org/pub/scm/linux/kernel/git/phy/linux-phy.git/commit/?id=ff2aca40e0d58c4f7f4fbddcb95f15d7d983af05
+Upstream-Status: Backport [phy next, ff2aca40e0d5]
+---
+ drivers/phy/qualcomm/phy-qcom-qmp-combo.c  | 7 ++++++-
+ drivers/phy/qualcomm/phy-qcom-qmp-pcs-v5.h | 1 +
+ 2 files changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/phy/qualcomm/phy-qcom-qmp-combo.c b/drivers/phy/qualcomm/phy-qcom-qmp-combo.c
+index 11936c953f..98551cb02a 100644
+--- a/drivers/phy/qualcomm/phy-qcom-qmp-combo.c
++++ b/drivers/phy/qualcomm/phy-qcom-qmp-combo.c
+@@ -159,7 +159,7 @@ static const unsigned int qmp_v45_usb3phy_regs_layout[QPHY_LAYOUT_SIZE] = {
+ 	[QPHY_PCS_AUTONOMOUS_MODE_CTRL]	= QPHY_V4_PCS_USB3_AUTONOMOUS_MODE_CTRL,
+ 	[QPHY_PCS_LFPS_RXTERM_IRQ_CLEAR] = QPHY_V4_PCS_USB3_LFPS_RXTERM_IRQ_CLEAR,
+ 
+-	[QPHY_PCS_MISC_CLAMP_ENABLE]	= QPHY_V4_PCS_MISC_CLAMP_ENABLE,
++	[QPHY_PCS_CLAMP_ENABLE]		= QPHY_V4_PCS_CLAMP_ENABLE,
+ 
+ 	[QPHY_COM_RESETSM_CNTRL]	= QSERDES_V4_COM_RESETSM_CNTRL,
+ 	[QPHY_COM_C_READY_STATUS]	= QSERDES_V4_COM_C_READY_STATUS,
+@@ -186,6 +186,7 @@ static const unsigned int qmp_v5_5nm_usb3phy_regs_layout[QPHY_LAYOUT_SIZE] = {
+ 	[QPHY_PCS_AUTONOMOUS_MODE_CTRL]	= QPHY_V5_PCS_USB3_AUTONOMOUS_MODE_CTRL,
+ 	[QPHY_PCS_LFPS_RXTERM_IRQ_CLEAR] = QPHY_V5_PCS_USB3_LFPS_RXTERM_IRQ_CLEAR,
+ 
++	[QPHY_PCS_CLAMP_ENABLE]		= QPHY_V5_PCS_CLAMP_ENABLE,
+ 	[QPHY_PCS_MISC_CLAMP_ENABLE]	= QPHY_V5_PCS_MISC_CLAMP_ENABLE,
+ 
+ 	[QPHY_COM_RESETSM_CNTRL]	= QSERDES_V5_COM_RESETSM_CNTRL,
+@@ -4685,6 +4686,8 @@ static void qmp_combo_enable_autonomous_mode(struct qmp_combo *qmp)
+ 			qphy_clrbits(pcs_aon, cfg->regs[QPHY_PCS_USB4_CLAMP_ENABLE], CLAMP_EN);
+ 		else
+ 			qphy_clrbits(pcs_aon, cfg->regs[QPHY_PCS_CLAMP_ENABLE], CLAMP_EN);
++	} else if (cfg->regs[QPHY_PCS_CLAMP_ENABLE]) {
++		qphy_clrbits(qmp->pcs, cfg->regs[QPHY_PCS_CLAMP_ENABLE], CLAMP_EN);
+ 	} else if (pcs_misc) {
+ 		qphy_clrbits(pcs_misc, cfg->regs[QPHY_PCS_MISC_CLAMP_ENABLE], CLAMP_EN);
+ 	}
+@@ -4703,6 +4706,8 @@ static void qmp_combo_disable_autonomous_mode(struct qmp_combo *qmp)
+ 			qphy_setbits(pcs_aon, cfg->regs[QPHY_PCS_USB4_CLAMP_ENABLE], CLAMP_EN);
+ 		else
+ 			qphy_setbits(pcs_aon, cfg->regs[QPHY_PCS_CLAMP_ENABLE], CLAMP_EN);
++	} else if (cfg->regs[QPHY_PCS_CLAMP_ENABLE]) {
++		qphy_setbits(qmp->pcs, cfg->regs[QPHY_PCS_CLAMP_ENABLE], CLAMP_EN);
+ 	} else if (pcs_misc) {
+ 		qphy_setbits(pcs_misc, cfg->regs[QPHY_PCS_MISC_CLAMP_ENABLE], CLAMP_EN);
+ 	}
+diff --git a/drivers/phy/qualcomm/phy-qcom-qmp-pcs-v5.h b/drivers/phy/qualcomm/phy-qcom-qmp-pcs-v5.h
+index 36cc80bb90..1d1688b3d7 100644
+--- a/drivers/phy/qualcomm/phy-qcom-qmp-pcs-v5.h
++++ b/drivers/phy/qualcomm/phy-qcom-qmp-pcs-v5.h
+@@ -11,6 +11,7 @@
+ #define QPHY_V5_PCS_PCS_STATUS1				0x014
+ #define QPHY_V5_PCS_POWER_DOWN_CONTROL			0x040
+ #define QPHY_V5_PCS_START_CONTROL			0x044
++#define QPHY_V5_PCS_CLAMP_ENABLE			0x08c
+ #define QPHY_V5_PCS_LOCK_DETECT_CONFIG1			0x0c4
+ #define QPHY_V5_PCS_LOCK_DETECT_CONFIG2			0x0c8
+ #define QPHY_V5_PCS_LOCK_DETECT_CONFIG3			0x0cc
+-- 
+2.53.0
+
