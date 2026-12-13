@@ -1,0 +1,102 @@
+From: Akisaira <akisaira@outlook.com>
+Subject: [PATCH] wifi: ath11k: suspend without WoWLAN for hibernation
+
+Commit 32d93b51bc7e ("wifi: ath11k: choose default PM policy for
+hibernation") selects the default, non-WoWLAN PM policy for
+hibernation, because firmware left in WoWLAN mode needs power that
+hibernation removes once the image is written. The policy only takes
+effect when mac80211 has stopped the device, though:
+ath11k_core_continue_suspend_resume() skips the core suspend while the
+radio is on. When userspace has configured WoWLAN triggers, as Android
+always does, mac80211 suspends with WoWLAN for hibernation too, and
+ath11k_wow_op_suspend() puts the firmware into WoW for an image that is
+then restored after a power cycle.
+
+With a PCIe controller that is powered down at freeze, as commit
+ccbe1fc382fb ("PCI: qcom: Power the controller down when hibernating")
+in linux-next does, the firmware is lost already while the hibernation
+image is being created: on thaw or restore the driver finds it in RDDM
+or SYS_ERR, reports a crash during suspend and goes through crash
+recovery on every hibernation, until the recovery backs off.
+
+Record hibernation in the PM notifier and decline WoWLAN in
+ath11k_wow_op_suspend() while it lasts. cfg80211 then disconnects and
+suspends again without WoWLAN, mac80211 stops the device, and
+ath11k_core_suspend_late() powers the firmware down under the default
+policy; resume powers it up again and mac80211 reconfigures the
+device. A crash that is already pending keeps the WoW path, whose reset
+after the resume also restarts the queues that crash recovery stopped:
+a resume without WoW does not. Like the other suspends without WoWLAN,
+this does not cover a crash during the disconnect itself. Suspend to
+idle and suspend to RAM keep WoWLAN.
+
+Tested-on: WCN6855 hw2.1 PCI WLAN.HSP.1.1-03125-QCAHSPSWPL_V1_V2_SILICONZ_LITE-3.6510.41
+
+Assisted-by: Claude:claude-opus-5-5
+Origin: local
+Upstream-Status: Pending
+---
+ drivers/net/wireless/ath/ath11k/core.c |  2 ++
+ drivers/net/wireless/ath/ath11k/core.h |  2 ++
+ drivers/net/wireless/ath/ath11k/wow.c  | 18 ++++++++++++++++++
+ 3 files changed, 22 insertions(+)
+
+diff --git a/drivers/net/wireless/ath/ath11k/core.c b/drivers/net/wireless/ath/ath11k/core.c
+index 74127aa5a554..ac616e3cc015 100644
+--- a/drivers/net/wireless/ath/ath11k/core.c
++++ b/drivers/net/wireless/ath/ath11k/core.c
+@@ -2861,10 +2861,12 @@ static int ath11k_core_pm_notify(struct notifier_block *nb,
+ 		break;
+ 	case PM_HIBERNATION_PREPARE:
+ 		ab->actual_pm_policy = ATH11K_PM_DEFAULT;
++		set_bit(ATH11K_FLAG_HIBERNATION, &ab->dev_flags);
+ 		set_bit(ATH11K_FLAG_SYSTEM_SUSPEND, &ab->dev_flags);
+ 		break;
+ 	case PM_POST_SUSPEND:
+ 	case PM_POST_HIBERNATION:
++		clear_bit(ATH11K_FLAG_HIBERNATION, &ab->dev_flags);
+ 		clear_bit(ATH11K_FLAG_SYSTEM_SUSPEND, &ab->dev_flags);
+ 		/* Pairs with the barrier in ath11k_core_schedule_reset(). */
+ 		smp_mb__after_atomic();
+diff --git a/drivers/net/wireless/ath/ath11k/core.h b/drivers/net/wireless/ath/ath11k/core.h
+index 3dca739cee28..b36e045aa8af 100644
+--- a/drivers/net/wireless/ath/ath11k/core.h
++++ b/drivers/net/wireless/ath/ath11k/core.h
+@@ -305,6 +305,8 @@ enum ath11k_dev_flags {
+ 	ATH11K_FLAG_SYSTEM_SUSPEND,
+ 	/* a firmware crash waits for a system suspend to end, or for its reset */
+ 	ATH11K_FLAG_CRASH_PENDING,
++	/* from PM_HIBERNATION_PREPARE until PM_POST_HIBERNATION */
++	ATH11K_FLAG_HIBERNATION,
+ };
+ 
+ enum ath11k_monitor_flags {
+diff --git a/drivers/net/wireless/ath/ath11k/wow.c b/drivers/net/wireless/ath/ath11k/wow.c
+index cf4b2c1291e8..1cf541025be2 100644
+--- a/drivers/net/wireless/ath/ath11k/wow.c
++++ b/drivers/net/wireless/ath/ath11k/wow.c
+@@ -752,6 +752,24 @@ int ath11k_wow_op_suspend(struct ieee80211_hw *hw,
+ 	bool rings_ready;
+ 	int ret;
+ 
++	/*
++	 * Hibernation powers the device off once the image is written, so
++	 * firmware left in WoW does not survive it. Decline WoWLAN: cfg80211
++	 * then disconnects and suspends again without it, mac80211 stops the
++	 * device, and ath11k_core_suspend_late() powers it down under the
++	 * default policy that ath11k_core_pm_notify() selects for hibernation.
++	 * A firmware that has crashed already takes the path below instead,
++	 * whose reset after the resume also restarts the queues that crash
++	 * recovery has stopped.
++	 */
++	if (test_bit(ATH11K_FLAG_HIBERNATION, &ar->ab->dev_flags) &&
++	    !test_bit(ATH11K_FLAG_CRASH_PENDING, &ar->ab->dev_flags)) {
++		mutex_lock(&ar->conf_mutex);
++		ar->wow.declined = 0;
++		mutex_unlock(&ar->conf_mutex);
++		return 1;
++	}
++
+ 	ret = ath11k_mac_wait_tx_complete(ar);
+ 	if (ret) {
+ 		ath11k_warn(ar->ab, "failed to wait tx complete: %d\n", ret);

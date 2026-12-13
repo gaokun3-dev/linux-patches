@@ -17,6 +17,12 @@ patches/pcie-pm/0007-PCI-dwc-abort-suspend-when-a-device-has-signalled-PME.patch
 patches/pcie-pm/0008-cpuidle-psci-wait-after-a-denied-cluster-request-in-s2idle.patch
 patches/pcie-pm/0009-PM-sleep-disarm-wake-IRQs-before-resuming-device-IRQs.patch
 patches/pcie-pm/0010-PCI-qcom-Override-NO_SNOOP-attribute-for-SC8280XP-platforms.patch
+patches/pcie-pm/0011-PCI-host-common-Fix-early-bus-walk-exit-in-d3cold_possible.patch
+patches/pcie-pm/0012-PCI-dwc-Force-L2-link-entry-on-shutdown-reboot-without-D3cold-check.patch
+patches/pcie-pm/0013-PCI-dwc-Add-dw_pcie_mask_msi-to-mask-chained-MSI-without-freeing-domain.patch
+patches/pcie-pm/0014-PCI-qcom-Implement-shutdown-callback.patch
+patches/pcie-pm/0015-PCI-qcom-Power-the-controller-down-when-hibernating.patch
+patches/pcie-pm/0016-PCI-qcom-Power-the-devices-off-when-hibernating.patch
 patches/wifi/0001-Bluetooth-btqca-only-set-USE_BDADDR_PROPERTY-when-address-is-all-zero.patch
 patches/wifi/0002-bus-mhi-keep-firmware-images-across-power-cycles-for-ath11k.patch
 patches/wifi/0003-wifi-ath11k-keep-the-HAL-when-crash-recovery-fails.patch
@@ -41,6 +47,7 @@ patches/wifi/0021-wifi-ath11k-clear-CRASH_FLUSH-only-after-recovery-rebuilds-the
 patches/wifi/0022-wifi-ath11k-cover-a-restart-that-fails-and-a-suspend-that-fails-after-it.patch
 patches/wifi/0023-wifi-ath11k-handle-a-failed-power-up-in-a-reset.patch
 patches/wifi/0025-wifi-ath11k-report-the-boottime-of-beacons-and-probe-responses.patch
+patches/wifi/0028-wifi-ath11k-suspend-without-WoWLAN-for-hibernation.patch
 patches/ec-usb/0001-platform-arm64-huawei-gaokun-ec-fix-suspend-resume-ordering.patch
 patches/ec-usb/0002-power-supply-gaokun-fix-battery-_STA-handling.patch
 patches/ec-usb/0003-platform-arm64-huawei-gaokun-ec-introduce-EC-enable-pin.patch
