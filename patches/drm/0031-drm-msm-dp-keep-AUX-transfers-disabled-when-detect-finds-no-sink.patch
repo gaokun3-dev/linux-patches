@@ -1,0 +1,53 @@
+From: Xilin Wu <sophon@radxa.com>
+Subject: [PATCH] drm/msm/dp: keep AUX transfers disabled when detect finds no
+ sink
+
+msm_dp_bridge_detect() enables the AUX transfers to probe the sink, but
+when there is none it only disables them again if it also initialized
+the PHY itself. Right after an unplug, the connector is probed while the
+link of the removed sink, and so the PHY, is still up. The transfers then
+stay enabled, and the DSC and FEC writes of the following link teardown
+run into AUX timeouts and retries instead of failing at once, stalling
+the commit, and every display, for about 4 seconds:
+
+  [drm:drm_dp_dpcd_write] dpu_dp_aux: 0x00160 AUX <- (ret=-110)
+  [drm:msm_dp_ctrl_set_sink_dsc] failed to disable sink DSC, ret=-110
+  [drm:drm_dp_dpcd_write] dpu_dp_aux: 0x00120 AUX <- (ret=-110)
+  [drm:msm_dp_ctrl_set_sink_fec_ready] failed to disable sink FEC, ret=-110
+
+Always disable the transfers when no sink was found.
+
+Fixes: 3ea2d1c3d154 ("drm/msm/dp: turn link_ready into plugged")
+Signed-off-by: Xilin Wu <sophon@radxa.com>
+[Akisaira: ported to v7.4, where the !plugged branch has no put_count]
+Origin: other, https://github.com/strongtz/linux-radxa-qcom/commit/cebdae902acd847efc5a3e49a8cfc3104616212e
+Upstream-Status: Pending
+---
+ drivers/gpu/drm/msm/dp/dp_display.c | 10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/gpu/drm/msm/dp/dp_display.c b/drivers/gpu/drm/msm/dp/dp_display.c
+index 7afb4a35e6..f74102fcc0 100644
+--- a/drivers/gpu/drm/msm/dp/dp_display.c
++++ b/drivers/gpu/drm/msm/dp/dp_display.c
+@@ -1011,10 +1011,14 @@ enum drm_connector_status msm_dp_bridge_detect(struct drm_bridge *bridge,
+ 	 * lose the state.
+ 	 */
+ 	if (!priv->plugged) {
+-		if (phy_deinit) {
+-			msm_dp_aux_enable_xfers(priv->aux, false);
++		/*
++		 * Probing re-enabled the transfers. Without a sink they would
++		 * only run into timeouts, e.g. when the link of the removed
++		 * sink is torn down while the PHY is still up.
++		 */
++		msm_dp_aux_enable_xfers(priv->aux, false);
++		if (phy_deinit)
+ 			msm_dp_display_host_phy_exit(priv);
+-		}
+ 
+ 		pm_runtime_put_sync(&dp->pdev->dev);
+ 	}
+-- 
+2.53.0
+
