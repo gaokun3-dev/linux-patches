@@ -1,0 +1,68 @@
+From: Akisaira <akisaira@outlook.com>
+Subject: [PATCH] drm/msm/dp: reset the link info before reading the sink
+ capabilities
+
+msm_dp_panel_read_dpcd() takes the link rate from MAX_LINK_RATE only if
+link_info->rate is still zero, which is meant for eDP sinks that gave a
+rate through their SUPPORTED_LINK_RATES table in the same call. But
+link_info is never cleared, so every later read keeps the rate of the
+first sink, and the capabilities are ORed into what was there before.
+
+A USB-C monitor that offers HBR3 on two lanes and HBR2 on four (with its
+USB hub at USB 2.0) shows both ways once it is switched between the two:
+starting on two lanes, the four-lane link is trained at HBR3, beyond
+what the sink reports, and the picture breaks up; starting on four
+lanes, the two-lane link stays at HBR2, so 3840x2160@60 no longer fits
+and only 30 Hz modes are left.
+
+Fill in a fresh copy and store it once it is complete.
+
+Fixes: ed100aa239be ("drm/msm/dp: Enable support for eDP v1.4+ link rates table")
+Assisted-by: Claude:claude-opus-5-5
+Origin: local
+Upstream-Status: Pending
+---
+ drivers/gpu/drm/msm/dp/dp_panel.c | 13 +++++++++++--
+ 1 file changed, 11 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/gpu/drm/msm/dp/dp_panel.c b/drivers/gpu/drm/msm/dp/dp_panel.c
+index 7f89532a33..a31c843c76 100644
+--- a/drivers/gpu/drm/msm/dp/dp_panel.c
++++ b/drivers/gpu/drm/msm/dp/dp_panel.c
+@@ -183,7 +183,7 @@ static int msm_dp_panel_read_dpcd(struct msm_dp_panel *msm_dp_panel)
+ {
+ 	int rc, max_lttpr_lanes, max_lttpr_rate;
+ 	struct msm_dp_panel_private *panel;
+-	struct msm_dp_link_info *link_info;
++	struct msm_dp_link_info *link_info, info = {};
+ 	struct msm_dp_link *link;
+ 	u8 *dpcd, major, minor;
+ 
+@@ -194,7 +194,14 @@ static int msm_dp_panel_read_dpcd(struct msm_dp_panel *msm_dp_panel)
+ 		return rc;
+ 
+ 	msm_dp_panel->vsc_sdp_supported = drm_dp_vsc_sdp_supported(panel->aux, dpcd);
+-	link_info = &msm_dp_panel->link_info;
++	/*
++	 * Fill in a fresh copy: the rate below is only taken from MAX_LINK_RATE
++	 * when none is set yet, and the capabilities are ORed in. A sink that
++	 * comes back with other capabilities, such as a USB-C monitor switching
++	 * between two and four lanes, would otherwise keep the rate of the
++	 * previous connection.
++	 */
++	link_info = &info;
+ 	link_info->revision = dpcd[DP_DPCD_REV];
+ 	major = (link_info->revision >> 4) & 0x0f;
+ 	minor = link_info->revision & 0x0f;
+@@ -300,6 +307,8 @@ static int msm_dp_panel_read_dpcd(struct msm_dp_panel *msm_dp_panel)
+ 	if (drm_dp_enhanced_frame_cap(dpcd))
+ 		link_info->capabilities |= DP_LINK_CAP_ENHANCED_FRAMING;
+ 
++	msm_dp_panel->link_info = info;
++
+ 	msm_dp_panel_read_psr_cap(panel);
+ 
+ 	return rc;
+-- 
+2.53.0
+
