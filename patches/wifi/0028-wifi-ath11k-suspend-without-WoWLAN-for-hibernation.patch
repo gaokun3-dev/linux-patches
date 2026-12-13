@@ -24,11 +24,11 @@ ath11k_wow_op_suspend() while it lasts. cfg80211 then disconnects and
 suspends again without WoWLAN, mac80211 stops the device, and
 ath11k_core_suspend_late() powers the firmware down under the default
 policy; resume powers it up again and mac80211 reconfigures the
-device. A crash that is already pending keeps the WoW path, whose reset
-after the resume also restarts the queues that crash recovery stopped:
-a resume without WoW does not. Like the other suspends without WoWLAN,
-this does not cover a crash during the disconnect itself. Suspend to
-idle and suspend to RAM keep WoWLAN.
+device. Firmware that crashes during the hibernation, before the
+decline or during the disconnect, takes the same path: its reset is put
+off until the system has resumed, so crash recovery has not stopped the
+queues, and the resume loads the firmware again, which takes the place
+of that reset. Suspend to idle and suspend to RAM keep WoWLAN.
 
 Tested-on: WCN6855 hw2.1 PCI WLAN.HSP.1.1-03125-QCAHSPSWPL_V1_V2_SILICONZ_LITE-3.6510.41
 
@@ -72,7 +72,7 @@ index 3dca739cee28..b36e045aa8af 100644
  
  enum ath11k_monitor_flags {
 diff --git a/drivers/net/wireless/ath/ath11k/wow.c b/drivers/net/wireless/ath/ath11k/wow.c
-index cf4b2c1291e8..1cf541025be2 100644
+index cf4b2c1291e8..79aaf5590308 100644
 --- a/drivers/net/wireless/ath/ath11k/wow.c
 +++ b/drivers/net/wireless/ath/ath11k/wow.c
 @@ -752,6 +752,24 @@ int ath11k_wow_op_suspend(struct ieee80211_hw *hw,
@@ -85,12 +85,12 @@ index cf4b2c1291e8..1cf541025be2 100644
 +	 * then disconnects and suspends again without it, mac80211 stops the
 +	 * device, and ath11k_core_suspend_late() powers it down under the
 +	 * default policy that ath11k_core_pm_notify() selects for hibernation.
-+	 * A firmware that has crashed already takes the path below instead,
-+	 * whose reset after the resume also restarts the queues that crash
-+	 * recovery has stopped.
++	 * Firmware that has crashed already is declined as well: the resume
++	 * of the powered down device loads it again, before the reset that
++	 * ath11k_core_schedule_reset() put off would, and while that reset
++	 * waits, crash recovery has not stopped the queues.
 +	 */
-+	if (test_bit(ATH11K_FLAG_HIBERNATION, &ar->ab->dev_flags) &&
-+	    !test_bit(ATH11K_FLAG_CRASH_PENDING, &ar->ab->dev_flags)) {
++	if (test_bit(ATH11K_FLAG_HIBERNATION, &ar->ab->dev_flags)) {
 +		mutex_lock(&ar->conf_mutex);
 +		ar->wow.declined = 0;
 +		mutex_unlock(&ar->conf_mutex);
