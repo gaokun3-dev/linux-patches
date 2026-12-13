@@ -1,0 +1,49 @@
+From: Akisaira <akisaira@outlook.com>
+Subject: [PATCH] drm/msm/dpu: don't clear the owner of DSPP_0 when reserving
+ mixers without DSPPs
+
+_dpu_rm_reserve_lms() records the DSPP of every reserved mixer as
+dspp_to_crtc_id[dspp_idx[i]] = num_dspp ? crtc_id : 0. When the topology
+asks for no DSPPs, _dpu_rm_check_lm_and_get_connected_blks() returns
+before filling dspp_idx[], which stays zero, so each reserved mixer
+writes 0 into the slot of DSPP_0. The global state then shows DSPP_0
+free while the CRTC that reserved it still uses it. DSPPs are only
+handed out together with their mixer, which stays reserved, so no other
+CRTC gets it, but the state is wrong.
+
+On SC8280XP with the internal panel on LM_0/LM_1 and a 4K DisplayPort
+stream reserved on LM_4/LM_5 without DSPPs, the resource mapping in the
+atomic state dump showed DSPP_0 free while the panel used it.
+
+Only record the DSPPs that were reserved.
+
+Fixes: e47616df008b ("drm/msm/dpu: add support for color processing blocks in dpu driver")
+Assisted-by: Claude:claude-opus-5-5
+Origin: local
+Upstream-Status: Pending
+---
+ drivers/gpu/drm/msm/disp/dpu1/dpu_rm.c | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_rm.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_rm.c
+index 8f282c99be..0f113504a5 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_rm.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_rm.c
+@@ -423,8 +423,12 @@ static int _dpu_rm_reserve_lms(struct dpu_rm *rm,
+ 	for (i = 0; i < lm_count; i++) {
+ 		global_state->mixer_to_crtc_id[lm_idx[i]] = crtc_id;
+ 		global_state->pingpong_to_crtc_id[pp_idx[i]] = crtc_id;
+-		global_state->dspp_to_crtc_id[dspp_idx[i]] =
+-			topology->num_dspp ? crtc_id : 0;
++		/*
++		 * Without DSPPs, dspp_idx[] stays zero: writing it would take
++		 * DSPP_0 away from the CRTC that holds it.
++		 */
++		if (topology->num_dspp)
++			global_state->dspp_to_crtc_id[dspp_idx[i]] = crtc_id;
+ 
+ 		trace_dpu_rm_reserve_lms(lm_idx[i] + LM_0, crtc_id,
+ 					 pp_idx[i] + PINGPONG_0);
+-- 
+2.53.0
+

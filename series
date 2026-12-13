@@ -94,6 +94,8 @@ patches/drm/0029-drm-msm-dp-don-t-log-an-expected-link-training-fallback-as-erro
 patches/drm/0030-drm-msm-dp-validate-modes-against-the-trained-link-not-the-sink-s-claim.patch
 patches/drm/0031-drm-msm-dp-keep-AUX-transfers-disabled-when-detect-finds-no-sink.patch
 patches/drm/0032-drm-msm-dp-reset-the-link-info-before-reading-the-sink-capabilities.patch
+patches/drm/0033-drm-msm-dpu-skip-the-color-management-if-no-mixer-with-a-DSPP-is-left.patch
+patches/drm/0034-drm-msm-dpu-don-t-clear-the-owner-of-DSPP_0-when-reserving-mixers-without-DSPPs.patch
 patches/iris/0001-media-iris-irq-thread-skips-hw-access-after-power-off.patch
 patches/iris/0002-media-iris-venus-compatible-decoder-capture-g_fmt.patch
 patches/iris/0003-media-iris-flush-all-on-capture-streamoff-except-drc.patch
