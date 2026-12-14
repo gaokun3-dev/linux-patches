@@ -8,7 +8,7 @@ flavors/android/patches/core/0005-netfilter-port-xt-quota2-from-ack.patch
 flavors/android/patches/core/0006-arm64-user-mmap-window-39-bits-on-48-bit-page-tables.patch
 flavors/android/patches/core/0007-selinux-netlink-route-remap-getlink-getneigh-priv-perms.patch
 flavors/android/patches/core/0008-kernel-report-a-set-release-to-android-apps.patch
-flavors/android/patches/core/0015-cgroup-relax-permissions-on-moving-tasks-between-cgroups.patch
+flavors/android/patches/core/0010-cgroup-relax-permissions-on-moving-tasks-between-cgroups.patch
 flavors/android/patches/wifi/0024-wifi-ath11k-keep-the-system-awake-briefly-after-a-WoW-wakeup.patch
 flavors/android/patches/wifi/0026-wifi-ath11k-keep-the-system-awake-while-an-access-point-has-clients.patch
 flavors/android/patches/wifi/0027-wifi-ath11k-keep-an-access-point-up-when-the-firmware-declines-WoW.patch

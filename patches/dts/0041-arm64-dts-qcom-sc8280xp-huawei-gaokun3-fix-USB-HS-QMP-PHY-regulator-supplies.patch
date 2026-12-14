@@ -14,7 +14,8 @@ Without usb_0_hsphy and usb_1_hsphy holding references on vreg_l9d and
 vreg_l4b, QMP combo PHY force-cycles on Type-C orientation or mode switches
 drop those 0.912V rails to 0, browning out the active USB2 HS PHY
 mid-transfer and triggering DWC3 USBSTS.HCE / xHCI 'HC died' (which
-previously required marking vreg_l4b regulator-always-on in dts/0021).
+previously required marking vreg_l4b regulator-always-on in a separate
+patch, since dropped).
 
 Tested on Huawei MateBook E Go (SC8280XP) with repeated USB-C hotplug and
 180-degree orientation flips on both left (usb_0) and right (usb_1) ports.
