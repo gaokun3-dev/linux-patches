@@ -1,0 +1,103 @@
+From: KawaiiHachimi <bilibili@att.net>
+Subject: [PATCH] arm64: dts: qcom: gaokun3: add EL2 overlay for DSPs, Iris,
+ SCM and cluster_pd
+
+Build sc8280xp-huawei-gaokun3-el2.dtb from a base without the cluster
+domain idle states, the SoC EL2 overlay and a board overlay:
+
+- sc8280xp-huawei-gaokun3-el2-base.dts drops the idle states of
+  cluster_pd: shared cluster collapse resets gaokun3 in the EL2 boot
+  flow.
+- The ADSP, NSP0 and SLPI get qcom,broken-reset: a UEFI driver starts
+  them before Linux in that flow, and Linux attaches to them.
+- The SCM node gets qcom,shm-bridge-vmid = QCOM_SCM_VMID_SELF_OWNER,
+  since TZ sees Linux at EL2 as the hypervisor.
+- Iris gets a video-firmware node with the stream ID of its firmware,
+  so that it boots without TZ/PAS.
+
+The gaokun3 DTB is no longer the base of a composite DTB, for which
+kbuild adds symbols by itself, so request them (-@) explicitly. The
+gaokun3 DTB stays byte for byte the same.
+
+[Akisaira: commit message written for the queue]
+Signed-off-by: Akisaira <akisaira@outlook.com>
+Assisted-by: Claude:claude-opus-5-5
+Origin: other, https://github.com/gaokun3/linux/commit/ca691a02ce20a0064159c3c704f2b52be40c5bbb
+Upstream-Status: Pending
+---
+ arch/arm64/boot/dts/qcom/Makefile             |  3 +-
+ .../qcom/sc8280xp-huawei-gaokun3-el2-base.dts |  8 +++++
+ .../sc8280xp-huawei-gaokun3-el2-board.dtso    | 32 +++++++++++++++++++
+ 3 files changed, 42 insertions(+), 1 deletion(-)
+ create mode 100644 arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-el2-base.dts
+ create mode 100644 arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-el2-board.dtso
+
+diff --git a/arch/arm64/boot/dts/qcom/Makefile b/arch/arm64/boot/dts/qcom/Makefile
+index 88230c4e00e..a4c98af4892 100644
+--- a/arch/arm64/boot/dts/qcom/Makefile
++++ b/arch/arm64/boot/dts/qcom/Makefile
+@@ -327,7 +327,8 @@ dtb-$(CONFIG_ARCH_QCOM)	+= sc8180x-lenovo-flex-5g.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= sc8180x-primus.dtb
+ sc8280xp-crd-el2-dtbs	:= sc8280xp-crd.dtb sc8280xp-el2.dtbo
+ dtb-$(CONFIG_ARCH_QCOM)	+= sc8280xp-crd.dtb sc8280xp-crd-el2.dtb
+-sc8280xp-huawei-gaokun3-el2-dtbs	:= sc8280xp-huawei-gaokun3.dtb sc8280xp-el2.dtbo
++DTC_FLAGS_sc8280xp-huawei-gaokun3 += -@
++sc8280xp-huawei-gaokun3-el2-dtbs	:= sc8280xp-huawei-gaokun3-el2-base.dtb sc8280xp-el2.dtbo sc8280xp-huawei-gaokun3-el2-board.dtbo
+ dtb-$(CONFIG_ARCH_QCOM)	+= sc8280xp-huawei-gaokun3.dtb sc8280xp-huawei-gaokun3-el2.dtb
+ sc8280xp-lenovo-thinkpad-x13s-el2-dtbs	:= sc8280xp-lenovo-thinkpad-x13s.dtb sc8280xp-el2.dtbo
+ dtb-$(CONFIG_ARCH_QCOM)	+= sc8280xp-lenovo-thinkpad-x13s.dtb sc8280xp-lenovo-thinkpad-x13s-el2.dtb
+diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-el2-base.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-el2-base.dts
+new file mode 100644
+index 00000000000..1144ba5532f
+--- /dev/null
++++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-el2-base.dts
+@@ -0,0 +1,8 @@
++// SPDX-License-Identifier: BSD-3-Clause
++
++#include "sc8280xp-huawei-gaokun3.dts"
++
++&cluster_pd {
++	/* Shared cluster collapse resets Gaokun3 in the EL2 boot flow. */
++	/delete-property/ domain-idle-states;
++};
+diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-el2-board.dtso b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-el2-board.dtso
+new file mode 100644
+index 00000000000..041a2646253
+--- /dev/null
++++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-el2-board.dtso
+@@ -0,0 +1,32 @@
++// SPDX-License-Identifier: BSD-3-Clause
++
++/*
++ * Huawei MateBook E Go 2023 (gaokun3) board-specific EL2 additions.
++ */
++
++/dts-v1/;
++/plugin/;
++
++#include <dt-bindings/firmware/qcom,scm.h>
++
++&remoteproc_adsp {
++	qcom,broken-reset;
++};
++
++&remoteproc_nsp0 {
++	qcom,broken-reset;
++};
++
++&remoteproc_slpi {
++	qcom,broken-reset;
++};
++
++&scm {
++	qcom,shm-bridge-vmid = <QCOM_SCM_VMID_SELF_OWNER>;
++};
++
++&iris {
++	video-firmware {
++		iommus = <&apps_smmu 0x2a02 0x400>;
++	};
++};
+-- 
+2.53.0
+

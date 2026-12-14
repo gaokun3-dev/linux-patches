@@ -1,0 +1,55 @@
+From: KawaiiHachimi <bilibili@att.net>
+Subject: [PATCH] media: iris: program CP non-pixel window in non-TZ EL2 reset
+
+With TZ, iris_fw_load() programs the content protection and non-pixel
+windows through qcom_scm_mem_protect_video_var(), from the platform's
+tz_cp_config_data. The non-TZ reset ported from venus instead sets the
+CP window to the firmware region and leaves the non-pixel window
+empty. Use the platform's values in the non-TZ reset too when it has
+them, so that the firmware gets the same windows in both boot paths,
+and keep the old values otherwise.
+
+[Akisaira: commit message written for the queue]
+Signed-off-by: Akisaira <akisaira@outlook.com>
+Assisted-by: Claude:claude-opus-5-5
+Origin: other, https://github.com/gaokun3/linux/commit/1d50a20eac4fb1a1ed75816a7aaecf4469c152c5
+Upstream-Status: Pending
+---
+ .../media/platform/qcom/iris/iris_firmware.c    | 17 +++++++++++++----
+ 1 file changed, 13 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/media/platform/qcom/iris/iris_firmware.c b/drivers/media/platform/qcom/iris/iris_firmware.c
+index 261dc326339..6355fef31cd 100644
+--- a/drivers/media/platform/qcom/iris/iris_firmware.c
++++ b/drivers/media/platform/qcom/iris/iris_firmware.c
+@@ -33,14 +33,23 @@
+ 
+ static void iris_reset_cpu_no_tz(struct iris_core *core)
+ {
++	const struct tz_cp_config *cp = core->iris_platform_data->tz_cp_config_data;
+ 	u32 fw_size = core->fw.mapped_mem_size;
+ 
+ 	writel(0, core->reg_base + WRAPPER_FW_START_ADDR);
+ 	writel(fw_size, core->reg_base + WRAPPER_FW_END_ADDR);
+-	writel(0, core->reg_base + WRAPPER_CPA_START_ADDR);
+-	writel(fw_size, core->reg_base + WRAPPER_CPA_END_ADDR);
+-	writel(fw_size, core->reg_base + WRAPPER_NONPIX_START_ADDR);
+-	writel(fw_size, core->reg_base + WRAPPER_NONPIX_END_ADDR);
++	if (cp && core->iris_platform_data->tz_cp_config_data_size) {
++		writel(cp->cp_start, core->reg_base + WRAPPER_CPA_START_ADDR);
++		writel(cp->cp_start + cp->cp_size, core->reg_base + WRAPPER_CPA_END_ADDR);
++		writel(cp->cp_nonpixel_start, core->reg_base + WRAPPER_NONPIX_START_ADDR);
++		writel(cp->cp_nonpixel_start + cp->cp_nonpixel_size,
++		       core->reg_base + WRAPPER_NONPIX_END_ADDR);
++	} else {
++		writel(0, core->reg_base + WRAPPER_CPA_START_ADDR);
++		writel(fw_size, core->reg_base + WRAPPER_CPA_END_ADDR);
++		writel(fw_size, core->reg_base + WRAPPER_NONPIX_START_ADDR);
++		writel(fw_size, core->reg_base + WRAPPER_NONPIX_END_ADDR);
++	}
+ 
+ 	/* Bring XTSS out of reset */
+ 	writel(0, core->reg_base + WRAPPER_TZ_XTSS_SW_RESET);
+-- 
+2.53.0
+
