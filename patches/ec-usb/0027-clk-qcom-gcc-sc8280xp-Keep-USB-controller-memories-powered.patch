@@ -1,0 +1,59 @@
+From: Xilin Wu <sophon@radxa.com>
+Subject: [PATCH] clk: qcom: gcc-sc8280xp: Keep USB controller memories powered
+
+Since the USB GDSCs were switched to retention, the CX rail can be
+collapsed during system suspend. The DWC3 controller memories are only
+kept across that if FORCE_MEM_CORE_ON is set in the master clock branch,
+which is not the case. xHCI resumes without resetting the controller
+when its saved state looks intact, and the controller then works from
+corrupted memory contents.
+
+On a Radxa DragonStation 6, the multiport controller wrote to an
+unmapped IOVA right after such a resume, triggering an SMMU fault and a
+Host System Error, and stayed dead until the next resume reinitialized
+it. Setting FORCE_MEM_CORE_ON on its master clock fixed that.
+
+The Qualcomm ACPI tables for SC8280XP force the core memories of the
+primary, secondary and multiport master clocks on in every power state
+except D3, where the controller is reinitialized and its GDSC turned
+off. Do the same for all three controllers.
+
+Fixes: 27da533af9b0 ("clk: qcom: gcc-sc8280xp: use retention for USB power domains")
+Cc: stable@vger.kernel.org
+Signed-off-by: Xilin Wu <sophon@radxa.com>
+[Akisaira: 7.4 lacks clk_sc8280xp_regs_configure(), which comes with
+ Konrad Dybcio's "Keep USB4 uC memory powered" (not taken: USB4 unused);
+ add it with the USB 3 lines only]
+Origin: other, https://github.com/strongtz/linux-radxa-qcom/commit/3e29e7d1cdfd7b479b88ffee4f6545900c01b0c3
+Upstream-Status: Pending
+---
+ drivers/clk/qcom/gcc-sc8280xp.c | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/drivers/clk/qcom/gcc-sc8280xp.c b/drivers/clk/qcom/gcc-sc8280xp.c
+index 918c70648d5..e81b1dbbfd7 100644
+--- a/drivers/clk/qcom/gcc-sc8280xp.c
++++ b/drivers/clk/qcom/gcc-sc8280xp.c
+@@ -7521,11 +7521,19 @@ static const u32 gcc_sc8280xp_critical_cbcrs[] = {
+ 	0xbb028, /* GCC_DISP1_XO_CLK */
+ };
+ 
++static void clk_sc8280xp_regs_configure(struct device *dev, struct regmap *regmap)
++{
++	qcom_branch_set_force_mem_core(regmap, gcc_usb30_mp_master_clk, true);
++	qcom_branch_set_force_mem_core(regmap, gcc_usb30_prim_master_clk, true);
++	qcom_branch_set_force_mem_core(regmap, gcc_usb30_sec_master_clk, true);
++}
++
+ static const struct qcom_cc_driver_data gcc_sc8280xp_driver_data = {
+ 	.clk_cbcrs = gcc_sc8280xp_critical_cbcrs,
+ 	.num_clk_cbcrs = ARRAY_SIZE(gcc_sc8280xp_critical_cbcrs),
+ 	.dfs_rcgs = gcc_dfs_clocks,
+ 	.num_dfs_rcgs = ARRAY_SIZE(gcc_dfs_clocks),
++	.clk_regs_configure = clk_sc8280xp_regs_configure,
+ };
+ 
+ static const struct qcom_cc_desc gcc_sc8280xp_desc = {
+-- 
+2.53.0
+
