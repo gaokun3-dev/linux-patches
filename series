@@ -152,6 +152,8 @@ patches/iris/0036-media-iris-gen1-support-decode-order-output-and-H.264-deblocki
 patches/iris/0037-media-iris-gen1-offer-PREPEND_SPSPPS_TO_IDR-on-the-encoder.patch
 patches/iris/0038-media-iris-Port-firmware-loading-without-TZ-PAS-from-venus.patch
 patches/iris/0039-media-iris-program-CP-non-pixel-window-in-non-TZ-EL2-reset.patch
+patches/iris/0040-media-iris-gen1-set-the-encoder-frame-QP.patch
+patches/iris/0041-media-iris-gen1-offer-the-encoder-peak-bitrate-control.patch
 patches/camera/0001-media-hi846-fix-hi846_write_reg_16-handling.patch
 patches/camera/0002-media-hi846-fix-link-frequency-handling.patch
 patches/camera/0003-media-hi846-Add-6MP-and-8MP-modes-support.patch
