@@ -1,0 +1,104 @@
+From: Shawn Guo <shengchao.guo@oss.qualcomm.com>
+Subject: [PATCH] arm64: dts: qcom: sc8280xp: Fix fastrpc compute-cb nodes for
+ cdsp
+
+The reg value of a compute-cb node is used by the fastrpc driver as the
+session SID and must match the context bank (the lower nibble of the
+IOMMU stream ID) it is associated with. On SC8280XP, CDSP context banks
+1 to 8 are application streams, 9 is content protection, 0xa does not
+exist, and 0xb to 0xf are protected application streams owned by HLOS.
+
+The cdsp fastrpc node instead describes compute-cb@9 with stream ID
+0x318b, a duplicate of the next node's, and compute-cb@10 to
+compute-cb@14 with reg values of 10 to 14 for stream IDs 0x318b to
+0x318f, so each session SID is off by one from its context bank.
+
+On a Windows Dev Kit 2023, running fastrpc_test on the CDSP with other
+sessions held open, to move it up through the context banks, shows the
+breakage. Invokes fail on compute-cb@9 and compute-cb@10, which share an
+IOMMU group, and sessions on compute-cb@11 and compute-cb@14 fault on
+stream IDs 0x31ab and 0x31ae, following their reg values rather than
+their iommus, and crash the CDSP:
+
+  arm-smmu 15000000.iommu: Unhandled context fault: fsr=0x402, iova=0xfffff000, fsynr=0x30003, cbfrsynra=0x31ab, cb=18
+  qcom_q6v5_pas 1b300000.remoteproc: fatal error received: EX:kernel:0x1:frpck_0_0:0x199:PC=0xf021de40:LR=0xf021ddbc
+  remoteproc remoteproc1: crash detected in cdsp: type fatal error
+
+Remove compute-cb@9, as the content protection context bank is not for
+HLOS use, and fix the reg values of the remaining nodes to match their
+context banks 0xb to 0xf, renaming the nodes accordingly. With this
+change, the same test passes on context banks 4 to 8 and 0xb to 0xf
+without SMMU faults or CDSP crashes.
+
+Fixes: 152d1faf1e2f ("arm64: dts: qcom: add SC8280XP platform")
+Cc: stable@vger.kernel.org
+Signed-off-by: Shawn Guo <shengchao.guo@oss.qualcomm.com>
+Origin: other, https://patch.msgid.link/20261213075441.37369-2-shengchao.guo@oss.qualcomm.com
+Upstream-Status: Submitted [v1, https://patch.msgid.link/20261213075441.37369-2-shengchao.guo@oss.qualcomm.com]
+---
+ arch/arm64/boot/dts/qcom/sc8280xp.dtsi | 27 +++++++++++---------------
+ 1 file changed, 11 insertions(+), 16 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/sc8280xp.dtsi b/arch/arm64/boot/dts/qcom/sc8280xp.dtsi
+index 2f80a9de635..3c9cbc3d98a 100644
+--- a/arch/arm64/boot/dts/qcom/sc8280xp.dtsi
++++ b/arch/arm64/boot/dts/qcom/sc8280xp.dtsi
+@@ -6308,44 +6308,39 @@ compute-cb@8 {
+ 						dma-coherent;
+ 					};
+ 
+-					compute-cb@9 {
+-						compatible = "qcom,fastrpc-compute-cb";
+-						reg = <9>;
+-						iommus = <&apps_smmu 0x318b 0x0420>;
+-						dma-coherent;
+-					};
++					/* note: compute-cb@9 is secure */
+ 
+-					compute-cb@10 {
++					compute-cb@b {
+ 						compatible = "qcom,fastrpc-compute-cb";
+-						reg = <10>;
++						reg = <0xb>;
+ 						iommus = <&apps_smmu 0x318b 0x0420>;
+ 						dma-coherent;
+ 					};
+ 
+-					compute-cb@11 {
++					compute-cb@c {
+ 						compatible = "qcom,fastrpc-compute-cb";
+-						reg = <11>;
++						reg = <0xc>;
+ 						iommus = <&apps_smmu 0x318c 0x0420>;
+ 						dma-coherent;
+ 					};
+ 
+-					compute-cb@12 {
++					compute-cb@d {
+ 						compatible = "qcom,fastrpc-compute-cb";
+-						reg = <12>;
++						reg = <0xd>;
+ 						iommus = <&apps_smmu 0x318d 0x0420>;
+ 						dma-coherent;
+ 					};
+ 
+-					compute-cb@13 {
++					compute-cb@e {
+ 						compatible = "qcom,fastrpc-compute-cb";
+-						reg = <13>;
++						reg = <0xe>;
+ 						iommus = <&apps_smmu 0x318e 0x0420>;
+ 						dma-coherent;
+ 					};
+ 
+-					compute-cb@14 {
++					compute-cb@f {
+ 						compatible = "qcom,fastrpc-compute-cb";
+-						reg = <14>;
++						reg = <0xf>;
+ 						iommus = <&apps_smmu 0x318f 0x0420>;
+ 						dma-coherent;
+ 					};
+-- 
+2.53.0
+
