@@ -38,28 +38,32 @@ reused.
 
 Fixes: 1d94ce8996d7 ("misc: fastrpc: Add support for new DSP IOVA formatting")
 Cc: stable@vger.kernel.org # v7.0+
-Signed-off-by: Shawn Guo <shengchao.guo@oss.qualcomm.com>
 Reviewed-by: Ekansh Gupta <ekansh.gupta@oss.qualcomm.com>
-Origin: other, https://patch.msgid.link/20261130045227.4150363-1-shengchao.guo@oss.qualcomm.com
-Upstream-Status: Submitted [v1, https://patch.msgid.link/20261130045227.4150363-1-shengchao.guo@oss.qualcomm.com]
+Tested-by: Andrey Derkach <gabin278@gmail.com> # Xiaomi Mi 9 SE (SDM712), backport to 7.3.7
+Tested-by: Gray David <3059305632@qq.com>
+Signed-off-by: Shawn Guo <shengchao.guo@oss.qualcomm.com>
+Origin: other, https://patch.msgid.link/20261213144138.99522-2-shengchao.guo@oss.qualcomm.com
+Upstream-Status: Submitted [v2, https://patch.msgid.link/20261213144138.99522-2-shengchao.guo@oss.qualcomm.com]
 ---
- drivers/misc/fastrpc.c | 21 +++++++--------------
- 1 file changed, 7 insertions(+), 14 deletions(-)
+ drivers/misc/fastrpc.c | 22 ++++++++--------------
+ 1 file changed, 8 insertions(+), 14 deletions(-)
 
 diff --git a/drivers/misc/fastrpc.c b/drivers/misc/fastrpc.c
-index 2ea85aa70bae..4d1d7102b370 100644
+index 2ea85aa70bae..daacc125bf12 100644
 --- a/drivers/misc/fastrpc.c
 +++ b/drivers/misc/fastrpc.c
-@@ -226,6 +226,8 @@ struct fastrpc_buf {
+@@ -225,7 +225,10 @@ struct fastrpc_buf {
+ 	struct dma_buf *dmabuf;
  	struct device *dev;
  	void *virt;
++	/* DSP-visible IOVA, may include SID bits */
  	dma_addr_t dma_addr;
 +	/* Handle from dma_alloc_coherent(), without the SID bits */
 +	dma_addr_t dma_handle;
  	u64 size;
  	/* Lock for dma buf attachments */
  	struct mutex lock;
-@@ -374,14 +376,6 @@ struct fastrpc_user {
+@@ -374,14 +377,6 @@ struct fastrpc_user {
  	struct kref refcount;
  };
  
@@ -74,7 +78,7 @@ index 2ea85aa70bae..4d1d7102b370 100644
  /*
   * Prepare the consolidated iova to send to DSP by prepending the SID
   * to smmu PA at the appropriate position
-@@ -485,8 +479,7 @@ static void fastrpc_buf_free(struct fastrpc_buf *buf)
+@@ -485,8 +480,7 @@ static void fastrpc_buf_free(struct fastrpc_buf *buf)
  	if (!buf)
  		return;
  
@@ -84,7 +88,7 @@ index 2ea85aa70bae..4d1d7102b370 100644
  	kfree(buf);
  }
  
-@@ -518,6 +511,7 @@ static int __fastrpc_buf_alloc(struct fastrpc_user *fl, struct device *dev,
+@@ -518,6 +512,7 @@ static int __fastrpc_buf_alloc(struct fastrpc_user *fl, struct device *dev,
  		return -ENOMEM;
  	}
  
@@ -92,7 +96,7 @@ index 2ea85aa70bae..4d1d7102b370 100644
  	*obuf = buf;
  
  	return 0;
-@@ -899,8 +893,7 @@ static int fastrpc_dma_buf_attach(struct dma_buf *dmabuf,
+@@ -899,8 +894,7 @@ static int fastrpc_dma_buf_attach(struct dma_buf *dmabuf,
  		return -ENOMEM;
  
  	ret = dma_get_sgtable(buffer->dev, &a->sgt, buffer->virt,
@@ -102,7 +106,7 @@ index 2ea85aa70bae..4d1d7102b370 100644
  	if (ret < 0) {
  		dev_err(buffer->dev, "failed to get scatterlist from DMA API\n");
  		kfree(a);
-@@ -948,8 +941,8 @@ static int fastrpc_mmap(struct dma_buf *dmabuf,
+@@ -948,8 +942,8 @@ static int fastrpc_mmap(struct dma_buf *dmabuf,
  
  	dma_resv_assert_held(dmabuf->resv);
  
