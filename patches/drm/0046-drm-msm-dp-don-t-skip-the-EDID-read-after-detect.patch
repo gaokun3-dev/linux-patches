@@ -1,0 +1,56 @@
+From: Shawn Guo <shengchao.guo@oss.qualcomm.com>
+Subject: [PATCH] drm/msm/dp: don't skip the EDID read after detect()
+
+drm_bridge_connector_detect_ctx() calls the bridge's .detect() and then
+.hpd_notify(). When msm_dp_bridge_detect() finds a DPRX, it sets
+dp->plugged and keeps the runtime PM reference. Since commit c354a5ff0cef
+("drm/msm/dp: don't take extra references on multiple plug events"),
+msm_dp_hpd_plug_handle() returns early when dp->plugged is set, so the
+following .hpd_notify() never calls msm_dp_display_process_hpd_high().
+The DPCD caps and EDID of the sink are never read, and the connector
+reports no modes:
+
+  [drm:msm_dp_bridge_get_modes [msm]] *ERROR* failed to get DP sink modes, rc=0
+  msm_dpu ae01000.display-controller: [drm] Cannot find any crtc or sizes
+
+Skip only the runtime PM reference when the sink is already plugged and
+process the HPD high event regardless, so that repeated plug events still
+don't take extra references.
+
+Fixes: c354a5ff0cef ("drm/msm/dp: don't take extra references on multiple plug events")
+Signed-off-by: Shawn Guo <shengchao.guo@oss.qualcomm.com>
+Origin: other, https://patch.msgid.link/20261209131935.604069-1-shengchao.guo@oss.qualcomm.com
+Upstream-Status: Submitted [https://patch.msgid.link/20261209131935.604069-1-shengchao.guo@oss.qualcomm.com]
+---
+ drivers/gpu/drm/msm/dp/dp_display.c | 18 +++++++++++-------
+ 1 file changed, 11 insertions(+), 7 deletions(-)
+
+diff --git a/drivers/gpu/drm/msm/dp/dp_display.c b/drivers/gpu/drm/msm/dp/dp_display.c
+index 7775904eac..7ef9889b86 100644
+--- a/drivers/gpu/drm/msm/dp/dp_display.c
++++ b/drivers/gpu/drm/msm/dp/dp_display.c
+@@ -418,13 +418,17 @@ static int msm_dp_hpd_plug_handle(struct msm_dp_display_private *dp)
+ 
+ 	guard(mutex)(&dp->plugged_lock);
+ 
+-	if (dp->plugged)
+-		return 0;
+-
+-	ret = pm_runtime_resume_and_get(&pdev->dev);
+-	if (ret) {
+-		DRM_ERROR("failed to pm_runtime_resume\n");
+-		return ret;
++	/*
++	 * .detect() runs right before .hpd_notify() and already sets
++	 * dp->plugged, holding the runtime PM reference, when it finds a DPRX.
++	 * Don't take another one, but still read the sink caps and EDID.
++	 */
++	if (!dp->plugged) {
++		ret = pm_runtime_resume_and_get(&pdev->dev);
++		if (ret) {
++			DRM_ERROR("failed to pm_runtime_resume\n");
++			return ret;
++		}
+ 	}
+ 
+ 	msm_dp_aux_enable_xfers(dp->aux, true);
