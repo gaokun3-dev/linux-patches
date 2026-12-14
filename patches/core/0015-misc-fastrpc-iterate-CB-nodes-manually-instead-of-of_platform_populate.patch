@@ -35,8 +35,10 @@ module_rpmsg_driver() now that only a single driver registration remains.
 Signed-off-by: Vinayak Katoch <vinayak.katoch@oss.qualcomm.com>
 Tested-by: Tyler Baker <tyler.baker@oss.qualcomm.com> # Eliza EVK, EL2
 Signed-off-by: Srinivas Kandagatla <srini@kernel.org>
-Origin: backport, https://git.kernel.org/pub/scm/linux/kernel/git/next/linux-next.git/commit/?id=81b3908cf7b9b19a8a47521a18281399c55db889
-Upstream-Status: Backport [linux-next, 81b3908cf7b9]
+Link: https://patch.msgid.link/20261201232603.537558-3-srini@kernel.org
+Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+Origin: backport, https://git.kernel.org/pub/scm/linux/kernel/git/gregkh/char-misc.git/commit/?id=c3902eece111cbb6cbe4daa39d839c33f6686606
+Upstream-Status: Backport [char-misc-next, c3902eece111]
 ---
  drivers/misc/fastrpc.c | 120 ++++++++++++++++++++++-------------------
  1 file changed, 66 insertions(+), 54 deletions(-)
