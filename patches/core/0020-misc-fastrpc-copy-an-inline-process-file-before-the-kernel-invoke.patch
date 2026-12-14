@@ -1,0 +1,93 @@
+From: Akisaira <akisaira@outlook.com>
+Subject: [PATCH] misc: fastrpc: copy an inline process file before the kernel
+ invoke
+
+FASTRPC_IOCTL_INIT_CREATE takes the process file either in a dma-buf
+(filefd) or, with filefd 0, as a plain pointer (file). The create
+request is a kernel invoke, and fastrpc_get_args() copies the buffers
+of a kernel invoke that have no fd with memcpy(). With filefd 0 it
+therefore reads init.file from kernel mode without checking it. A user
+address oopses on the PAN fault:
+
+  Unable to handle kernel access to user memory outside uaccess routines at virtual address 0000007807d01bc0
+  ESR = 0x000000009600000f
+  FSC = 0x0f: level 3 permission fault
+
+and a kernel address gets up to INIT_FILELEN_MAX bytes of kernel memory
+copied into the message for the DSP. Any process that may create a
+process on a fastrpc device can do this. libcdsprpc always passes the
+file in a dma-buf and is not affected.
+
+Copy the file in with vmemdup_user() first when there is no fd, as
+fastrpc_init_create_static_process() already does for the process
+name; that also checks the address. INIT_FILELEN_MAX bounds the copy
+to 2 MiB. The DSP reads the copy that fastrpc_get_args() places in the
+invoke message, so the kernel copy can go as soon as the invoke
+returns.
+
+Fixes: d73f71c7c6ee ("misc: fastrpc: Add support for create remote init process")
+Signed-off-by: Akisaira <akisaira@outlook.com>
+Assisted-by: Claude:claude-opus-5-5
+Origin: local
+Upstream-Status: Pending
+---
+ drivers/misc/fastrpc.c | 18 +++++++++++++++++-
+ 1 file changed, 17 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/misc/fastrpc.c b/drivers/misc/fastrpc.c
+index 2e72467f6426..4216fc5c7d66 100644
+--- a/drivers/misc/fastrpc.c
++++ b/drivers/misc/fastrpc.c
+@@ -1695,6 +1695,7 @@ static int fastrpc_init_create_process(struct fastrpc_user *fl,
+ 	struct fastrpc_phy_page pages[1];
+ 	struct fastrpc_map *map = NULL;
+ 	struct fastrpc_buf *imem = NULL;
++	void *file = NULL;
+ 	int memlen;
+ 	int err;
+ 	struct {
+@@ -1742,6 +1743,19 @@ static int fastrpc_init_create_process(struct fastrpc_user *fl,
+ 		err = fastrpc_map_create(fl, init.filefd, init.filelen, 0, &map, true, 0);
+ 		if (err)
+ 			goto err;
++	} else if (init.filelen) {
++		/*
++		 * Without an fd, the file goes into the invoke message. This is a
++		 * kernel invoke, which copies its buffers with memcpy(), so the
++		 * file has to be in kernel memory, as the name of a static
++		 * process is.
++		 */
++		file = vmemdup_user(u64_to_user_ptr(init.file), init.filelen);
++		if (IS_ERR(file)) {
++			err = PTR_ERR(file);
++			file = NULL;
++			goto err;
++		}
+ 	}
+ 
+ 	memlen = ALIGN(max(INIT_FILELEN_MAX, (int)init.filelen * 4),
+@@ -1760,7 +1774,7 @@ static int fastrpc_init_create_process(struct fastrpc_user *fl,
+ 	args[1].length = inbuf.namelen;
+ 	args[1].fd = -1;
+ 
+-	args[2].ptr = (u64) init.file;
++	args[2].ptr = file ? (u64)(uintptr_t)file : init.file;
+ 	args[2].length = inbuf.filelen;
+ 	args[2].fd = init.filefd;
+ 
+@@ -1788,6 +1802,7 @@ static int fastrpc_init_create_process(struct fastrpc_user *fl,
+ 	if (err)
+ 		goto err_invoke;
+ 
++	kvfree(file);
+ 	kfree(args);
+ 
+ 	return 0;
+@@ -1798,6 +1813,7 @@ static int fastrpc_init_create_process(struct fastrpc_user *fl,
+ err_alloc:
+ 	fastrpc_map_put(map);
+ err:
++	kvfree(file);
+ 	kfree(args);
+ 
+ 	return err;
