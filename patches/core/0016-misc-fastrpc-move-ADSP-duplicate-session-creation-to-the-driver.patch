@@ -21,8 +21,10 @@ domain.
 Signed-off-by: Vinayak Katoch <vinayak.katoch@oss.qualcomm.com>
 Tested-by: Tyler Baker <tyler.baker@oss.qualcomm.com> # Eliza EVK, EL2
 Signed-off-by: Srinivas Kandagatla <srini@kernel.org>
-Origin: backport, https://git.kernel.org/pub/scm/linux/kernel/git/next/linux-next.git/commit/?id=112dc91edd51e964351513d876c2e5a63cbe980a
-Upstream-Status: Backport [linux-next, 112dc91edd51]
+Link: https://patch.msgid.link/20261201232603.537558-4-srini@kernel.org
+Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+Origin: backport, https://git.kernel.org/pub/scm/linux/kernel/git/gregkh/char-misc.git/commit/?id=d344069044e1b21d3452acbf0e7225ee9a03d259
+Upstream-Status: Backport [char-misc-next, d344069044e1]
 ---
  drivers/misc/fastrpc.c | 33 +++++++++++++++++++++------------
  1 file changed, 21 insertions(+), 12 deletions(-)

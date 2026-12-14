@@ -17,8 +17,10 @@ Reviewed-by: Mukesh Ojha <mukesh.ojha@oss.qualcomm.com>
 Acked-by: Rob Herring (Arm) <robh@kernel.org>
 Signed-off-by: Ekansh Gupta <ekansh.gupta@oss.qualcomm.com>
 Signed-off-by: Srinivas Kandagatla <srini@kernel.org>
-Origin: backport, https://git.kernel.org/pub/scm/linux/kernel/git/next/linux-next.git/commit/?id=05c781dfb322b07d803fedc18b752e7ae2bbdc4b
-Upstream-Status: Backport [linux-next, 05c781dfb322]
+Link: https://patch.msgid.link/20261201232603.537558-2-srini@kernel.org
+Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+Origin: backport, https://git.kernel.org/pub/scm/linux/kernel/git/gregkh/char-misc.git/commit/?id=0cfd4bf9ed3de9e92a311afb74cb05a1628fa67b
+Upstream-Status: Backport [char-misc-next, 0cfd4bf9ed3d]
 ---
  Documentation/devicetree/bindings/misc/qcom,fastrpc.yaml | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
