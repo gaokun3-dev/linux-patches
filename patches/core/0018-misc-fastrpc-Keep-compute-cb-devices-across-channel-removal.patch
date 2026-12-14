@@ -1,0 +1,263 @@
+From: Shawn Guo <shengchao.guo@oss.qualcomm.com>
+Subject: [PATCH] misc: fastrpc: Keep compute-cb devices across channel
+ removal
+
+The memory of an exported dma-buf, of an invoke context and of the init,
+map and mmap buffers of a fastrpc_user is allocated against a compute-cb
+device. Userspace may release it only after the channel has been removed,
+e.g. when a fastrpc daemon closes its dma-bufs in response to the remote
+processor crashing, but fastrpc_rpmsg_remove() destroys the compute-cb
+devices right away. Once a device is deleted, iommu_deinit_device()
+frees its IOMMU domain and clears its dma_iommu flag, so the later
+dma_free_coherent() is handed a freed device:
+
+  Unable to handle kernel paging request at virtual address 0000d4d5dddf6748
+  ...
+  CPU: 7 UID: 0 PID: 735 Comm: cdsprpcd ...
+  pc : dma_free_attrs+0xbc/0xfc
+  lr : dma_free_attrs+0x50/0xfc
+  Call trace:
+   dma_free_attrs+0xbc/0xfc (P)
+   fastrpc_release+0x28/0x40 [fastrpc]
+   dma_buf_release+0x40/0xa0
+   dentry_kill+0xec/0x2d4
+   finish_dput+0x1c/0x90
+   dput+0x3c/0x40
+   __fput+0x110/0x2f0
+   fput_close_sync+0x40/0x100
+   __arm64_sys_close+0x38/0x7c
+
+A reference on the device would not help, as the IOMMU domain goes away
+at device_del() regardless, and the buffers can't be freed at channel
+removal either, as userspace may still have them mapped.
+
+Keep the compute-cb devices for as long as the module is loaded instead.
+Create them without a parent, so that they don't hang off the rpmsg
+device, reuse them on a later probe of the channel, and only invalidate
+the sessions on removal. Destroy them at module exit, by which time the
+exported dma-bufs and open fastrpc files, which pin the module, are all
+gone. A device that failed DMA/IOMMU configuration is still destroyed
+straight away, as nothing can have used it.
+
+The issue is seen on Nord Ride by crashing a CDSP while cdsprpcd holds
+a fastrpc dma-buf.
+
+Loïc Minier found that it also fixes SoC resets on ADSP recovery on the
+Glymur CRD with v7.4-rc6. fastrpc_rpmsg_remove() runs before the remote
+processor is stopped, so destroying the compute-cb devices tears down
+their IOMMU domains while the DSP may still be accessing them.
+
+The change builds on the driver creating the compute-cb devices itself,
+so it depends on "misc: fastrpc: iterate CB nodes manually instead of
+of_platform_populate" and "misc: fastrpc: move ADSP duplicate session
+creation to the driver", both queued for v7.5.
+
+Fixes: f6f9279f2bf0 ("misc: fastrpc: Add Qualcomm fastrpc basic driver model")
+Cc: stable@vger.kernel.org
+Tested-by: Loïc Minier <loic.minier@oss.qualcomm.com> # Glymur CRD, v7.4-rc6, mainline and next-20261210
+Tested-by: Andrey Derkach <gabin278@gmail.com> # Xiaomi Mi 9 SE (SDM712), backport to 7.3.7
+Signed-off-by: Shawn Guo <shengchao.guo@oss.qualcomm.com>
+Origin: other, https://patch.msgid.link/20261213144138.99522-3-shengchao.guo@oss.qualcomm.com
+Upstream-Status: Submitted [v2, https://patch.msgid.link/20261213144138.99522-3-shengchao.guo@oss.qualcomm.com]
+---
+ drivers/misc/fastrpc.c | 77 ++++++++++++++++++++++++++++--------------
+ 1 file changed, 52 insertions(+), 25 deletions(-)
+
+diff --git a/drivers/misc/fastrpc.c b/drivers/misc/fastrpc.c
+index 3e00ab5b16f7..300e37453dc8 100644
+--- a/drivers/misc/fastrpc.c
++++ b/drivers/misc/fastrpc.c
+@@ -2505,9 +2505,9 @@ static const struct file_operations fastrpc_fops = {
+ 	.compat_ioctl = fastrpc_device_ioctl,
+ };
+ 
+-static int fastrpc_cb_init(struct platform_device *pdev)
++static int fastrpc_cb_init(struct fastrpc_channel_ctx *cctx,
++			   struct platform_device *pdev)
+ {
+-	struct fastrpc_channel_ctx *cctx;
+ 	struct fastrpc_session_ctx *sess;
+ 	struct device *dev = &pdev->dev;
+ 	unsigned long flags;
+@@ -2515,10 +2515,6 @@ static int fastrpc_cb_init(struct platform_device *pdev)
+ 	u32 sid = 0;
+ 	int rc;
+ 
+-	cctx = dev_get_drvdata(dev->parent);
+-	if (!cctx)
+-		return -EINVAL;
+-
+ 	if (of_property_read_u32(dev->of_node, "reg", &sid))
+ 		dev_info(dev, "FastRPC Session ID not specified in DT\n");
+ 
+@@ -2548,10 +2544,8 @@ static int fastrpc_cb_init(struct platform_device *pdev)
+ 	return 0;
+ }
+ 
+-static void fastrpc_cb_devices_destroy(struct rpmsg_device *rpdev)
++static void fastrpc_cb_sessions_invalidate(struct fastrpc_channel_ctx *cctx)
+ {
+-	struct fastrpc_channel_ctx *cctx = dev_get_drvdata(&rpdev->dev);
+-	struct device *rdev = &rpdev->dev;
+ 	unsigned long flags;
+ 	int i;
+ 
+@@ -2559,12 +2553,21 @@ static void fastrpc_cb_devices_destroy(struct rpmsg_device *rpdev)
+ 	for (i = 0; i < cctx->sesscount; i++)
+ 		cctx->session[i].valid = false;
+ 	spin_unlock_irqrestore(&cctx->lock, flags);
+-
+-	device_for_each_child_reverse(rdev, NULL, of_platform_device_destroy);
+ }
+ 
++/*
++ * Buffers allocated against a CB device, e.g. an exported dma-buf or the
++ * init memory of a fastrpc_user, can outlive the channel that created the
++ * device: userspace may keep them across a remoteproc restart and only
++ * release them afterwards. Freeing them takes the device's IOMMU domain,
++ * which is torn down once the device is deleted, so a CB device is never
++ * destroyed along with its channel. It is created by the first probe of
++ * the channel, without a parent so that it doesn't hang off the rpmsg
++ * device, reused by every later probe and destroyed at module exit only.
++ */
+ static int fastrpc_cb_devices_create(struct rpmsg_device *rpdev)
+ {
++	struct fastrpc_channel_ctx *cctx = dev_get_drvdata(&rpdev->dev);
+ 	struct device *rdev = &rpdev->dev;
+ 	struct platform_device *pdev;
+ 	struct device_node *np;
+@@ -2574,10 +2577,16 @@ static int fastrpc_cb_devices_create(struct rpmsg_device *rpdev)
+ 		if (!of_device_is_compatible(np, "qcom,fastrpc-compute-cb"))
+ 			continue;
+ 
+-		pdev = of_platform_device_create(np, NULL, rdev);
++		pdev = of_find_device_by_node(np);
++		if (pdev) {
++			/* Still registered, so the reference isn't needed */
++			put_device(&pdev->dev);
++			goto init;
++		}
++
++		pdev = of_platform_device_create(np, NULL, NULL);
+ 		if (!pdev) {
+ 			of_node_put(np);
+-			fastrpc_cb_devices_destroy(rpdev);
+ 			return -ENODEV;
+ 		}
+ 
+@@ -2595,22 +2604,20 @@ static int fastrpc_cb_devices_create(struct rpmsg_device *rpdev)
+ 		    !device_iommu_mapped(&pdev->dev))
+ 			err = -ENODEV;
+ 		if (err) {
++			of_platform_device_destroy(&pdev->dev, NULL);
+ 			if (err == -EPROBE_DEFER) {
+ 				of_node_put(np);
+-				fastrpc_cb_devices_destroy(rpdev);
+ 				return err;
+ 			}
+ 
+ 			dev_err(rdev, "skipping %pOF: failed to configure DMA/IOMMU: %d\n",
+ 				np, err);
+-			of_platform_device_destroy(&pdev->dev, NULL);
+ 			continue;
+ 		}
+-
+-		err = fastrpc_cb_init(pdev);
++init:
++		err = fastrpc_cb_init(cctx, pdev);
+ 		if (err) {
+ 			of_node_put(np);
+-			fastrpc_cb_devices_destroy(rpdev);
+ 			return err;
+ 		}
+ 	}
+@@ -2618,6 +2625,14 @@ static int fastrpc_cb_devices_create(struct rpmsg_device *rpdev)
+ 	return 0;
+ }
+ 
++static int fastrpc_cb_device_destroy(struct device *dev, void *data)
++{
++	if (of_device_is_compatible(dev->of_node, "qcom,fastrpc-compute-cb"))
++		of_platform_device_destroy(dev, NULL);
++
++	return 0;
++}
++
+ static int fastrpc_device_register(struct device *dev, struct fastrpc_channel_ctx *cctx,
+ 				   bool is_secured, const char *domain)
+ {
+@@ -2845,7 +2860,7 @@ static int fastrpc_rpmsg_probe(struct rpmsg_device *rpdev)
+ 		data->unsigned_support = false;
+ 		err = fastrpc_device_register(rdev, data, secure_dsp, domain);
+ 		if (err)
+-			goto err_depopulate;
++			goto err_notify;
+ 		break;
+ 	case CDSP_DOMAIN_ID:
+ 	case GDSP_DOMAIN_ID:
+@@ -2853,7 +2868,7 @@ static int fastrpc_rpmsg_probe(struct rpmsg_device *rpdev)
+ 		/* Create both device nodes so that we can allow both Signed and Unsigned PD */
+ 		err = fastrpc_device_register(rdev, data, true, domain);
+ 		if (err)
+-			goto err_depopulate;
++			goto err_notify;
+ 
+ 		err = fastrpc_device_register(rdev, data, false, domain);
+ 		if (err)
+@@ -2861,7 +2876,7 @@ static int fastrpc_rpmsg_probe(struct rpmsg_device *rpdev)
+ 		break;
+ 	default:
+ 		err = -EINVAL;
+-		goto err_depopulate;
++		goto err_notify;
+ 	}
+ 
+ 	if (data->domain_id == ADSP_DOMAIN_ID && data->sesscount > 0) {
+@@ -2888,7 +2903,7 @@ static int fastrpc_rpmsg_probe(struct rpmsg_device *rpdev)
+ 	if (data->secure_fdevice)
+ 		misc_deregister(&data->secure_fdevice->miscdev);
+ 
+-err_depopulate:
++err_notify:
+ 	/*
+ 	 * A registered device node may already have been opened, so a user
+ 	 * can hold a cctx reference. Drop only our reference instead of
+@@ -2900,7 +2915,7 @@ static int fastrpc_rpmsg_probe(struct rpmsg_device *rpdev)
+ 		fastrpc_notify_users(user);
+ 	spin_unlock_irqrestore(&data->lock, flags);
+ 
+-	of_platform_depopulate(rdev);
++	fastrpc_cb_sessions_invalidate(data);
+ 	fastrpc_channel_ctx_put(data);
+ 	return err;
+ 
+@@ -2955,7 +2970,7 @@ static void fastrpc_rpmsg_remove(struct rpmsg_device *rpdev)
+ 				&cctx->remote_heap_addr, cctx->remote_heap_size, err);
+ 	}
+ 
+-	fastrpc_cb_devices_destroy(rpdev);
++	fastrpc_cb_sessions_invalidate(cctx);
+ 
+ 	fastrpc_channel_ctx_put(cctx);
+ }
+@@ -3049,7 +3064,19 @@ static struct rpmsg_driver fastrpc_driver = {
+ 	},
+ };
+ 
+-module_rpmsg_driver(fastrpc_driver);
++static int __init fastrpc_init(void)
++{
++	return register_rpmsg_driver(&fastrpc_driver);
++}
++module_init(fastrpc_init);
++
++static void __exit fastrpc_exit(void)
++{
++	unregister_rpmsg_driver(&fastrpc_driver);
++	/* Exported dma-bufs and open fastrpc files pin the module, none is left */
++	device_for_each_child_reverse(&platform_bus, NULL, fastrpc_cb_device_destroy);
++}
++module_exit(fastrpc_exit);
+ 
+ MODULE_DESCRIPTION("Qualcomm FastRPC");
+ MODULE_LICENSE("GPL v2");

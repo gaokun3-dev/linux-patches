@@ -3,6 +3,11 @@ patches/core/0009-misc-fastrpc-fix-locking-and-reference-handling-of-interrupted
 patches/core/0011-thermal-of-Let-passive-trips-follow-the-ACPI-passive-cooling-equation.patch
 patches/core/0012-misc-fastrpc-fix-use-after-free-of-fastrpc_user-in-dma-buf-ops.patch
 patches/core/0013-nvmem-qcom-spmi-sdam-cover-the-register-window-in-the-nvmem-size.patch
+patches/core/0014-dt-bindings-misc-qcom-fastrpc-Allow-hex-digits-in-compute-cb-node-names.patch
+patches/core/0015-misc-fastrpc-iterate-CB-nodes-manually-instead-of-of_platform_populate.patch
+patches/core/0016-misc-fastrpc-move-ADSP-duplicate-session-creation-to-the-driver.patch
+patches/core/0017-dt-bindings-misc-qcom-fastrpc-deprecate-qcom-nsessions.patch
+patches/core/0018-misc-fastrpc-Keep-compute-cb-devices-across-channel-removal.patch
 patches/iommu/0001-iommu-arm-smmu-qcom-add-the-SC8280XP-CP-non-pixel-context.patch
 patches/iommu/0002-iommu-arm-smmu-qcom-keep-the-CP-non-pixel-bank-live-across-several-mappings.patch
 patches/pcie-pm/0001-PCI-qcom-keep-an-active-only-PCIe-MEM-vote-in-L2-on-SC8280XP.patch
