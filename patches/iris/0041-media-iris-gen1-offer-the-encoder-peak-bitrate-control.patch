@@ -1,0 +1,57 @@
+From: Akisaira <akisaira@outlook.com>
+Subject: [PATCH] media: iris: gen1: offer the encoder peak bitrate control
+
+The gen1 encoder does not offer V4L2_CID_MPEG_VIDEO_BITRATE_PEAK.
+qcom-va-driver sets it for every CBR and VBR session and fails the
+encode without it, and Android's v4l2_codec2 sets it to twice the
+target bitrate for VBR sessions, again whenever the bitrate changes
+while streaming, and logs a warning when that fails.
+
+The firmware has no use for the value. Sent as
+HFI_PROPERTY_CONFIG_VENC_MAX_BITRATE (0x2006007), it fails every
+SC8280XP encode session at STREAMON ("session error for command: 1007,
+event id:100e"), before or after the rate control mode and with a
+tight or a loose peak alike: the encoder property handler of the
+firmware has no case for the ID and reports it as an unsupported
+property. The SC8280XP Windows driver only checks the client's peak
+against the mean bitrate and never sends it, downstream msm_vidc for
+SM8250 does not offer the control, and Venus drops the property as not
+implemented on HFI 4xx and 6xx.
+
+Offer the control on the sm8250 encoder table, also while streaming,
+without a firmware property and without a setter: the value is accepted
+and not used. The peak is left to the firmware's own rate control.
+
+Signed-off-by: Akisaira <akisaira@outlook.com>
+Assisted-by: Claude:claude-opus-5-5
+Origin: local
+Upstream-Status: Pending
+---
+ drivers/media/platform/qcom/iris/iris_hfi_gen1.c | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1.c
+index e126e1ea781a..0467ca1e8705 100644
+--- a/drivers/media/platform/qcom/iris/iris_hfi_gen1.c
++++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1.c
+@@ -161,6 +161,20 @@ static const struct platform_inst_fw_cap inst_fw_cap_sm8250_enc[] = {
+ 			CAP_FLAG_DYNAMIC_ALLOWED,
+ 		.set = iris_set_bitrate_gen1,
+ 	},
++	/*
++	 * Offered for the clients that set it, never sent: the encoder
++	 * property handler of the SC8280XP firmware rejects
++	 * HFI_PROPERTY_CONFIG_VENC_MAX_BITRATE as unsupported and fails the
++	 * session. The peak is left to the firmware's own rate control.
++	 */
++	{
++		.cap_id = BITRATE_PEAK,
++		.min = BITRATE_MIN,
++		.max = BITRATE_MAX,
++		.step_or_mask = BITRATE_STEP,
++		.value = BITRATE_DEFAULT,
++		.flags = CAP_FLAG_DYNAMIC_ALLOWED,
++	},
+ 	{
+ 		.cap_id = BITRATE_MODE,
+ 		.min = V4L2_MPEG_VIDEO_BITRATE_MODE_VBR,
