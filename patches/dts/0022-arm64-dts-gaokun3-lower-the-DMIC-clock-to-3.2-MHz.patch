@@ -23,10 +23,10 @@ Upstream-Status: Pending
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-index 3287dbe0cef9..2fcdff69a028 100644
+index 320be6425448..997fdf9f047a 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-@@ -1483,7 +1483,7 @@ &vamacro {
+@@ -1474,7 +1474,7 @@ &vamacro {
  
  	vdd-micb-supply = <&vreg_s10b>;
  

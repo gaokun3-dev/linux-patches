@@ -1,7 +1,4 @@
 patches/core/0001-efi-pstore-register-backend-when-efivars-ops-arrive-.patch
-patches/core/0011-misc-fastrpc-remove-dead-context-drain-in-fastrpc-user-free.patch
-patches/core/0012-misc-fastrpc-drop-the-dsp-response-reference-on-channel-removal.patch
-patches/core/0013-misc-fastrpc-fix-context-leak-and-hang-on-signal-interrupted-invoke.patch
 patches/core/0014-misc-fastrpc-fix-locking-and-reference-handling-of-interrupted-invokes.patch
 patches/core/0016-thermal-of-Let-passive-trips-follow-the-ACPI-passive-cooling-equation.patch
 patches/core/0017-misc-fastrpc-fix-use-after-free-of-fastrpc_user-in-dma-buf-ops.patch

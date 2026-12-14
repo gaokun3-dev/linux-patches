@@ -18,7 +18,7 @@ Upstream-Status: Pending
  2 files changed, 11 insertions(+)
 
 diff --git a/Documentation/devicetree/bindings/firmware/qcom,scm.yaml b/Documentation/devicetree/bindings/firmware/qcom,scm.yaml
-index 40a267c54b0..bb1c091074e 100644
+index 40a267c54b00..bb1c091074ec 100644
 --- a/Documentation/devicetree/bindings/firmware/qcom,scm.yaml
 +++ b/Documentation/devicetree/bindings/firmware/qcom,scm.yaml
 @@ -117,6 +117,14 @@ properties:
@@ -37,7 +37,7 @@ index 40a267c54b0..bb1c091074e 100644
      description:
        Indicates that the SDI (Secure Debug Image) has been enabled by TZ
 diff --git a/include/dt-bindings/firmware/qcom,scm.h b/include/dt-bindings/firmware/qcom,scm.h
-index 0d29d8d4829..776d2cad604 100644
+index 0d29d8d4829c..776d2cad6047 100644
 --- a/include/dt-bindings/firmware/qcom,scm.h
 +++ b/include/dt-bindings/firmware/qcom,scm.h
 @@ -37,4 +37,7 @@
@@ -48,6 +48,3 @@ index 0d29d8d4829..776d2cad604 100644
 +#define QCOM_SCM_VMID_SELF_OWNER	0xffffffff
 +
  #endif
--- 
-2.53.0
-

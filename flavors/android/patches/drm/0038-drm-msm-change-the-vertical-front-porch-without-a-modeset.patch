@@ -56,7 +56,7 @@ Upstream-Status: Pending
  5 files changed, 191 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
-index ae1462177dd..fd1840e2e36 100644
+index ae1462177dd6..fd1840e2e368 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
 @@ -755,7 +755,14 @@ void dpu_crtc_frame_event_cb(struct drm_crtc *crtc, u32 event)
@@ -238,7 +238,7 @@ index ae1462177dd..fd1840e2e36 100644
  		struct drm_atomic_commit *state)
  {
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.h
-index 8fc47e5b3b8..4a4c333d4f7 100644
+index 8fc47e5b3b8d..4a4c333d4f73 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.h
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.h
 @@ -207,6 +207,9 @@ struct dpu_crtc {
@@ -272,7 +272,7 @@ index 8fc47e5b3b8..4a4c333d4f7 100644
  
  void dpu_crtc_vblank_callback(struct drm_crtc *crtc);
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
-index 98171d7b4af..d5f660d83a2 100644
+index 98171d7b4afd..d5f660d83a23 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
 @@ -57,6 +57,10 @@
@@ -318,7 +318,7 @@ index 98171d7b4af..d5f660d83a2 100644
  	.wait_flush      = dpu_kms_wait_flush,
  	.complete_commit = dpu_kms_complete_commit,
 diff --git a/drivers/gpu/drm/msm/msm_atomic.c b/drivers/gpu/drm/msm/msm_atomic.c
-index 7b480981bec..f37f182a75f 100644
+index 7b480981becc..f37f182a75f9 100644
 --- a/drivers/gpu/drm/msm/msm_atomic.c
 +++ b/drivers/gpu/drm/msm/msm_atomic.c
 @@ -5,6 +5,8 @@
@@ -372,7 +372,7 @@ index 7b480981bec..f37f182a75f 100644
  
  void msm_atomic_commit_tail(struct drm_atomic_commit *state)
 diff --git a/drivers/gpu/drm/msm/msm_kms.h b/drivers/gpu/drm/msm/msm_kms.h
-index 20560102372..262d18f6139 100644
+index 20560102372e..262d18f61390 100644
 --- a/drivers/gpu/drm/msm/msm_kms.h
 +++ b/drivers/gpu/drm/msm/msm_kms.h
 @@ -68,6 +68,16 @@ struct msm_kms_funcs {

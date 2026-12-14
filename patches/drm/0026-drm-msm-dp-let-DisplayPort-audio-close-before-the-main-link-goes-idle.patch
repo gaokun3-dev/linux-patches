@@ -64,7 +64,7 @@ Upstream-Status: Pending
  1 file changed, 13 insertions(+)
 
 diff --git a/drivers/gpu/drm/msm/dp/dp_display.c b/drivers/gpu/drm/msm/dp/dp_display.c
-index c0c150e2c5..5cfea7068d 100644
+index c0c150e2c575..5cfea7068d8e 100644
 --- a/drivers/gpu/drm/msm/dp/dp_display.c
 +++ b/drivers/gpu/drm/msm/dp/dp_display.c
 @@ -1507,6 +1507,14 @@ void msm_dp_display_atomic_disable(struct msm_dp *dp)
@@ -94,6 +94,3 @@ index c0c150e2c5..5cfea7068d 100644
  	msm_dp_display_audio_notify_disable(msm_dp_display);
  
  	msm_dp_display_disable(msm_dp_display, msm_dp_display->panel);
--- 
-2.53.0
-

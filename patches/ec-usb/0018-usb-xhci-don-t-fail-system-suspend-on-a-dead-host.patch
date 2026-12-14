@@ -22,7 +22,7 @@ Upstream-Status: Pending
  1 file changed, 21 insertions(+)
 
 diff --git a/drivers/usb/host/xhci.c b/drivers/usb/host/xhci.c
-index fc1b0a6b0429..9ac5c7c5d457 100644
+index 7f0d34c465f8..dac5a73d70e5 100644
 --- a/drivers/usb/host/xhci.c
 +++ b/drivers/usb/host/xhci.c
 @@ -960,6 +960,20 @@ int xhci_suspend(struct xhci_hcd *xhci, bool do_wakeup)

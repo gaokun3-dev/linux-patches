@@ -28,7 +28,7 @@ Upstream-Status: Pending
  1 file changed, 103 insertions(+), 31 deletions(-)
 
 diff --git a/drivers/remoteproc/qcom_q6v5_pas.c b/drivers/remoteproc/qcom_q6v5_pas.c
-index e7dfad27e52..a989fe85302 100644
+index e7dfad27e526..a989fe853022 100644
 --- a/drivers/remoteproc/qcom_q6v5_pas.c
 +++ b/drivers/remoteproc/qcom_q6v5_pas.c
 @@ -13,8 +13,10 @@
@@ -239,6 +239,3 @@ index e7dfad27e52..a989fe85302 100644
  		pas->rproc->state = RPROC_DETACHED;
  
  	ret = qcom_pas_setup_tmd(pas, desc);
--- 
-2.53.0
-

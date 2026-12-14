@@ -26,7 +26,7 @@ Upstream-Status: Pending
  1 file changed, 11 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/dp/dp_panel.c b/drivers/gpu/drm/msm/dp/dp_panel.c
-index 7f89532a33..a31c843c76 100644
+index 7f89532a331a..a31c843c7694 100644
 --- a/drivers/gpu/drm/msm/dp/dp_panel.c
 +++ b/drivers/gpu/drm/msm/dp/dp_panel.c
 @@ -183,7 +183,7 @@ static int msm_dp_panel_read_dpcd(struct msm_dp_panel *msm_dp_panel)
@@ -63,6 +63,3 @@ index 7f89532a33..a31c843c76 100644
  	msm_dp_panel_read_psr_cap(panel);
  
  	return rc;
--- 
-2.53.0
-

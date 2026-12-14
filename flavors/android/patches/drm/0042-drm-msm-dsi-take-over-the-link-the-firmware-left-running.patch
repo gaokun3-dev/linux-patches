@@ -73,7 +73,7 @@ Upstream-Status: Pending
  8 files changed, 559 insertions(+), 94 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/dsi/dsi.c b/drivers/gpu/drm/msm/dsi/dsi.c
-index 54b9e1e6667..21c435bf711 100644
+index 54b9e1e6667d..21c435bf7111 100644
 --- a/drivers/gpu/drm/msm/dsi/dsi.c
 +++ b/drivers/gpu/drm/msm/dsi/dsi.c
 @@ -163,6 +163,48 @@ void msm_dsi_handoff_release(struct msm_dsi *msm_dsi)
@@ -126,7 +126,7 @@ index 54b9e1e6667..21c435bf711 100644
  		void *data)
  {
 diff --git a/drivers/gpu/drm/msm/dsi/dsi.h b/drivers/gpu/drm/msm/dsi/dsi.h
-index 319ddd24d3e..b2518e5209a 100644
+index 319ddd24d3ef..b2518e5209aa 100644
 --- a/drivers/gpu/drm/msm/dsi/dsi.h
 +++ b/drivers/gpu/drm/msm/dsi/dsi.h
 @@ -78,6 +78,10 @@ int msm_dsi_host_power_on(struct mipi_dsi_host *host,
@@ -151,7 +151,7 @@ index 319ddd24d3e..b2518e5209a 100644
  			     enum msm_dsi_phy_usecase uc);
  void msm_dsi_phy_pll_save_state(struct msm_dsi_phy *phy);
 diff --git a/drivers/gpu/drm/msm/dsi/dsi_host.c b/drivers/gpu/drm/msm/dsi/dsi_host.c
-index f094708bd9b..44cbb660853 100644
+index f094708bd9b1..44cbb660853e 100644
 --- a/drivers/gpu/drm/msm/dsi/dsi_host.c
 +++ b/drivers/gpu/drm/msm/dsi/dsi_host.c
 @@ -187,6 +187,8 @@ struct msm_dsi_host {
@@ -761,7 +761,7 @@ index f094708bd9b..44cbb660853 100644
  
  unlock_ret:
 diff --git a/drivers/gpu/drm/msm/dsi/dsi_manager.c b/drivers/gpu/drm/msm/dsi/dsi_manager.c
-index ee4524729dd..2ca21b3b1a2 100644
+index ee4524729dd5..2ca21b3b1a21 100644
 --- a/drivers/gpu/drm/msm/dsi/dsi_manager.c
 +++ b/drivers/gpu/drm/msm/dsi/dsi_manager.c
 @@ -147,10 +147,13 @@ dsi_mgr_phy_enable(int id,
@@ -791,7 +791,7 @@ index ee4524729dd..2ca21b3b1a2 100644
  		if (ret)
  			return ret;
 diff --git a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
-index ec244805b2c..11374973163 100644
+index ec244805b2c1..113749731638 100644
 --- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
 +++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
 @@ -766,6 +766,7 @@ int msm_dsi_phy_enable(struct msm_dsi_phy *phy,
@@ -919,7 +919,7 @@ index ec244805b2c..11374973163 100644
  {
  	if (!phy || !phy->cfg->ops.disable)
 diff --git a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
-index 4a8be40529c..709ac987328 100644
+index 4a8be40529c4..709ac9873287 100644
 --- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
 +++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
 @@ -23,6 +23,7 @@ struct msm_dsi_phy_ops {
@@ -943,7 +943,7 @@ index 4a8be40529c..709ac987328 100644
  
  /*
 diff --git a/drivers/gpu/drm/msm/dsi/phy/dsi_phy_7nm.c b/drivers/gpu/drm/msm/dsi/phy/dsi_phy_7nm.c
-index 9189dd5dee0..1f90f8c2d83 100644
+index 9189dd5dee04..1f90f8c2d83a 100644
 --- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy_7nm.c
 +++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy_7nm.c
 @@ -96,6 +96,8 @@ struct dsi_pll_7nm {
@@ -1139,7 +1139,7 @@ index 9189dd5dee0..1f90f8c2d83 100644
  	},
  	.min_pll_rate = 600000000UL,
 diff --git a/drivers/gpu/drm/msm/msm_drv.h b/drivers/gpu/drm/msm/msm_drv.h
-index 636dcf9ceed..0177168478c 100644
+index 636dcf9ceed2..0177168478cd 100644
 --- a/drivers/gpu/drm/msm/msm_drv.h
 +++ b/drivers/gpu/drm/msm/msm_drv.h
 @@ -351,6 +351,10 @@ struct drm_dsc_config *msm_dsi_get_dsc_config(struct msm_dsi *msm_dsi);

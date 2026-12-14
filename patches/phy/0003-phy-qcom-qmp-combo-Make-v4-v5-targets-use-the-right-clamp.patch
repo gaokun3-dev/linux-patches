@@ -18,7 +18,7 @@ Upstream-Status: Backport [phy next, ff2aca40e0d5]
  2 files changed, 7 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/phy/qualcomm/phy-qcom-qmp-combo.c b/drivers/phy/qualcomm/phy-qcom-qmp-combo.c
-index 11936c953f..98551cb02a 100644
+index 11936c953f80..98551cb02aeb 100644
 --- a/drivers/phy/qualcomm/phy-qcom-qmp-combo.c
 +++ b/drivers/phy/qualcomm/phy-qcom-qmp-combo.c
 @@ -159,7 +159,7 @@ static const unsigned int qmp_v45_usb3phy_regs_layout[QPHY_LAYOUT_SIZE] = {
@@ -57,7 +57,7 @@ index 11936c953f..98551cb02a 100644
  		qphy_setbits(pcs_misc, cfg->regs[QPHY_PCS_MISC_CLAMP_ENABLE], CLAMP_EN);
  	}
 diff --git a/drivers/phy/qualcomm/phy-qcom-qmp-pcs-v5.h b/drivers/phy/qualcomm/phy-qcom-qmp-pcs-v5.h
-index 36cc80bb90..1d1688b3d7 100644
+index 36cc80bb9059..1d1688b3d7ba 100644
 --- a/drivers/phy/qualcomm/phy-qcom-qmp-pcs-v5.h
 +++ b/drivers/phy/qualcomm/phy-qcom-qmp-pcs-v5.h
 @@ -11,6 +11,7 @@
@@ -68,6 +68,3 @@ index 36cc80bb90..1d1688b3d7 100644
  #define QPHY_V5_PCS_LOCK_DETECT_CONFIG1			0x0c4
  #define QPHY_V5_PCS_LOCK_DETECT_CONFIG2			0x0c8
  #define QPHY_V5_PCS_LOCK_DETECT_CONFIG3			0x0cc
--- 
-2.53.0
-

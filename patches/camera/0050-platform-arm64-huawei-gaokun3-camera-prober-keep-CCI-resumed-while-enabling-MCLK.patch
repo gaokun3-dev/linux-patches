@@ -39,7 +39,7 @@ Upstream-Status: Pending
  1 file changed, 31 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/platform/arm64/huawei-gaokun3-camera-prober.c b/drivers/platform/arm64/huawei-gaokun3-camera-prober.c
-index cf2db2015a5..c63a7a4ea8d 100644
+index cf2db2015a50..c63a7a4ea8d6 100644
 --- a/drivers/platform/arm64/huawei-gaokun3-camera-prober.c
 +++ b/drivers/platform/arm64/huawei-gaokun3-camera-prober.c
 @@ -18,7 +18,9 @@
@@ -134,6 +134,3 @@ index cf2db2015a5..c63a7a4ea8d 100644
  	ret = gaokun3_cam_get(dev, node, ctx);
  	if (!ret)
  		ret = gaokun3_cam_power_on(dev, ctx);
--- 
-2.53.0
-

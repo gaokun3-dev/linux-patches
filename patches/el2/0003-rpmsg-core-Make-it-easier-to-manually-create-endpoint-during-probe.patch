@@ -39,7 +39,7 @@ Upstream-Status: Pending
  2 files changed, 49 insertions(+), 14 deletions(-)
 
 diff --git a/drivers/rpmsg/rpmsg_core.c b/drivers/rpmsg/rpmsg_core.c
-index be704e8e87a..d45f235acc5 100644
+index be704e8e87a0..d45f235acc54 100644
 --- a/drivers/rpmsg/rpmsg_core.c
 +++ b/drivers/rpmsg/rpmsg_core.c
 @@ -95,6 +95,14 @@ EXPORT_SYMBOL(rpmsg_release_channel);
@@ -140,7 +140,7 @@ index be704e8e87a..d45f235acc5 100644
  }
  
 diff --git a/include/linux/rpmsg.h b/include/linux/rpmsg.h
-index 0171c490339..5eda676aba0 100644
+index 0171c490339c..5eda676aba0f 100644
 --- a/include/linux/rpmsg.h
 +++ b/include/linux/rpmsg.h
 @@ -177,6 +177,8 @@ void rpmsg_destroy_ept(struct rpmsg_endpoint *);
@@ -169,6 +169,3 @@ index 0171c490339..5eda676aba0 100644
  static inline int rpmsg_send(struct rpmsg_endpoint *ept, const void *data, int len)
  {
  	/* This shouldn't be possible */
--- 
-2.53.0
-

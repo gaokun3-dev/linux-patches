@@ -28,7 +28,7 @@ Upstream-Status: Pending
  1 file changed, 39 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/usb/dwc3/dwc3-qcom-legacy.c b/drivers/usb/dwc3/dwc3-qcom-legacy.c
-index 1127cbfafe7..0f9f679d5b1 100644
+index 1127cbfafe7b..0f9f679d5b18 100644
 --- a/drivers/usb/dwc3/dwc3-qcom-legacy.c
 +++ b/drivers/usb/dwc3/dwc3-qcom-legacy.c
 @@ -77,6 +77,8 @@ struct dwc3_qcom {
@@ -114,6 +114,3 @@ index 1127cbfafe7..0f9f679d5b1 100644
  	qcom->pm_suspended = true;
  
  	return 0;
--- 
-2.53.0
-

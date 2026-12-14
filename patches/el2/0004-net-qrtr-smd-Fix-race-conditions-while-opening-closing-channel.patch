@@ -75,7 +75,7 @@ Upstream-Status: Pending
  1 file changed, 41 insertions(+), 10 deletions(-)
 
 diff --git a/net/qrtr/smd.c b/net/qrtr/smd.c
-index 8b30b8275a2..544eac6c646 100644
+index 8b30b8275a2d..544eac6c6467 100644
 --- a/net/qrtr/smd.c
 +++ b/net/qrtr/smd.c
 @@ -5,6 +5,7 @@
@@ -187,6 +187,3 @@ index 8b30b8275a2..544eac6c646 100644
  	.id_table = qcom_smd_qrtr_smd_match,
  	.drv = {
  		.name = "qcom_smd_qrtr",
--- 
-2.53.0
-

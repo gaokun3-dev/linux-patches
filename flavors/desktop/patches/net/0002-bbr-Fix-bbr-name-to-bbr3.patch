@@ -17,7 +17,7 @@ Upstream-Status: Inappropriate [out-of-tree congestion control]
  2 files changed, 5 insertions(+), 1 deletion(-)
 
 diff --git a/net/ipv4/Kconfig b/net/ipv4/Kconfig
-index 4d729edc70e..b998ce47107 100644
+index 4d729edc70e6..b998ce471079 100644
 --- a/net/ipv4/Kconfig
 +++ b/net/ipv4/Kconfig
 @@ -745,6 +745,9 @@ choice
@@ -39,7 +39,7 @@ index 4d729edc70e..b998ce47107 100644
  
  config TCP_AO
 diff --git a/net/ipv4/tcp_bbr3.c b/net/ipv4/tcp_bbr3.c
-index 474d28b25ba..58d848db3da 100644
+index 474d28b25ba3..58d848db3daf 100644
 --- a/net/ipv4/tcp_bbr3.c
 +++ b/net/ipv4/tcp_bbr3.c
 @@ -2353,7 +2353,7 @@ __bpf_kfunc static void bbr_set_state(struct sock *sk, u8 new_state)
@@ -51,6 +51,3 @@ index 474d28b25ba..58d848db3da 100644
  	.owner		= THIS_MODULE,
  	.init		= bbr_init,
  	.cong_control	= bbr_main,
--- 
-2.53.0
-

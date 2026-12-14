@@ -33,7 +33,7 @@ Upstream-Status: Pending
  1 file changed, 23 insertions(+), 5 deletions(-)
 
 diff --git a/drivers/firmware/qcom/qcom_tzmem.c b/drivers/firmware/qcom/qcom_tzmem.c
-index e1d944d0eb6..3659b3196fe 100644
+index e1d944d0eb63..3659b3196fe4 100644
 --- a/drivers/firmware/qcom/qcom_tzmem.c
 +++ b/drivers/firmware/qcom/qcom_tzmem.c
 @@ -72,9 +72,12 @@ static void qcom_tzmem_cleanup_area(struct qcom_tzmem_area *area)
@@ -96,6 +96,3 @@ index e1d944d0eb6..3659b3196fe 100644
  	if (ret) {
  		dev_err(qcom_tzmem_dev,
  			"SHM Bridge failed: ret %d paddr 0x%pa, size %zu\n",
--- 
-2.53.0
-

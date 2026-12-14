@@ -46,10 +46,10 @@ Upstream-Status: Pending
  1 file changed, 6 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-index dd54302e92b9..4af9d661d26a 100644
+index 4ed9342fabfb..55cbc8ba269d 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-@@ -620,9 +620,6 @@ vreg_l6b: ldo6 {
+@@ -611,9 +611,6 @@ vreg_l6b: ldo6 {
  			regulator-max-microvolt = <880000>;
  			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
  			regulator-boot-on;
@@ -59,7 +59,7 @@ index dd54302e92b9..4af9d661d26a 100644
  		};
  	};
  
-@@ -731,9 +728,6 @@ vreg_l6d: ldo6 {
+@@ -722,9 +719,6 @@ vreg_l6d: ldo6 {
  			regulator-min-microvolt = <880000>;
  			regulator-max-microvolt = <880000>;
  			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;

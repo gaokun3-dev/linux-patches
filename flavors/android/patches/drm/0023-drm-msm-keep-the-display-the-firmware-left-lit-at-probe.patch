@@ -419,10 +419,10 @@ index a214ab106c49..82ac27d1f3ad 100644
 +
  #endif /* __dpu_kms_H__ */
 diff --git a/drivers/gpu/drm/msm/dp/dp_display.c b/drivers/gpu/drm/msm/dp/dp_display.c
-index c0c150e2c575..0f71639c8198 100644
+index f74102fcc0b1..6c7a0fe2a102 100644
 --- a/drivers/gpu/drm/msm/dp/dp_display.c
 +++ b/drivers/gpu/drm/msm/dp/dp_display.c
-@@ -1338,6 +1338,12 @@ static int msm_dp_pm_runtime_resume(struct device *dev)
+@@ -1391,6 +1391,12 @@ static int msm_dp_pm_runtime_resume(struct device *dev)
  {
  	struct msm_dp_display_private *dp = dev_get_dp_display_private(dev);
  

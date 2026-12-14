@@ -48,7 +48,7 @@ Upstream-Status: Pending
  4 files changed, 311 insertions(+)
 
 diff --git a/drivers/gpu/drm/msm/dsi/dsi.h b/drivers/gpu/drm/msm/dsi/dsi.h
-index 70117db4323..319ddd24d3e 100644
+index 70117db4323a..319ddd24d3ef 100644
 --- a/drivers/gpu/drm/msm/dsi/dsi.h
 +++ b/drivers/gpu/drm/msm/dsi/dsi.h
 @@ -80,6 +80,14 @@ void msm_dsi_host_handoff_hold(struct mipi_dsi_host *host);
@@ -67,7 +67,7 @@ index 70117db4323..319ddd24d3e 100644
  					    const struct drm_display_mode *mode);
  unsigned long msm_dsi_host_get_mode_flags(struct mipi_dsi_host *host);
 diff --git a/drivers/gpu/drm/msm/dsi/dsi_host.c b/drivers/gpu/drm/msm/dsi/dsi_host.c
-index 06c0a29c004..f094708bd9b 100644
+index 06c0a29c0044..f094708bd9b1 100644
 --- a/drivers/gpu/drm/msm/dsi/dsi_host.c
 +++ b/drivers/gpu/drm/msm/dsi/dsi_host.c
 @@ -188,6 +188,10 @@ struct msm_dsi_host {
@@ -220,7 +220,7 @@ index 06c0a29c004..f094708bd9b 100644
  					    const struct drm_display_mode *mode)
  {
 diff --git a/drivers/gpu/drm/msm/dsi/dsi_manager.c b/drivers/gpu/drm/msm/dsi/dsi_manager.c
-index 531d4ff78f5..ee4524729dd 100644
+index 531d4ff78f56..ee4524729dd5 100644
 --- a/drivers/gpu/drm/msm/dsi/dsi_manager.c
 +++ b/drivers/gpu/drm/msm/dsi/dsi_manager.c
 @@ -4,6 +4,7 @@
@@ -377,7 +377,7 @@ index 531d4ff78f5..ee4524729dd 100644
  {
  	return IS_BONDED_DSI();
 diff --git a/drivers/gpu/drm/msm/msm_drv.h b/drivers/gpu/drm/msm/msm_drv.h
-index 4930cd30813..6b19e1da1ae 100644
+index 4930cd308132..6b19e1da1ae4 100644
 --- a/drivers/gpu/drm/msm/msm_drv.h
 +++ b/drivers/gpu/drm/msm/msm_drv.h
 @@ -345,6 +345,13 @@ struct drm_dsc_config *msm_dsi_get_dsc_config(struct msm_dsi *msm_dsi);

@@ -26,7 +26,7 @@ Upstream-Status: Pending
  1 file changed, 6 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_rm.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_rm.c
-index 8f282c99be..0f113504a5 100644
+index 8f282c99be2e..0f113504a54b 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_rm.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_rm.c
 @@ -423,8 +423,12 @@ static int _dpu_rm_reserve_lms(struct dpu_rm *rm,
@@ -44,6 +44,3 @@ index 8f282c99be..0f113504a5 100644
  
  		trace_dpu_rm_reserve_lms(lm_idx[i] + LM_0, crtc_id,
  					 pp_idx[i] + PINGPONG_0);
--- 
-2.53.0
-

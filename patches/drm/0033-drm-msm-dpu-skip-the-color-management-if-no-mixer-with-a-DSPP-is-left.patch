@@ -37,7 +37,7 @@ Upstream-Status: Pending
  2 files changed, 33 insertions(+), 10 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
-index bdf1a10e61..ae1462177d 100644
+index bdf1a10e614b..ae1462177dd6 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
 @@ -1524,8 +1524,26 @@ static int dpu_crtc_assign_resources(struct drm_crtc *crtc,
@@ -85,7 +85,7 @@ index bdf1a10e61..ae1462177d 100644
  		new_crtc_state->mode_changed = true;
  
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_rm.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_rm.c
-index 7e77d88f89..8f282c99be 100644
+index 7e77d88f8959..8f282c99be2e 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_rm.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_rm.c
 @@ -335,6 +335,11 @@ static bool _dpu_rm_check_lm_and_get_connected_blks(struct dpu_rm *rm,
@@ -131,6 +131,3 @@ index 7e77d88f89..8f282c99be 100644
  }
  
  static struct dpu_hw_sspp *dpu_rm_try_sspp(struct dpu_rm *rm,
--- 
-2.53.0
-

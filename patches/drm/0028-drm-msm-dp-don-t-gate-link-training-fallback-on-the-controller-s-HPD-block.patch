@@ -63,7 +63,7 @@ Upstream-Status: Backport [linux-next, 1356a1657bf6]
  1 file changed, 16 insertions(+), 8 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/dp/dp_ctrl.c b/drivers/gpu/drm/msm/dp/dp_ctrl.c
-index 47647fdec9..489cad5b35 100644
+index 47647fdec9de..489cad5b3569 100644
 --- a/drivers/gpu/drm/msm/dp/dp_ctrl.c
 +++ b/drivers/gpu/drm/msm/dp/dp_ctrl.c
 @@ -2426,12 +2426,22 @@ int msm_dp_ctrl_on_link(struct msm_dp_ctrl *msm_dp_ctrl,
@@ -108,6 +108,3 @@ index 47647fdec9..489cad5b35 100644
  			if (!drm_dp_clock_recovery_ok(link_status,
  					ctrl->link->link_params.num_lanes))
  				rc = msm_dp_ctrl_link_rate_down_shift(ctrl);
--- 
-2.53.0
-

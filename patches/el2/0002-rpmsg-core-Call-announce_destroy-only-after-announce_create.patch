@@ -17,7 +17,7 @@ Upstream-Status: Pending
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/drivers/rpmsg/rpmsg_core.c b/drivers/rpmsg/rpmsg_core.c
-index 04bfcc75f05..be704e8e87a 100644
+index 04bfcc75f05b..be704e8e87a0 100644
 --- a/drivers/rpmsg/rpmsg_core.c
 +++ b/drivers/rpmsg/rpmsg_core.c
 @@ -495,7 +495,7 @@ static void rpmsg_dev_remove(struct device *dev)
@@ -29,6 +29,3 @@ index 04bfcc75f05..be704e8e87a 100644
  		rpdev->ops->announce_destroy(rpdev);
  
  	if (rpdrv->remove)
--- 
-2.53.0
-

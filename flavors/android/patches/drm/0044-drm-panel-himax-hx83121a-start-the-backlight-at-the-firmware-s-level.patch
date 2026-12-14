@@ -19,7 +19,7 @@ Upstream-Status: Pending
  1 file changed, 7 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/gpu/drm/panel/panel-himax-hx83121a.c b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
-index 65325ed0c65..f851c576ec6 100644
+index 65325ed0c658..f851c576ec6c 100644
 --- a/drivers/gpu/drm/panel/panel-himax-hx83121a.c
 +++ b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
 @@ -38,6 +38,12 @@ MODULE_PARM_DESC(enable_dsc, "enable DSC on the panel (default: true)");

@@ -27,7 +27,7 @@ Upstream-Status: Pending
  1 file changed, 7 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/dp/dp_display.c b/drivers/gpu/drm/msm/dp/dp_display.c
-index 7afb4a35e6..f74102fcc0 100644
+index 7afb4a35e6ec..f74102fcc0b1 100644
 --- a/drivers/gpu/drm/msm/dp/dp_display.c
 +++ b/drivers/gpu/drm/msm/dp/dp_display.c
 @@ -1011,10 +1011,14 @@ enum drm_connector_status msm_dp_bridge_detect(struct drm_bridge *bridge,
@@ -48,6 +48,3 @@ index 7afb4a35e6..f74102fcc0 100644
  
  		pm_runtime_put_sync(&dp->pdev->dev);
  	}
--- 
-2.53.0
-

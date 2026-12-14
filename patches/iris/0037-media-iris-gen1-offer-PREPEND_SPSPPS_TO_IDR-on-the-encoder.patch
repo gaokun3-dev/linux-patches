@@ -29,7 +29,7 @@ Upstream-Status: Pending
  2 files changed, 18 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/iris/iris_ctrls.c b/drivers/media/platform/qcom/iris/iris_ctrls.c
-index fdc5024e2ba..2e46f048006 100644
+index fdc5024e2ba6..2e46f0480062 100644
 --- a/drivers/media/platform/qcom/iris/iris_ctrls.c
 +++ b/drivers/media/platform/qcom/iris/iris_ctrls.c
 @@ -788,14 +788,15 @@ int iris_set_profile_level_gen1(struct iris_inst *inst, enum platform_inst_fw_ca
@@ -52,7 +52,7 @@ index fdc5024e2ba..2e46f048006 100644
  	return hfi_ops->session_set_property(inst, hfi_id,
  					 HFI_HOST_FLAGS_NONE,
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1.c
-index 6502bde7513..75dd553e34a 100644
+index 6502bde75132..75dd553e34a7 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1.c
 @@ -143,6 +143,13 @@ static const struct platform_inst_fw_cap inst_fw_cap_sm8250_enc[] = {
@@ -83,6 +83,3 @@ index 6502bde7513..75dd553e34a 100644
  	{
  		.cap_id = BITRATE,
  		.min = BITRATE_MIN,
--- 
-2.53.0
-
