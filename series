@@ -2,6 +2,7 @@ patches/core/0001-efi-pstore-register-backend-when-efivars-ops-arrive-.patch
 patches/core/0009-misc-fastrpc-fix-locking-and-reference-handling-of-interrupted-invokes.patch
 patches/core/0011-thermal-of-Let-passive-trips-follow-the-ACPI-passive-cooling-equation.patch
 patches/core/0012-misc-fastrpc-fix-use-after-free-of-fastrpc_user-in-dma-buf-ops.patch
+patches/core/0013-nvmem-qcom-spmi-sdam-cover-the-register-window-in-the-nvmem-size.patch
 patches/iommu/0001-iommu-arm-smmu-qcom-add-the-SC8280XP-CP-non-pixel-context.patch
 patches/iommu/0002-iommu-arm-smmu-qcom-keep-the-CP-non-pixel-bank-live-across-several-mappings.patch
 patches/pcie-pm/0001-PCI-qcom-keep-an-active-only-PCIe-MEM-vote-in-L2-on-SC8280XP.patch

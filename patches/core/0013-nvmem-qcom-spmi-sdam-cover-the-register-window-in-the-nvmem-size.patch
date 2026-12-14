@@ -1,0 +1,62 @@
+From: Akisaira <akisaira@outlook.com>
+Subject: [PATCH] nvmem: qcom-spmi-sdam: cover the register window in the nvmem
+ size
+
+Cells and nvmem_device users address the SDAM by register offset: the
+memory starts at SDAM_MEM_START (0x40), and sdam_is_valid() accepts
+offsets from there to the end of the memory, plus the PBS trigger
+registers at 0xe5 and 0xe6 on their own. The nvmem size is the size of
+the memory alone, so on a 128-byte SDAM the valid offsets are 0x40 to
+0xbf, 0xe5 and 0xe6, while the size is 0x80.
+
+That went unnoticed while the nvmem core passed offsets through
+unchecked. Since commit ae35ac13e1a5 ("nvmem: core: reject reads and
+writes beyond the device size") it fails accesses past the size with
+-ERANGE. The PMK8280 RTC on the Huawei MateBook E Go keeps its offset
+in a cell at 0xbc of SDAM 6 and no longer probes:
+
+  rtc-pm8xxx c440000.spmi:pmic@0:rtc@6100: probe with driver rtc-pm8xxx failed with error -34
+
+This leaves the system without an RTC: the time is wrong until the
+network sets it, and alarm timers no longer wake the system from
+suspend. sc8280xp-crd, which uses the same cell, fails the same way,
+and so do leds-qcom-lpg's LUT pattern writes past the size and its
+writes to SDAM_PBS_TRIG_SET and SDAM_PBS_TRIG_CLR.
+
+Set the size to the register window the regmap covers, and leave the
+checks to sdam_is_valid(), which made them alone before ae35ac13e1a5.
+The sysfs nvmem file grows to 256 bytes with it, so a read from 0x40
+to its end now takes in offsets sdam_read() rejects, where it used to
+return the first 64 bytes of the memory; reads that stop at the end of
+the memory still work. A size covering only the memory would keep that
+read but leave the PBS trigger registers out of reach.
+
+Fixes: e88f516ea417 ("nvmem: qcom-spmi-sdam: Set size in struct nvmem_config")
+Fixes: ae35ac13e1a5 ("nvmem: core: reject reads and writes beyond the device size")
+Cc: stable@vger.kernel.org
+Signed-off-by: Akisaira <akisaira@outlook.com>
+Assisted-by: Claude:claude-opus-5-5
+Origin: local
+Upstream-Status: Pending
+---
+ drivers/nvmem/qcom-spmi-sdam.c | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/nvmem/qcom-spmi-sdam.c b/drivers/nvmem/qcom-spmi-sdam.c
+index 1199ce2474eb..da36bd5604a0 100644
+--- a/drivers/nvmem/qcom-spmi-sdam.c
++++ b/drivers/nvmem/qcom-spmi-sdam.c
+@@ -160,7 +160,12 @@ static int sdam_probe(struct platform_device *pdev)
+ 	sdam->sdam_config.owner = THIS_MODULE;
+ 	sdam->sdam_config.add_legacy_fixed_of_cells = true;
+ 	sdam->sdam_config.stride = 1;
+-	sdam->sdam_config.size = sdam->size;
++	/*
++	 * Users address the SDAM by register offset: the memory starts at
++	 * SDAM_MEM_START and the PBS trigger registers follow it. Cover the
++	 * whole register window and leave the checks to sdam_is_valid().
++	 */
++	sdam->sdam_config.size = sdam_regmap_config.max_register + 1;
+ 	sdam->sdam_config.word_size = 1;
+ 	sdam->sdam_config.reg_read = sdam_read;
+ 	sdam->sdam_config.reg_write = sdam_write;
