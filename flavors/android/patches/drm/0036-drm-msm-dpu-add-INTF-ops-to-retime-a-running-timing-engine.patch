@@ -1,0 +1,129 @@
+From: Akisaira <akisaira@outlook.com>
+Subject: [PATCH] drm/msm/dpu: add INTF ops to retime a running timing engine
+
+Of the registers setup_timing_gen writes, only INTF_VSYNC_PERIOD_F0
+depends on the vertical front porch: the display start and end lines
+count from the start of the vertical sync. With the programmable fetch,
+INTF_PROG_FETCH_START counts back from the end of the frame, so it
+changes too. A mode that differs from the running one in the vertical
+front porch alone can therefore be applied to a running timing engine
+by writing these two registers.
+
+setup_timing_gen cannot do that: it also rewrites INTF_CONFIG,
+INTF_CONFIG2 and INTF_FRAME_LINE_COUNT_EN, which a running engine must
+keep. Add setup_vtotal, which writes the frame length and, if the
+programmable fetch is on, its start, and nothing else, and get_vtotal,
+which reads the line and frame length and the programmable fetch back.
+These reads return what was last written, whether the engine has taken
+it yet or not.
+
+Both registers are double buffered: on a running engine they take
+effect at the frame boundary after the CTL flushes the interface, so
+the caller adds the interface to the pending flush of the commit that
+carries the new mode.
+
+Origin: local
+Upstream-Status: Pending
+---
+ drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.c | 28 +++++++++++++++++++++
+ drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.h | 27 ++++++++++++++++++++
+ 2 files changed, 55 insertions(+)
+
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.c
+index ac82b69aedf..86c7938b1d3 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.c
+@@ -305,6 +305,32 @@ static void dpu_hw_intf_setup_prg_fetch(
+ 	DPU_REG_WRITE(c, INTF_CONFIG, fetch_enable);
+ }
+ 
++static void dpu_hw_intf_get_vtotal(struct dpu_hw_intf *intf,
++				   struct dpu_hw_intf_vtotal *vtotal)
++{
++	struct dpu_hw_blk_reg_map *c = &intf->hw;
++
++	vtotal->hsync_period = DPU_REG_READ(c, INTF_HSYNC_CTL) >> 16;
++	vtotal->vsync_period = DPU_REG_READ(c, INTF_VSYNC_PERIOD_F0);
++	vtotal->fetch.enable = !!(DPU_REG_READ(c, INTF_CONFIG) & BIT(31));
++	vtotal->fetch.fetch_start = DPU_REG_READ(c, INTF_PROG_FETCH_START);
++}
++
++/*
++ * Unlike setup_timing_gen, which also rewrites INTF_CONFIG, INTF_CONFIG2 and
++ * the line counter enable, this only touches the two registers that depend on
++ * the vertical front porch, so it can retime a running timing engine.
++ */
++static void dpu_hw_intf_setup_vtotal(struct dpu_hw_intf *intf,
++				     const struct dpu_hw_intf_vtotal *vtotal)
++{
++	struct dpu_hw_blk_reg_map *c = &intf->hw;
++
++	DPU_REG_WRITE(c, INTF_VSYNC_PERIOD_F0, vtotal->vsync_period);
++	if (vtotal->fetch.enable)
++		DPU_REG_WRITE(c, INTF_PROG_FETCH_START, vtotal->fetch.fetch_start);
++}
++
+ static void dpu_hw_intf_bind_pingpong_blk(
+ 		struct dpu_hw_intf *intf,
+ 		const enum dpu_pingpong pp)
+@@ -643,6 +669,8 @@ struct dpu_hw_intf *dpu_hw_intf_init(struct drm_device *dev,
+ 	c->ops.get_line_count = dpu_hw_intf_get_line_count;
+ 	c->ops.setup_misr = dpu_hw_intf_setup_misr;
+ 	c->ops.collect_misr = dpu_hw_intf_collect_misr;
++	c->ops.get_vtotal = dpu_hw_intf_get_vtotal;
++	c->ops.setup_vtotal = dpu_hw_intf_setup_vtotal;
+ 
+ 	if (mdss_rev->core_major_ver >= 5)
+ 		c->ops.bind_pingpong_blk = dpu_hw_intf_bind_pingpong_blk;
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.h
+index badd26305fc..a1f016d47cb 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.h
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.h
+@@ -44,6 +44,21 @@ struct dpu_hw_intf_prog_fetch {
+ 	u32 fetch_start;
+ };
+ 
++/**
++ * struct dpu_hw_intf_vtotal - registers of a timing engine that change with
++ *	the vertical front porch alone
++ * @hsync_period:	line length, in pixel clocks (INTF_HSYNC_CTL); left as it
++ *			is by setup_vtotal
++ * @vsync_period:	frame length, in pixel clocks (INTF_VSYNC_PERIOD_F0)
++ * @fetch:		programmable fetch (INTF_PROG_FETCH_START); setup_vtotal
++ *			writes its start if it is on, and leaves it on or off
++ */
++struct dpu_hw_intf_vtotal {
++	u32 hsync_period;
++	u32 vsync_period;
++	struct dpu_hw_intf_prog_fetch fetch;
++};
++
+ struct dpu_hw_intf_status {
+ 	u8 is_en;		/* interface timing engine is enabled or not */
+ 	u8 is_prog_fetch_en;	/* interface prog fetch counter is enabled or not */
+@@ -76,6 +91,12 @@ struct dpu_hw_intf_cmd_mode_cfg {
+  * @vsync_sel:                  Select vsync signal for tear-effect configuration
+  * @disable_autorefresh:        Disable autorefresh if enabled
+  * @program_intf_cmd_cfg:       Program the DPU to interface datapath for command mode
++ * @get_vtotal:                 Read the line and frame length and the programmable
++ *                              fetch the timing engine is set up with
++ * @setup_vtotal:               Change the frame length and the programmable fetch
++ *                              start of a timing engine, and nothing else. On a
++ *                              running engine, they take effect at the frame
++ *                              boundary after the CTL flushes the interface.
+  */
+ struct dpu_hw_intf_ops {
+ 	void (*setup_timing_gen)(struct dpu_hw_intf *intf,
+@@ -112,6 +133,12 @@ struct dpu_hw_intf_ops {
+ 
+ 	void (*program_intf_cmd_cfg)(struct dpu_hw_intf *intf,
+ 				     struct dpu_hw_intf_cmd_mode_cfg *cmd_mode_cfg);
++
++	void (*get_vtotal)(struct dpu_hw_intf *intf,
++			   struct dpu_hw_intf_vtotal *vtotal);
++
++	void (*setup_vtotal)(struct dpu_hw_intf *intf,
++			     const struct dpu_hw_intf_vtotal *vtotal);
+ };
+ 
+ struct dpu_hw_intf {

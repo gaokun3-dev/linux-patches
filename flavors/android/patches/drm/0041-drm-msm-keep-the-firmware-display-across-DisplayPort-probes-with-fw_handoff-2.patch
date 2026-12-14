@@ -1,0 +1,429 @@
+From: Akisaira <akisaira@outlook.com>
+Subject: [PATCH] drm/msm: keep the firmware display across DisplayPort probes
+ with fw_handoff=2
+
+The display the firmware left lit is kept until anything needs the display
+hardware, a DisplayPort controller resuming among them, as its setup would
+be undone by the display core reset at the end of the handoff. Probing a
+DisplayPort connector resumes its controller, so on Android the handoff
+ends when the composer probes the connectors at its start, about 150 ms
+before its first modeset, and the panel gets no video in between. Taking
+the display over at its first modeset, which is to follow, needs the
+handoff to last until then.
+
+Make msm.fw_handoff a number: 0 and 1 as before, 1 still the default, and
+2 to keep the display across DisplayPort controllers resuming. The
+boolean spellings it took before, such as y, n, on and off, still mean 1
+and 0, and a bare msm.fw_handoff still means 1; values above 2 are
+rejected, and it reads back as a number. With 0 and 1 nothing else
+changes.
+
+With 2, a DisplayPort controller runs the setup of its runtime resume
+under the handoff lock, so that the end of the handoff cannot come in
+between that setup. The end of the handoff, with that lock held, takes a
+runtime PM reference on each controller that is active by then and holds
+off its AUX transfers, which the display core reset would cut off. After
+the reset it sets those controllers up again, as their runtime resume and
+HPD enable did, then lets AUX transfers go on. As in the runtime resume,
+the handoff lock is taken before the AUX lock; an AUX transfer resumes
+its controller before it takes the AUX lock.
+
+A controller whose runtime resume waits for the handoff lock sets itself
+up after the reset. One whose runtime resume has done that setup but has
+not returned yet is not active, and is not set up again; that window is
+bounded by the 40 ms the end of the handoff waits before the reset. One
+that is suspending need not be set up. The DisplayPort PHY is outside the
+display core and is left as it is.
+
+Whether the display core reset reaches the DisplayPort controllers at all
+is not known; setting them up again is harmless if it does not.
+
+Origin: local
+Upstream-Status: Pending
+---
+ drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c | 12 ++++
+ drivers/gpu/drm/msm/dp/dp_aux.c         | 40 +++++++++++--
+ drivers/gpu/drm/msm/dp/dp_aux.h         |  3 +
+ drivers/gpu/drm/msm/dp/dp_display.c     | 75 ++++++++++++++++++++++-
+ drivers/gpu/drm/msm/msm_drv.h           | 17 ++++++
+ drivers/gpu/drm/msm/msm_handoff.c       | 80 ++++++++++++++++++++++++-
+ 6 files changed, 216 insertions(+), 11 deletions(-)
+
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
+index d5f660d83a2..1f62277915c 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
+@@ -1352,7 +1352,9 @@ static void dpu_kms_handoff_hold(struct dpu_kms *dpu_kms)
+ static void dpu_kms_handoff_end(struct msm_kms *kms)
+ {
+ 	struct dpu_kms *dpu_kms = to_dpu_kms(kms);
++	struct msm_drm_private *priv = dpu_kms->dev->dev_private;
+ 	unsigned long mask = dpu_kms->handoff_intf_mask;
++	bool dp_held[ARRAY_SIZE(priv->kms->dp)] = {};
+ 	int i;
+ 
+ 	for_each_set_bit(i, &mask, INTF_MAX - INTF_0) {
+@@ -1365,10 +1367,20 @@ static void dpu_kms_handoff_end(struct msm_kms *kms)
+ 	/* let the last frame end, as dpu_encoder_phys_vid_disable() does */
+ 	msleep(40);
+ 
++	/* with msm.fw_handoff=2, DisplayPort controllers may be set up by now */
++	if (msm_handoff_keeps_dp())
++		for (i = 0; i < ARRAY_SIZE(priv->kms->dp); i++)
++			if (priv->kms->dp[i])
++				dp_held[i] = msm_dp_handoff_reset_begin(priv->kms->dp[i]);
++
+ 	msm_mdss_handoff_reset(dpu_kms->pdev->dev.parent);
+ 	dpu_vbif_init_memtypes(dpu_kms);
+ 	dpu_kms_setup_dp_phy_intf(dpu_kms);
+ 
++	for (i = 0; i < ARRAY_SIZE(priv->kms->dp); i++)
++		if (dp_held[i])
++			msm_dp_handoff_reset_end(priv->kms->dp[i]);
++
+ 	dpu_kms_handoff_drop(dpu_kms);
+ 	pm_runtime_put(&dpu_kms->pdev->dev);
+ 	DRM_INFO("stopped the display the firmware left lit\n");
+diff --git a/drivers/gpu/drm/msm/dp/dp_aux.c b/drivers/gpu/drm/msm/dp/dp_aux.c
+index 177bdd4bbf7..f084dd2be1f 100644
+--- a/drivers/gpu/drm/msm/dp/dp_aux.c
++++ b/drivers/gpu/drm/msm/dp/dp_aux.c
+@@ -549,6 +549,40 @@ void msm_dp_aux_reconfig(struct drm_dp_aux *msm_dp_aux)
+ 	msm_dp_aux_reset(aux);
+ }
+ 
++/*
++ * Hold off AUX transfers, as across a reset of the display core: see
++ * msm_dp_handoff_reset_begin().  @subclass tells apart the AUX channels of
++ * the controllers held at once, for lockdep.
++ */
++void msm_dp_aux_lock(struct drm_dp_aux *msm_dp_aux, unsigned int subclass)
++{
++	struct msm_dp_aux_private *aux =
++		container_of(msm_dp_aux, struct msm_dp_aux_private, msm_dp_aux);
++
++	mutex_lock_nested(&aux->mutex, subclass);
++}
++
++void msm_dp_aux_unlock(struct drm_dp_aux *msm_dp_aux)
++{
++	struct msm_dp_aux_private *aux =
++		container_of(msm_dp_aux, struct msm_dp_aux_private, msm_dp_aux);
++
++	mutex_unlock(&aux->mutex);
++}
++
++/* msm_dp_aux_init(), with msm_dp_aux_lock() held */
++void msm_dp_aux_init_locked(struct drm_dp_aux *msm_dp_aux)
++{
++	struct msm_dp_aux_private *aux =
++		container_of(msm_dp_aux, struct msm_dp_aux_private, msm_dp_aux);
++
++	lockdep_assert_held(&aux->mutex);
++
++	msm_dp_aux_enable(aux);
++	aux->retry_cnt = 0;
++	aux->initted = true;
++}
++
+ void msm_dp_aux_init(struct drm_dp_aux *msm_dp_aux)
+ {
+ 	struct msm_dp_aux_private *aux;
+@@ -561,11 +595,7 @@ void msm_dp_aux_init(struct drm_dp_aux *msm_dp_aux)
+ 	aux = container_of(msm_dp_aux, struct msm_dp_aux_private, msm_dp_aux);
+ 
+ 	mutex_lock(&aux->mutex);
+-
+-	msm_dp_aux_enable(aux);
+-	aux->retry_cnt = 0;
+-	aux->initted = true;
+-
++	msm_dp_aux_init_locked(msm_dp_aux);
+ 	mutex_unlock(&aux->mutex);
+ }
+ 
+diff --git a/drivers/gpu/drm/msm/dp/dp_aux.h b/drivers/gpu/drm/msm/dp/dp_aux.h
+index 4be02e8b4d0..144f23c42b3 100644
+--- a/drivers/gpu/drm/msm/dp/dp_aux.h
++++ b/drivers/gpu/drm/msm/dp/dp_aux.h
+@@ -13,6 +13,9 @@ void msm_dp_aux_unregister(struct drm_dp_aux *msm_dp_aux);
+ irqreturn_t msm_dp_aux_isr(struct drm_dp_aux *msm_dp_aux, u32 isr);
+ void msm_dp_aux_enable_xfers(struct drm_dp_aux *msm_dp_aux, bool enabled);
+ void msm_dp_aux_init(struct drm_dp_aux *msm_dp_aux);
++void msm_dp_aux_lock(struct drm_dp_aux *msm_dp_aux, unsigned int subclass);
++void msm_dp_aux_unlock(struct drm_dp_aux *msm_dp_aux);
++void msm_dp_aux_init_locked(struct drm_dp_aux *msm_dp_aux);
+ void msm_dp_aux_deinit(struct drm_dp_aux *msm_dp_aux);
+ void msm_dp_aux_reconfig(struct drm_dp_aux *msm_dp_aux);
+ 
+diff --git a/drivers/gpu/drm/msm/dp/dp_display.c b/drivers/gpu/drm/msm/dp/dp_display.c
+index 6c7a0fe2a10..90d78d27f47 100644
+--- a/drivers/gpu/drm/msm/dp/dp_display.c
++++ b/drivers/gpu/drm/msm/dp/dp_display.c
+@@ -52,6 +52,7 @@ struct msm_dp_display_private {
+ 	/* state variables */
+ 	bool core_initialized;
+ 	bool phy_initialized;
++	bool hpd_enabled;
+ 	bool audio_supported;
+ 
+ 	struct mutex plugged_lock;
+@@ -1392,10 +1393,10 @@ static int msm_dp_pm_runtime_resume(struct device *dev)
+ 	struct msm_dp_display_private *dp = dev_get_dp_display_private(dev);
+ 
+ 	/*
+-	 * Before this controller is set up: ending the handoff of the display
+-	 * the firmware left lit resets the display core.
++	 * Not while the handoff of the display the firmware left lit ends: that
++	 * resets the display core, see msm_handoff_dp_resume_begin().
+ 	 */
+-	msm_handoff_end();
++	msm_handoff_dp_resume_begin();
+ 
+ 	/*
+ 	 * for eDP, host cotroller, HPD block and PHY are enabled here
+@@ -1411,10 +1412,76 @@ static int msm_dp_pm_runtime_resume(struct device *dev)
+ 		msm_dp_display_host_phy_init(dp);
+ 	}
+ 
++	msm_handoff_dp_resume_end();
++
+ 	enable_irq(dp->irq);
+ 	return 0;
+ }
+ 
++/**
++ * msm_dp_handoff_reset_begin() - hold an active controller across a reset of
++ *	the display core
++ * @msm_dp_display: DisplayPort controller
++ *
++ * With msm.fw_handoff=2 the handoff of the display the firmware left lit goes
++ * on while DisplayPort controllers resume, and its end resets the display core
++ * (msm_handoff_end()), which may undo what msm_dp_pm_runtime_resume() and
++ * msm_dp_bridge_hpd_enable() set up.  Before that reset, with the handoff lock
++ * held, take a runtime PM reference on a controller that is active and hold
++ * off its AUX transfers, which the reset would cut off.
++ * msm_dp_handoff_reset_end() sets the controller up again after the reset and
++ * lets them go on.
++ *
++ * A controller whose runtime resume waits for the handoff lock sets itself up
++ * after the reset, see msm_handoff_dp_resume_begin().  One whose runtime
++ * resume has set it up and dropped the handoff lock but not returned yet is
++ * not active, and is not covered; it would have to stay so through the 40 ms
++ * the end of the handoff waits before the reset.  One that is suspending need
++ * not be set up.  eDP controllers are not covered: with an eDP panel there is
++ * no handoff.
++ *
++ * Return: whether msm_dp_handoff_reset_end() has to follow.
++ */
++bool msm_dp_handoff_reset_begin(struct msm_dp *msm_dp_display)
++{
++	struct msm_dp_display_private *dp =
++		container_of(msm_dp_display, struct msm_dp_display_private, msm_dp_display);
++
++	if (pm_runtime_get_if_active(&msm_dp_display->pdev->dev) <= 0)
++		return false;
++
++	/* after the handoff lock, as in msm_dp_pm_runtime_resume() */
++	msm_dp_aux_lock(dp->aux, dp->id);
++
++	return true;
++}
++
++/**
++ * msm_dp_handoff_reset_end() - set a controller up again after the display
++ *	core was reset
++ * @msm_dp_display: DisplayPort controller, see msm_dp_handoff_reset_begin()
++ */
++void msm_dp_handoff_reset_end(struct msm_dp *msm_dp_display)
++{
++	struct msm_dp_display_private *dp =
++		container_of(msm_dp_display, struct msm_dp_display_private, msm_dp_display);
++
++	if (dp->core_initialized) {
++		msm_dp_ctrl_reset(dp->ctrl, dp->panel);
++		msm_dp_ctrl_enable_irq(dp->ctrl);
++		msm_dp_aux_init_locked(dp->aux);
++		if (dp->hpd_enabled) {
++			msm_dp_aux_hpd_enable(dp->aux);
++			msm_dp_aux_hpd_intr_enable(dp->aux);
++		}
++		drm_info(dp->drm_dev, "DisplayPort %u set up again after the display core reset\n",
++			 dp->id);
++	}
++
++	msm_dp_aux_unlock(dp->aux);
++	pm_runtime_put(&msm_dp_display->pdev->dev);
++}
++
+ static const struct dev_pm_ops msm_dp_pm_ops = {
+ 	SET_RUNTIME_PM_OPS(msm_dp_pm_runtime_suspend, msm_dp_pm_runtime_resume, NULL)
+ 	SET_SYSTEM_SLEEP_PM_OPS(pm_runtime_force_suspend,
+@@ -1656,6 +1723,7 @@ void msm_dp_bridge_hpd_enable(struct drm_bridge *bridge)
+ 
+ 	msm_dp_aux_hpd_enable(dp->aux);
+ 	msm_dp_aux_hpd_intr_enable(dp->aux);
++	dp->hpd_enabled = true;
+ }
+ 
+ void msm_dp_bridge_hpd_disable(struct drm_bridge *bridge)
+@@ -1664,6 +1732,7 @@ void msm_dp_bridge_hpd_disable(struct drm_bridge *bridge)
+ 	struct msm_dp *msm_dp_display = msm_dp_bridge->msm_dp_display;
+ 	struct msm_dp_display_private *dp = container_of(msm_dp_display, struct msm_dp_display_private, msm_dp_display);
+ 
++	dp->hpd_enabled = false;
+ 	msm_dp_aux_hpd_intr_disable(dp->aux);
+ 	msm_dp_aux_hpd_disable(dp->aux);
+ 
+diff --git a/drivers/gpu/drm/msm/msm_drv.h b/drivers/gpu/drm/msm/msm_drv.h
+index 6b19e1da1ae..636dcf9ceed 100644
+--- a/drivers/gpu/drm/msm/msm_drv.h
++++ b/drivers/gpu/drm/msm/msm_drv.h
+@@ -234,6 +234,9 @@ void msm_kms_handoff_unmap(struct msm_kms *kms);
+  * does, just before the first modeset of a DRM client), system suspend,
+  * shutdown or teardown.  msm_handoff_end() then stops the pipeline and resets
+  * MDSS, and everything is initialised from scratch, as without this.
++ *
++ * With msm.fw_handoff=2, DisplayPort controllers resuming do not end it; the
++ * MDSS reset at its end then sets up again those that are active.
+  */
+ struct msm_handoff {
+ 	struct device *mdss_dev;	/* whose core reset was skipped at probe */
+@@ -260,6 +263,9 @@ void msm_handoff_release_dpu_clocks(void);
+ void msm_handoff_wait_blank(void);
+ void msm_handoff_start(struct msm_kms *kms);
+ void msm_handoff_end(void);
++bool msm_handoff_keeps_dp(void);
++void msm_handoff_dp_resume_begin(void);
++void msm_handoff_dp_resume_end(void);
+ void msm_mdss_handoff_reset(struct device *mdss_dev);
+ bool msm_use_mmu(struct drm_device *dev);
+ 
+@@ -436,6 +442,8 @@ void msm_dp_snapshot(struct msm_disp_state *disp_state, struct msm_dp *dp_displa
+ bool msm_dp_needs_periph_flush(const struct msm_dp *dp_display,
+ 			       const struct drm_display_mode *mode);
+ bool msm_dp_wide_bus_available(const struct msm_dp *dp_display);
++bool msm_dp_handoff_reset_begin(struct msm_dp *dp_display);
++void msm_dp_handoff_reset_end(struct msm_dp *dp_display);
+ 
+ #else
+ static inline int __init msm_dp_register(void)
+@@ -468,6 +476,15 @@ static inline bool msm_dp_wide_bus_available(const struct msm_dp *dp_display)
+ 	return false;
+ }
+ 
++static inline bool msm_dp_handoff_reset_begin(struct msm_dp *dp_display)
++{
++	return false;
++}
++
++static inline void msm_dp_handoff_reset_end(struct msm_dp *dp_display)
++{
++}
++
+ #endif
+ 
+ #ifdef CONFIG_DRM_MSM_MDP4
+diff --git a/drivers/gpu/drm/msm/msm_handoff.c b/drivers/gpu/drm/msm/msm_handoff.c
+index 9f5bc0e9735..337699cc314 100644
+--- a/drivers/gpu/drm/msm/msm_handoff.c
++++ b/drivers/gpu/drm/msm/msm_handoff.c
+@@ -16,10 +16,48 @@
+ #include "msm_drv.h"
+ #include "msm_kms.h"
+ 
+-static bool fw_handoff = true;
+-module_param(fw_handoff, bool, 0444);
++/*
++ * 0: reset the display core at probe.
++ * 1: keep the display the firmware left lit until something else needs the
++ *    display hardware, see struct msm_handoff.
++ * 2: as 1, but DisplayPort controllers resuming, as probing their connectors
++ *    does, do not end it.
++ */
++static unsigned int fw_handoff = 1;
++
++/* 0, 1 or 2, or as the boolean it was: y, n, on, off and so on mean 1 and 0 */
++static int fw_handoff_set(const char *val, const struct kernel_param *kp)
++{
++	unsigned int n;
++	bool b;
++
++	/* a bare msm.fw_handoff, as for a boolean */
++	if (!val)
++		val = "1";
++
++	if (kstrtouint(val, 0, &n)) {
++		if (kstrtobool(val, &b))
++			return -EINVAL;
++		n = b;
++	}
++
++	if (n > 2)
++		return -EINVAL;
++
++	*(unsigned int *)kp->arg = n;
++
++	return 0;
++}
++
++static const struct kernel_param_ops fw_handoff_ops = {
++	.flags = KERNEL_PARAM_OPS_FL_NOARG,
++	.set = fw_handoff_set,
++	.get = param_get_uint,
++};
++
++module_param_cb(fw_handoff, &fw_handoff_ops, &fw_handoff, 0444);
+ MODULE_PARM_DESC(fw_handoff,
+-		 "Keep the display the firmware left lit at probe (default: true)");
++		 "Keep the display the firmware left lit at probe: 0 no, 1 until the display hardware is needed (default), 2 also across DisplayPort probes");
+ 
+ struct msm_handoff msm_handoff;
+ static DEFINE_MUTEX(msm_handoff_lock);
+@@ -188,6 +226,12 @@ void msm_handoff_wait_blank(void)
+ 		pr_warn("msm: no vertical blanking of the firmware display seen\n");
+ }
+ 
++/* Whether msm.fw_handoff=2: DisplayPort controllers do not end the handoff */
++bool msm_handoff_keeps_dp(void)
++{
++	return fw_handoff >= 2;
++}
++
+ /* @kms holds the firmware pipeline now, see msm_handoff_end() */
+ void msm_handoff_start(struct msm_kms *kms)
+ {
+@@ -213,3 +257,33 @@ void msm_handoff_end(void)
+ 	msm_handoff.active = false;
+ 	msm_handoff.kms = NULL;
+ }
++
++/**
++ * msm_handoff_dp_resume_begin() - a DisplayPort controller is about to be set
++ *	up, from its runtime resume
++ *
++ * With msm.fw_handoff=1 that ends the handoff, before the controller is set
++ * up: the display core reset this involves would undo its setup.  With
++ * msm.fw_handoff=2 the handoff goes on, and the controller is set up under the
++ * handoff lock until msm_handoff_dp_resume_end(), so that such a reset does not
++ * come in between.  A reset after that sets the controller up again if it is
++ * active by then, see msm_dp_handoff_reset_begin().  A runtime resume that has
++ * dropped the handoff lock but not returned yet is not covered; it would have
++ * to stay so through the 40 ms the end of the handoff waits before the reset.
++ */
++void msm_handoff_dp_resume_begin(void)
++{
++	if (!msm_handoff_keeps_dp()) {
++		msm_handoff_end();
++		return;
++	}
++
++	mutex_lock(&msm_handoff_lock);
++}
++
++/* The DisplayPort controller is set up, see msm_handoff_dp_resume_begin() */
++void msm_handoff_dp_resume_end(void)
++{
++	if (msm_handoff_keeps_dp())
++		mutex_unlock(&msm_handoff_lock);
++}

@@ -1,0 +1,46 @@
+From: Akisaira <akisaira@outlook.com>
+Subject: [PATCH] drm/panel: himax-hx83121a: start the backlight at the
+ firmware's level
+
+The UEFI's init sequences for both panels end with 51 04 FF, so a panel
+the firmware left lit runs at 0x04ff. The backlight device started at
+512, which backlight_enable() writes when the host takes the running
+link over, so the panel visibly dimmed at that point until userspace set
+its own level. Start at 0x04ff instead: taking the panel over keeps its
+brightness, and only a level set by userspace changes it. With
+fw_handoff=1 the re-initialised panel, whose init sequences don't set
+the level, comes up at the same level, and until userspace writes one
+the sysfs brightness reports the level the panel runs at.
+
+Origin: local
+Upstream-Status: Pending
+---
+ drivers/gpu/drm/panel/panel-himax-hx83121a.c | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/drm/panel/panel-himax-hx83121a.c b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
+index 65325ed0c65..f851c576ec6 100644
+--- a/drivers/gpu/drm/panel/panel-himax-hx83121a.c
++++ b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
+@@ -38,6 +38,12 @@ MODULE_PARM_DESC(enable_dsc, "enable DSC on the panel (default: true)");
+ #define HIMAX_CABC_UI		0x01
+ #define HIMAX_CABC_MAX		0x03
+ 
++/*
++ * The level the UEFI's init sequences of both panels leave (51 04 FF), so that
++ * a panel taken over lit keeps its brightness when the backlight is enabled.
++ */
++#define HIMAX_FW_BRIGHTNESS	0x04ff
++
+ struct himax {
+ 	struct drm_panel panel;
+ 	struct mipi_dsi_device *dsi[2];
+@@ -436,7 +442,7 @@ himax_create_backlight(struct himax *ctx)
+ 	struct device *dev = &to_primary_dsi(ctx)->dev;
+ 	const struct backlight_properties props = {
+ 		.type = BACKLIGHT_RAW,
+-		.brightness = 512,
++		.brightness = HIMAX_FW_BRIGHTNESS,
+ 		.max_brightness = 4095,
+ 		.scale = BACKLIGHT_SCALE_LINEAR,
+ 	};
