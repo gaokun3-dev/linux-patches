@@ -34,7 +34,7 @@ Upstream-Status: Pending
  1 file changed, 30 insertions(+)
 
 diff --git a/drivers/net/wireless/ath/ath11k/wow.c b/drivers/net/wireless/ath/ath11k/wow.c
-index cf4b2c1291e8..522efecb16b9 100644
+index f244d59c155b..e57e2fba5aa5 100644
 --- a/drivers/net/wireless/ath/ath11k/wow.c
 +++ b/drivers/net/wireless/ath/ath11k/wow.c
 @@ -744,6 +744,22 @@ static bool ath11k_wow_rings_ready(struct ath11k_base *ab)
@@ -60,7 +60,7 @@ index cf4b2c1291e8..522efecb16b9 100644
  int ath11k_wow_op_suspend(struct ieee80211_hw *hw,
  			  struct cfg80211_wowlan *wowlan)
  {
-@@ -861,6 +877,20 @@ int ath11k_wow_op_suspend(struct ieee80211_hw *hw,
+@@ -878,6 +894,20 @@ int ath11k_wow_op_suspend(struct ieee80211_hw *hw,
  		ret = 0;
  	}
  

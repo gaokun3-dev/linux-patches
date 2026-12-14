@@ -127,7 +127,7 @@ Upstream-Status: Pending
  19 files changed, 1260 insertions(+), 242 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c
-index d842867f669..cfcc0556e1e 100644
+index d842867f6690..cfcc0556e1e3 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c
 @@ -179,6 +179,14 @@ enum dpu_enc_rc_states {
@@ -795,7 +795,7 @@ index d842867f669..cfcc0556e1e 100644
  	if (ret) {
  		DPU_ERROR_ENC_RATELIMITED(dpu_enc,
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.h
-index 44a7f17d38e..2a99fe70ba3 100644
+index 44a7f17d38eb..2a99fe70ba33 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.h
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.h
 @@ -74,6 +74,9 @@ bool dpu_encoder_is_widebus_enabled(const struct drm_encoder *drm_enc);
@@ -809,7 +809,7 @@ index 44a7f17d38e..2a99fe70ba3 100644
  
  void dpu_encoder_setup_misr(const struct drm_encoder *drm_encoder);
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys.h
-index 930db7273a9..58b87d33176 100644
+index 930db7273a9d..58b87d331768 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys.h
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys.h
 @@ -96,6 +96,11 @@ struct dpu_encoder_phys;
@@ -836,7 +836,7 @@ index 930db7273a9..58b87d33176 100644
  
  /**
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c
-index 7696c8c5ca8..ec5e73aaad5 100644
+index 7696c8c5ca84..ec5e73aaad5b 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c
 @@ -301,6 +301,25 @@ static void dpu_encoder_phys_vid_get_timing(struct dpu_encoder_phys *phys_enc,
@@ -1027,7 +1027,7 @@ index 7696c8c5ca8..ec5e73aaad5 100644
  
  /**
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_ctl.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_ctl.c
-index dd13ead2d80..10c7876d19f 100644
+index dd13ead2d80e..10c7876d19f5 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_ctl.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_ctl.c
 @@ -483,6 +483,25 @@ static void dpu_hw_ctl_clear_all_blendstages(struct dpu_hw_ctl *ctx)
@@ -1147,7 +1147,7 @@ index dd13ead2d80..10c7876d19f 100644
  		c->ops.update_pending_flush_intf =
  			dpu_hw_ctl_update_pending_flush_intf_v1;
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_ctl.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_ctl.h
-index e535bf01382..223c0b1ab30 100644
+index e535bf013825..223c0b1ab308 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_ctl.h
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_ctl.h
 @@ -232,6 +232,24 @@ struct dpu_hw_ctl_ops {
@@ -1176,7 +1176,7 @@ index e535bf01382..223c0b1ab30 100644
  	 * @reset_intf_cfg: reset ctl_path interface config
  	 * @ctx    : ctl path ctx pointer
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dsc.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dsc.h
-index 39d93b9df05..f7470f519e1 100644
+index 39d93b9df051..f7470f519e1e 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dsc.h
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dsc.h
 @@ -52,6 +52,17 @@ struct dpu_hw_dsc_ops {
@@ -1198,7 +1198,7 @@ index 39d93b9df05..f7470f519e1 100644
  
  struct dpu_hw_dsc {
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dsc_1_2.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dsc_1_2.c
-index b3395e9c34a..5e25616d956 100644
+index b3395e9c34a1..5e25616d9560 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dsc_1_2.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dsc_1_2.c
 @@ -84,23 +84,71 @@ static void dpu_hw_dsc_disable_1_2(struct dpu_hw_dsc *hw_dsc)
@@ -1640,7 +1640,7 @@ index b3395e9c34a..5e25616d956 100644
  
  /**
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.c
-index 86c7938b1d3..a56da0b90c0 100644
+index 86c7938b1d31..a56da0b90c05 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.c
 @@ -100,11 +100,35 @@
@@ -1862,7 +1862,7 @@ index 86c7938b1d3..a56da0b90c0 100644
  	if (mdss_rev->core_major_ver >= 5)
  		c->ops.bind_pingpong_blk = dpu_hw_intf_bind_pingpong_blk;
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.h
-index a1f016d47cb..d15e0371052 100644
+index a1f016d47cbe..d15e03710522 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.h
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.h
 @@ -97,6 +97,11 @@ struct dpu_hw_intf_cmd_mode_cfg {
@@ -1890,7 +1890,7 @@ index a1f016d47cb..d15e0371052 100644
  
  struct dpu_hw_intf {
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_merge3d.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_merge3d.c
-index 83b1dbecddd..23e590c2cf4 100644
+index 83b1dbecddd2..23e590c2cf45 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_merge3d.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_merge3d.c
 @@ -33,9 +33,43 @@ static void dpu_hw_merge_3d_setup_3d_mode(struct dpu_hw_merge_3d *merge_3d,
@@ -1938,7 +1938,7 @@ index 83b1dbecddd..23e590c2cf4 100644
  
  /**
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_merge3d.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_merge3d.h
-index b57f8818714..49dadc7cbcd 100644
+index b57f88187148..49dadc7cbcd8 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_merge3d.h
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_merge3d.h
 @@ -15,10 +15,16 @@ struct dpu_hw_merge_3d;
@@ -1959,7 +1959,7 @@ index b57f8818714..49dadc7cbcd 100644
  };
  
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_top.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_top.c
-index 1ebd75d4f9b..466f27e1820 100644
+index 1ebd75d4f9be..466f27e1820c 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_top.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_top.c
 @@ -60,6 +60,27 @@ static void dpu_hw_setup_split_pipe(struct dpu_hw_mdp *mdp,
@@ -1999,7 +1999,7 @@ index 1ebd75d4f9b..466f27e1820 100644
  	ops->get_danger_status = dpu_hw_get_danger_status;
  
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_top.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_top.h
-index 80279d87c2c..42109c6dd23 100644
+index 80279d87c2cd..42109c6dd237 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_top.h
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_top.h
 @@ -89,6 +89,19 @@ struct dpu_hw_mdp_ops {
@@ -2023,7 +2023,7 @@ index 80279d87c2c..42109c6dd23 100644
  	 * @setup_traffic_shaper : programs traffic shaper control.
  	 * @mdp  : mdp top context driver
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
-index 1f62277915c..f72239403c1 100644
+index 1f62277915c1..f72239403c12 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
 @@ -58,11 +58,12 @@ bool dpu_use_virtual_planes = true;
@@ -2080,7 +2080,7 @@ index 1f62277915c..f72239403c1 100644
  {
  	struct dpu_kms *dpu_kms;
 diff --git a/drivers/gpu/drm/msm/msm_atomic.c b/drivers/gpu/drm/msm/msm_atomic.c
-index f37f182a75f..9223151c52f 100644
+index f37f182a75f9..9223151c52f5 100644
 --- a/drivers/gpu/drm/msm/msm_atomic.c
 +++ b/drivers/gpu/drm/msm/msm_atomic.c
 @@ -334,6 +334,9 @@ void msm_atomic_commit_tail(struct drm_atomic_commit *state)
@@ -2094,7 +2094,7 @@ index f37f182a75f..9223151c52f 100644
  
  	drm_atomic_helper_commit_hw_done(state);
 diff --git a/drivers/gpu/drm/msm/msm_drv.h b/drivers/gpu/drm/msm/msm_drv.h
-index 0177168478c..dc73225841a 100644
+index 0177168478cd..dc73225841a3 100644
 --- a/drivers/gpu/drm/msm/msm_drv.h
 +++ b/drivers/gpu/drm/msm/msm_drv.h
 @@ -236,7 +236,10 @@ void msm_kms_handoff_unmap(struct msm_kms *kms);
@@ -2135,7 +2135,7 @@ index 0177168478c..dc73225841a 100644
  bool msm_use_mmu(struct drm_device *dev);
  
 diff --git a/drivers/gpu/drm/msm/msm_handoff.c b/drivers/gpu/drm/msm/msm_handoff.c
-index 337699cc314..698dff7371e 100644
+index 337699cc3145..698dff7371eb 100644
 --- a/drivers/gpu/drm/msm/msm_handoff.c
 +++ b/drivers/gpu/drm/msm/msm_handoff.c
 @@ -21,7 +21,8 @@
@@ -2292,7 +2292,7 @@ index 337699cc314..698dff7371e 100644
 +		mutex_unlock(&msm_handoff_mutex);
  }
 diff --git a/drivers/gpu/drm/msm/msm_kms.h b/drivers/gpu/drm/msm/msm_kms.h
-index 262d18f6139..6ae4c1c67c5 100644
+index 262d18f61390..6ae4c1c67c5b 100644
 --- a/drivers/gpu/drm/msm/msm_kms.h
 +++ b/drivers/gpu/drm/msm/msm_kms.h
 @@ -113,6 +113,13 @@ struct msm_kms_funcs {

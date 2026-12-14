@@ -22,10 +22,10 @@ Upstream-Status: Pending
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-index 1dcc73ba85ed..012080d227d4 100644
+index 396550c492b7..c8b79fddbbdf 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-@@ -986,11 +986,11 @@ &pcie4 {
+@@ -977,11 +977,11 @@ &pcie4 {
  
  &pcie4_port0 {
  	reset-gpios = <&tlmm 141 GPIO_ACTIVE_LOW>;

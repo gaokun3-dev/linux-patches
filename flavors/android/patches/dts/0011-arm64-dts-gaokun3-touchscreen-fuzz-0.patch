@@ -17,10 +17,10 @@ Upstream-Status: Inappropriate [Android-specific]
  1 file changed, 18 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-index 55cb31ddcac4..bc6937ab8a3f 100644
+index 5e23668c6cdc..e8bc7ad069d2 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-@@ -851,6 +851,24 @@ touchscreen@0 {
+@@ -830,6 +830,24 @@ touchscreen@0 {
  		touchscreen-size-x = <2560>;
  		touchscreen-size-y = <1600>;
  

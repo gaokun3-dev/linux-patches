@@ -63,7 +63,7 @@ Upstream-Status: Pending
  1 file changed, 21 insertions(+)
 
 diff --git a/sound/soc/qcom/qdsp6/q6apm-lpass-dais.c b/sound/soc/qcom/qdsp6/q6apm-lpass-dais.c
-index fb9a0d7c5c1..d7665e44453 100644
+index fb9a0d7c5c1c..d7665e44453f 100644
 --- a/sound/soc/qcom/qdsp6/q6apm-lpass-dais.c
 +++ b/sound/soc/qcom/qdsp6/q6apm-lpass-dais.c
 @@ -200,6 +200,26 @@ static void q6apm_lpass_dai_shutdown(struct snd_pcm_substream *substream, struct
@@ -101,6 +101,3 @@ index fb9a0d7c5c1..d7665e44453 100644
  	.startup	= q6apm_lpass_dai_startup,
  	.shutdown	= q6apm_lpass_dai_shutdown,
  	.hw_params	= q6hdmi_hw_params,
--- 
-2.53.0
-

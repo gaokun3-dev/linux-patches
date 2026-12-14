@@ -84,7 +84,7 @@ index 7a64aef6890d..9f853345655a 100644
  					 enum ieee80211_agg_stop_reason reason);
  void ieee80211_process_delba(struct ieee80211_sub_if_data *sdata,
 diff --git a/net/mac80211/pm.c b/net/mac80211/pm.c
-index c6dc494ada91..f239e6355b91 100644
+index 91226fb470a5..d34dc7c086c5 100644
 --- a/net/mac80211/pm.c
 +++ b/net/mac80211/pm.c
 @@ -44,6 +44,11 @@ int __ieee80211_suspend(struct ieee80211_hw *hw, struct cfg80211_wowlan *wowlan,
@@ -108,7 +108,7 @@ index c6dc494ada91..f239e6355b91 100644
  			}
  			ieee80211_wake_queues_by_reason(hw,
 diff --git a/net/mac80211/sta_info.h b/net/mac80211/sta_info.h
-index 8942541375b2..62c43e5532ea 100644
+index 016a5417a2df..b5a6abefee8f 100644
 --- a/net/mac80211/sta_info.h
 +++ b/net/mac80211/sta_info.h
 @@ -276,6 +276,8 @@ struct tid_ampdu_rx {
@@ -129,10 +129,10 @@ index 8942541375b2..62c43e5532ea 100644
  	struct wiphy_work work;
  	struct tid_ampdu_tx __rcu *tid_tx[IEEE80211_NUM_TIDS];
 diff --git a/net/mac80211/util.c b/net/mac80211/util.c
-index 44feb80274c6..f919c69cb982 100644
+index abe3399d0c20..317b784c8410 100644
 --- a/net/mac80211/util.c
 +++ b/net/mac80211/util.c
-@@ -2340,6 +2340,8 @@ int ieee80211_reconfig(struct ieee80211_local *local)
+@@ -2364,6 +2364,8 @@ int ieee80211_reconfig(struct ieee80211_local *local)
  				ieee80211_sta_tear_down_BA_sessions(
  						sta, AGG_STOP_LOCAL_REQUEST);
  			clear_sta_flag(sta, WLAN_STA_BLOCK_BA);

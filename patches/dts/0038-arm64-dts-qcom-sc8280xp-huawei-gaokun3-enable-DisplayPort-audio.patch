@@ -27,10 +27,10 @@ Upstream-Status: Pending
  1 file changed, 32 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-index 4af9d661d26..bc2967634cb 100644
+index 55cbc8ba269d..c6e03d38b1d4 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
-@@ -1366,6 +1366,38 @@ &sound {
+@@ -1357,6 +1357,38 @@ &sound {
  			"VA DMIC2", "VA MIC BIAS3",
  			"TX SWR_ADC1", "ADC2_OUTPUT";
  
@@ -69,6 +69,3 @@ index 4af9d661d26..bc2967634cb 100644
  	wcd-playback-dai-link {
  		link-name = "WCD Playback";
  
--- 
-2.53.0
-

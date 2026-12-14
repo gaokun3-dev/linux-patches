@@ -25,7 +25,7 @@ Upstream-Status: Pending
  1 file changed, 10 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/gpu/drm/panel/panel-himax-hx83121a.c b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
-index 053de6b2488..71db9217351 100644
+index 053de6b24880..71db92173514 100644
 --- a/drivers/gpu/drm/panel/panel-himax-hx83121a.c
 +++ b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
 @@ -748,24 +748,30 @@ static struct drm_dsc_config ppc357db1_4_dsc_cfg = {

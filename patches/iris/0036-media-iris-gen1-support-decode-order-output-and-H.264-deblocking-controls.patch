@@ -50,7 +50,7 @@ Upstream-Status: Pending
  8 files changed, 206 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/media/platform/qcom/iris/iris_buffer.c b/drivers/media/platform/qcom/iris/iris_buffer.c
-index 1a98588065e..2af2458a505 100644
+index 1a98588065e9..2af2458a505e 100644
 --- a/drivers/media/platform/qcom/iris/iris_buffer.c
 +++ b/drivers/media/platform/qcom/iris/iris_buffer.c
 @@ -1072,7 +1072,8 @@ int iris_vb2_buffer_done(struct iris_inst *inst, struct iris_buffer *buf)
@@ -64,7 +64,7 @@ index 1a98588065e..2af2458a505 100644
  		return 0;
  	}
 diff --git a/drivers/media/platform/qcom/iris/iris_ctrls.c b/drivers/media/platform/qcom/iris/iris_ctrls.c
-index 554958c833d..fdc5024e2ba 100644
+index 554958c833dc..fdc5024e2ba6 100644
 --- a/drivers/media/platform/qcom/iris/iris_ctrls.c
 +++ b/drivers/media/platform/qcom/iris/iris_ctrls.c
 @@ -55,6 +55,12 @@ static enum platform_inst_fw_cap_type iris_get_cap_id(u32 id)
@@ -161,7 +161,7 @@ index 554958c833d..fdc5024e2ba 100644
   * HDR10 static metadata only applies to PQ content, so send it for HEVC
   * Main 10 with the SMPTE ST 2084 transfer set on the raw format, and leave
 diff --git a/drivers/media/platform/qcom/iris/iris_ctrls.h b/drivers/media/platform/qcom/iris/iris_ctrls.h
-index 5e939f01d83..0471eea1e1b 100644
+index 5e939f01d837..0471eea1e1bd 100644
 --- a/drivers/media/platform/qcom/iris/iris_ctrls.h
 +++ b/drivers/media/platform/qcom/iris/iris_ctrls.h
 @@ -29,6 +29,7 @@ int iris_set_bitrate_mode_gen1(struct iris_inst *inst, enum platform_inst_fw_cap
@@ -173,7 +173,7 @@ index 5e939f01d83..0471eea1e1b 100644
  int iris_set_max_qp(struct iris_inst *inst, enum platform_inst_fw_cap_type cap_id);
  int iris_set_frame_qp(struct iris_inst *inst, enum platform_inst_fw_cap_type cap_id);
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1.c
-index 90b32ae2bb4..6502bde7513 100644
+index 90b32ae2bb44..6502bde75132 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1.c
 @@ -14,6 +14,22 @@
@@ -280,7 +280,7 @@ index 90b32ae2bb4..6502bde7513 100644
  		.cap_id = MIN_FRAME_QP_H264,
  		.min = MIN_QP_8BIT_AR50LT,
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
-index d3f224777c1..e82bbc36521 100644
+index d3f224777c1f..e82bbc365212 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
 @@ -630,6 +630,21 @@ iris_hfi_gen1_packet_session_set_property(struct hfi_session_set_property_pkt *p
@@ -361,7 +361,7 @@ index d3f224777c1..e82bbc36521 100644
  			iris_hfi_gen1_set_resolution},
  		{HFI_PROPERTY_CONFIG_VIDEOCORES_USAGE,
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_defines.h b/drivers/media/platform/qcom/iris/iris_hfi_gen1_defines.h
-index 9e891145ef4..10c3d19b970 100644
+index 9e891145ef40..10c3d19b9703 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_defines.h
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_defines.h
 @@ -69,7 +69,11 @@
@@ -394,7 +394,7 @@ index 9e891145ef4..10c3d19b970 100644
  
  struct hfi_h264_entropy_control {
 diff --git a/drivers/media/platform/qcom/iris/iris_platform_common.h b/drivers/media/platform/qcom/iris/iris_platform_common.h
-index d009fa1b09c..43cbe1bb8e7 100644
+index d009fa1b09cf..43cbe1bb8e7a 100644
 --- a/drivers/media/platform/qcom/iris/iris_platform_common.h
 +++ b/drivers/media/platform/qcom/iris/iris_platform_common.h
 @@ -158,6 +158,9 @@ enum platform_inst_fw_cap_type {
@@ -417,7 +417,7 @@ index d009fa1b09c..43cbe1bb8e7 100644
  };
  
 diff --git a/drivers/media/platform/qcom/iris/iris_vidc.c b/drivers/media/platform/qcom/iris/iris_vidc.c
-index b7499e21d40..1b891b184a5 100644
+index b7499e21d404..1b891b184a50 100644
 --- a/drivers/media/platform/qcom/iris/iris_vidc.c
 +++ b/drivers/media/platform/qcom/iris/iris_vidc.c
 @@ -154,6 +154,8 @@ iris_m2m_queue_init(void *priv, struct vb2_queue *src_vq, struct vb2_queue *dst_
@@ -429,6 +429,3 @@ index b7499e21d40..1b891b184a5 100644
  	dst_vq->dev = inst->core->dev;
  	dst_vq->lock = &inst->ctx_q_lock;
  
--- 
-2.53.0
-

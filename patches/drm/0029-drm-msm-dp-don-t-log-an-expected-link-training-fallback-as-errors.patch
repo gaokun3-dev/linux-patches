@@ -48,7 +48,7 @@ Upstream-Status: Backport [linux-next, ba77f0680ee1]
  2 files changed, 18 insertions(+), 6 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/dp/dp_aux.c b/drivers/gpu/drm/msm/dp/dp_aux.c
-index 2513f788fb..177bdd4bbf 100644
+index 2513f788fb09..177bdd4bbf72 100644
 --- a/drivers/gpu/drm/msm/dp/dp_aux.c
 +++ b/drivers/gpu/drm/msm/dp/dp_aux.c
 @@ -483,7 +483,14 @@ irqreturn_t msm_dp_aux_isr(struct drm_dp_aux *msm_dp_aux, u32 isr)
@@ -68,7 +68,7 @@ index 2513f788fb..177bdd4bbf 100644
  	}
  
 diff --git a/drivers/gpu/drm/msm/dp/dp_ctrl.c b/drivers/gpu/drm/msm/dp/dp_ctrl.c
-index 489cad5b35..f9e399cec0 100644
+index 489cad5b3569..f9e399cec0f6 100644
 --- a/drivers/gpu/drm/msm/dp/dp_ctrl.c
 +++ b/drivers/gpu/drm/msm/dp/dp_ctrl.c
 @@ -1534,7 +1534,8 @@ static int msm_dp_ctrl_link_train_1(struct msm_dp_ctrl_private *ctrl,
@@ -118,6 +118,3 @@ index 489cad5b35..f9e399cec0 100644
  		goto end;
  	}
  
--- 
-2.53.0
-

@@ -31,7 +31,7 @@ Upstream-Status: Pending
  1 file changed, 41 insertions(+)
 
 diff --git a/drivers/usb/host/xhci.c b/drivers/usb/host/xhci.c
-index 9ac5c7c5d457..2aabc03a8082 100644
+index dac5a73d70e5..efbb24f8d77a 100644
 --- a/drivers/usb/host/xhci.c
 +++ b/drivers/usb/host/xhci.c
 @@ -943,6 +943,37 @@ static bool xhci_pending_portevent(struct xhci_hcd *xhci)

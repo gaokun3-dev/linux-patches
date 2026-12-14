@@ -41,7 +41,7 @@ Upstream-Status: Submitted [https://patch.msgid.link/20261127-drm-msm-dp-aux-res
  1 file changed, 28 insertions(+), 8 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/dp/dp_aux.c b/drivers/gpu/drm/msm/dp/dp_aux.c
-index b52393dcc0..2513f788fb 100644
+index b52393dcc067..2513f788fb09 100644
 --- a/drivers/gpu/drm/msm/dp/dp_aux.c
 +++ b/drivers/gpu/drm/msm/dp/dp_aux.c
 @@ -76,6 +76,8 @@ static void msm_dp_aux_reset(struct msm_dp_aux_private *aux)
@@ -126,6 +126,3 @@ index b52393dcc0..2513f788fb 100644
  
  	msm_dp_write_aux(aux, REG_DP_DP_HPD_CTRL, 0);
  }
--- 
-2.53.0
-

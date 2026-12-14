@@ -40,7 +40,7 @@ Upstream-Status: Submitted [v1, https://patch.msgid.link/20261213075441.37369-2-
  1 file changed, 11 insertions(+), 16 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp.dtsi b/arch/arm64/boot/dts/qcom/sc8280xp.dtsi
-index 2f80a9de635..3c9cbc3d98a 100644
+index 2f80a9de6359..3c9cbc3d98ad 100644
 --- a/arch/arm64/boot/dts/qcom/sc8280xp.dtsi
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp.dtsi
 @@ -6308,44 +6308,39 @@ compute-cb@8 {
@@ -99,6 +99,3 @@ index 2f80a9de635..3c9cbc3d98a 100644
  						iommus = <&apps_smmu 0x318f 0x0420>;
  						dma-coherent;
  					};
--- 
-2.53.0
-

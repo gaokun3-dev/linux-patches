@@ -19,7 +19,7 @@ Upstream-Status: Pending
  1 file changed, 13 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/iris/iris_firmware.c b/drivers/media/platform/qcom/iris/iris_firmware.c
-index 261dc326339..6355fef31cd 100644
+index 261dc3263390..6355fef31cd3 100644
 --- a/drivers/media/platform/qcom/iris/iris_firmware.c
 +++ b/drivers/media/platform/qcom/iris/iris_firmware.c
 @@ -33,14 +33,23 @@
@@ -50,6 +50,3 @@ index 261dc326339..6355fef31cd 100644
  
  	/* Bring XTSS out of reset */
  	writel(0, core->reg_base + WRAPPER_TZ_XTSS_SW_RESET);
--- 
-2.53.0
-

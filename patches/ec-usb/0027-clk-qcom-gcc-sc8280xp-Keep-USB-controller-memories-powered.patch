@@ -31,7 +31,7 @@ Upstream-Status: Pending
  1 file changed, 8 insertions(+)
 
 diff --git a/drivers/clk/qcom/gcc-sc8280xp.c b/drivers/clk/qcom/gcc-sc8280xp.c
-index 918c70648d5..e81b1dbbfd7 100644
+index 918c70648d57..e81b1dbbfd7b 100644
 --- a/drivers/clk/qcom/gcc-sc8280xp.c
 +++ b/drivers/clk/qcom/gcc-sc8280xp.c
 @@ -7521,11 +7521,19 @@ static const u32 gcc_sc8280xp_critical_cbcrs[] = {
@@ -54,6 +54,3 @@ index 918c70648d5..e81b1dbbfd7 100644
  };
  
  static const struct qcom_cc_desc gcc_sc8280xp_desc = {
--- 
-2.53.0
-

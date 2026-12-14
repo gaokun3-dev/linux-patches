@@ -15,7 +15,7 @@ Upstream-Status: Backport [phy next, 27a01a3ba614]
  1 file changed, 6 insertions(+), 5 deletions(-)
 
 diff --git a/drivers/phy/qualcomm/phy-qcom-qmp-combo.c b/drivers/phy/qualcomm/phy-qcom-qmp-combo.c
-index 61d8b7a5ce..2f3c6ee162 100644
+index 61d8b7a5ce8f..2f3c6ee16205 100644
 --- a/drivers/phy/qualcomm/phy-qcom-qmp-combo.c
 +++ b/drivers/phy/qualcomm/phy-qcom-qmp-combo.c
 @@ -1951,20 +1951,21 @@ static const struct qmp_phy_init_tbl sc8280xp_usb43dp_rx_tbl[] = {
@@ -45,6 +45,3 @@ index 61d8b7a5ce..2f3c6ee162 100644
  };
  
  static const struct qmp_phy_init_tbl x1e80100_usb43dp_serdes_tbl[] = {
--- 
-2.53.0
-

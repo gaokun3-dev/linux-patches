@@ -81,7 +81,7 @@ Upstream-Status: Pending
  5 files changed, 692 insertions(+), 29 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c
-index fbad5f680b6..d842867f669 100644
+index fbad5f680b6e..d842867f6690 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c
 @@ -9,6 +9,7 @@
@@ -607,7 +607,7 @@ index fbad5f680b6..d842867f669 100644
  {
  	int i, num_lm;
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.h
-index 4942097e761..44a7f17d38e 100644
+index 4942097e7613..44a7f17d38eb 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.h
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.h
 @@ -98,4 +98,13 @@ void dpu_encoder_cleanup_wb_job(struct drm_encoder *drm_enc,
@@ -625,7 +625,7 @@ index 4942097e761..44a7f17d38e 100644
 +void dpu_encoder_retime_finish(struct drm_encoder *drm_enc);
  #endif /* __DPU_ENCODER_H__ */
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys.h
-index 61b22d94945..930db7273a9 100644
+index 61b22d949454..930db7273a9d 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys.h
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys.h
 @@ -90,6 +90,12 @@ struct dpu_encoder_phys;
@@ -655,7 +655,7 @@ index 61b22d94945..930db7273a9 100644
  
  /**
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c
-index 7a8d1136f64..7696c8c5ca8 100644
+index 7a8d1136f641..7696c8c5ca84 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c
 @@ -208,7 +208,7 @@ static u32 programmable_fetch_get_num_lines(
@@ -904,7 +904,7 @@ index 7a8d1136f64..7696c8c5ca8 100644
  
  /**
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_trace.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_trace.h
-index 805d117493d..adf69d93593 100644
+index 805d117493da..adf69d935931 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_trace.h
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_trace.h
 @@ -606,6 +606,46 @@ TRACE_EVENT(dpu_enc_phys_vid_post_kickoff,

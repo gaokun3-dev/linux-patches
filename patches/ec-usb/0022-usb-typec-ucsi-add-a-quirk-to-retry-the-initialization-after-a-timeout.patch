@@ -31,10 +31,10 @@ Upstream-Status: Pending
  2 files changed, 25 insertions(+)
 
 diff --git a/drivers/usb/typec/ucsi/ucsi.c b/drivers/usb/typec/ucsi/ucsi.c
-index 131e79787c64..e678f939ade3 100644
+index d5ce1eba0623..a595a1ea4cf0 100644
 --- a/drivers/usb/typec/ucsi/ucsi.c
 +++ b/drivers/usb/typec/ucsi/ucsi.c
-@@ -2291,6 +2291,25 @@ static void ucsi_init_work(struct work_struct *work)
+@@ -2292,6 +2292,25 @@ static void ucsi_init_work(struct work_struct *work)
  	}
  
  	dev_err_probe(ucsi->dev, ret, "PPM init failed\n");

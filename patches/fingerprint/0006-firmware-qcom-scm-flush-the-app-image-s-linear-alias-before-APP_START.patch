@@ -36,7 +36,7 @@ Upstream-Status: Pending
  1 file changed, 32 insertions(+)
 
 diff --git a/drivers/firmware/qcom/qcom_scm.c b/drivers/firmware/qcom/qcom_scm.c
-index 9a494e57833..0040d3bffcf 100644
+index 9a494e578332..0040d3bffcf8 100644
 --- a/drivers/firmware/qcom/qcom_scm.c
 +++ b/drivers/firmware/qcom/qcom_scm.c
 @@ -21,6 +21,7 @@
@@ -99,6 +99,3 @@ index 9a494e57833..0040d3bffcf 100644
  	desc.args[2] = img_phys;
  
  	status = qcom_scm_qseecom_call(&desc, &res);
--- 
-2.53.0
-

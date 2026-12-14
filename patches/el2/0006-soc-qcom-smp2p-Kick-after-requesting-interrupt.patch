@@ -19,7 +19,7 @@ Upstream-Status: Pending
  1 file changed, 3 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/soc/qcom/smp2p.c b/drivers/soc/qcom/smp2p.c
-index 027c588ee46..1e1b9bfacd5 100644
+index 027c588ee467..1e1b9bfacd56 100644
 --- a/drivers/soc/qcom/smp2p.c
 +++ b/drivers/soc/qcom/smp2p.c
 @@ -707,9 +707,6 @@ static int qcom_smp2p_probe(struct platform_device *pdev)
@@ -42,6 +42,3 @@ index 027c588ee46..1e1b9bfacd5 100644
  	/*
  	 * Treat smp2p interrupt as wakeup source, but keep it disabled
  	 * by default. User space can decide enabling it depending on its
--- 
-2.53.0
-

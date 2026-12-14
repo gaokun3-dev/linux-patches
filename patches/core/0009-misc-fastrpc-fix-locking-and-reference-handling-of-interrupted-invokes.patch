@@ -2,17 +2,10 @@ From: Akisaira <akisaira@outlook.com>
 Subject: [PATCH] misc: fastrpc: fix locking and reference handling of
  interrupted invokes
 
-Fixes on top of the interrupted-invoke series (v4) for glink over SMEM and
-subsystem restart. The three patches of the series are carried as posted
-(3/3 with one context hunk rebased) before this one; on their own, 2/3 can
-put a context twice and 3/3 can deadlock on channel removal, so they are
-only meant to be applied together with this patch.
-
-- fastrpc_context_schedule_put_work() uses xchg() instead of fl->lock.
-  fastrpc_rpmsg_callback() runs in hard interrupt context with glink over
-  SMEM, where the non-IRQ-safe fl->lock can deadlock on one CPU, and
-  fastrpc_notify_users() calls it with fl->lock already held, which
-  deadlocks on channel removal whenever a context is pending or parked.
+Fixes on top of the interrupted-invoke handling as merged in v7.4-rc7
+(e8ac43ce9e5e, 5cb8f2410bee, 28b1f55cba43 and d2aa638ce218, which made
+the put_work scheduling lock-free), for glink over SMEM and subsystem
+restart. Without them, 5cb8f2410bee can put a context twice.
 
 - put_work_scheduled marks the time in which nobody may drop the worker
   reference: it is set when the context is allocated, cleared right after
@@ -48,48 +41,51 @@ only meant to be applied together with this patch.
   the call, so its buffers must stay valid until the DSP answers or the
   channel goes away.
 
-- invoke_interrupted_mmaps stays, and close moves fl->mmaps to it when it
-  leaves the worker reference of a parked context in place: such a call
-  may still use fl->mmaps, and its late reply frees fl. That is what 76e8e4ace1ed guards
-  against. fastrpc_rpmsg_remove() walks the list under cctx->lock, as close
-  now adds to it and misc_deregister() doesn't wait for open fds.
+- invoke_interrupted_mmaps, which 28b1f55cba43 removed, comes back, and
+  close moves fl->mmaps to it when it leaves the worker reference of a
+  parked context in place: such a call may still use fl->mmaps, and its
+  late reply frees fl. That is what 76e8e4ace1ed guards against.
+  fastrpc_rpmsg_remove() walks the list under cctx->lock, as close now
+  adds to it and misc_deregister() doesn't wait for open fds.
 
-Two statements in the commit messages of the series don't hold here. The
-kref_get_unless_zero() race described in 3/3 cannot happen while the fd
-is open, as only close drops the invoker reference of a parked context.
-rpmsg keeps .callback and .remove apart on subsystem restart only because
-glink_smem disables its interrupt first, not on unbind or a remote close;
-put_work_scheduled keeps the put single in those cases.
+Two statements in those commit messages don't hold here. The
+kref_get_unless_zero() race described in 28b1f55cba43 cannot happen while
+the fd is open, as only close drops the invoker reference of a parked
+context. rpmsg keeps .callback and .remove apart on subsystem restart, as
+5cb8f2410bee assumes, only because glink_smem disables its interrupt
+first, not on unbind or a remote close; put_work_scheduled keeps the put
+single in those cases.
 
 Signed-off-by: Akisaira <akisaira@outlook.com>
 Assisted-by: Claude:claude-opus-5-5
 Origin: local
 Upstream-Status: Pending
 ---
- drivers/misc/fastrpc.c | 166 ++++++++++++++++++++++++++++-------------
- 1 file changed, 114 insertions(+), 52 deletions(-)
+ drivers/misc/fastrpc.c | 151 +++++++++++++++++++++++++++++------------
+ 1 file changed, 108 insertions(+), 43 deletions(-)
 
 diff --git a/drivers/misc/fastrpc.c b/drivers/misc/fastrpc.c
-index 98396a9fe47d..5ad6d99af078 100644
+index ca5af64f3931..2ea85aa70bae 100644
 --- a/drivers/misc/fastrpc.c
 +++ b/drivers/misc/fastrpc.c
-@@ -272,8 +272,14 @@ struct fastrpc_invoke_ctx {
+@@ -276,8 +276,15 @@ struct fastrpc_invoke_ctx {
  	bool is_work_done;
  	/* process updates poll memory instead of glink response */
  	bool is_polled;
--	/* set once put_work has been scheduled for this ctx, guarded by fl->lock */
+-	/* set once put_work is queued; atomic as it's set from IRQ context */
 +	/*
 +	 * Set while nobody may drop the worker reference: before
 +	 * fastrpc_invoke_send() takes it, and once a reply, notify_users(), a
-+	 * failed send or fastrpc_device_release() has claimed it.
++	 * failed send or fastrpc_device_release() has claimed it. Atomic, as
++	 * the reply claims it in IRQ context.
 +	 */
- 	bool put_work_scheduled;
+ 	atomic_t put_work_scheduled;
 +	/* Sent to the dynamic process of this fd; see fastrpc_device_release(). */
 +	bool dynamic_pd;
  	struct kref refcount;
  	struct list_head node; /* list of ctxs */
  	struct completion work;
-@@ -323,6 +329,7 @@ struct fastrpc_channel_ctx {
+@@ -327,6 +334,7 @@ struct fastrpc_channel_ctx {
  	u32 dsp_attributes[FASTRPC_MAX_DSP_ATTRIBUTES];
  	struct fastrpc_device *secure_fdevice;
  	struct fastrpc_device *fdevice;
@@ -97,32 +93,7 @@ index 98396a9fe47d..5ad6d99af078 100644
  	bool secure;
  	bool unsigned_support;
  	bool poll_mode_supported;
-@@ -652,17 +659,15 @@ static void fastrpc_context_put_wq(struct work_struct *work)
- 	fastrpc_context_put(ctx);
- }
- 
--/* Schedules put_work at most once per ctx; racing callers may both try. */
-+/*
-+ * Schedules put_work at most once per ctx; racing callers may both try.
-+ * No fl->lock here: fastrpc_rpmsg_callback() runs in hard interrupt context
-+ * with glink over smem, where the non-IRQ-safe fl->lock can deadlock, and
-+ * fastrpc_notify_users() calls this with fl->lock already held.
-+ */
- static void fastrpc_context_schedule_put_work(struct fastrpc_invoke_ctx *ctx)
- {
--	bool do_schedule;
--
--	spin_lock(&ctx->fl->lock);
--	do_schedule = !ctx->put_work_scheduled;
--	ctx->put_work_scheduled = true;
--	spin_unlock(&ctx->fl->lock);
--
--	if (do_schedule)
-+	if (!xchg(&ctx->put_work_scheduled, true))
- 		schedule_work(&ctx->put_work);
- }
- 
-@@ -674,16 +679,23 @@ static void fastrpc_context_save_interrupted(struct fastrpc_invoke_ctx *ctx)
+@@ -674,16 +682,23 @@ static void fastrpc_context_save_interrupted(struct fastrpc_invoke_ctx *ctx)
  	spin_unlock(&ctx->fl->lock);
  }
  
@@ -150,7 +121,7 @@ index 98396a9fe47d..5ad6d99af078 100644
  			/* May already be mid-teardown; don't resurrect it. */
  			if (kref_get_unless_zero(&ictx->refcount)) {
  				ctx = ictx;
-@@ -801,10 +813,13 @@ static struct fastrpc_invoke_ctx *fastrpc_context_alloc(
+@@ -801,10 +816,13 @@ static struct fastrpc_invoke_ctx *fastrpc_context_alloc(
  	ctx->handle = handle;
  	ctx->retval = -1;
  	ctx->pid = current->pid;
@@ -160,16 +131,16 @@ index 98396a9fe47d..5ad6d99af078 100644
  	init_completion(&ctx->work);
  	INIT_WORK(&ctx->put_work, fastrpc_context_put_wq);
 +	/* No worker reference yet: notify_users() must not drop one. */
-+	ctx->put_work_scheduled = true;
++	atomic_set(&ctx->put_work_scheduled, 1);
  
  	spin_lock(&user->lock);
  	list_add_tail(&ctx->node, &user->pending);
-@@ -1344,10 +1359,16 @@ static int fastrpc_invoke_send(struct fastrpc_session_ctx *sctx,
+@@ -1366,10 +1384,16 @@ static int fastrpc_invoke_send(struct fastrpc_session_ctx *sctx,
  	msg->addr = ctx->buf ? ctx->buf->dma_addr : 0;
  	msg->size = roundup(ctx->msg_sz, PAGE_SIZE);
  	fastrpc_context_get(ctx);
 +	/* Ordered after the get, so whoever claims the reference sees it. */
-+	smp_store_release(&ctx->put_work_scheduled, false);
++	atomic_set_release(&ctx->put_work_scheduled, 0);
  
  	ret = rpmsg_send(cctx->rpdev->ept, (void *)msg, sizeof(*msg));
  
@@ -178,11 +149,11 @@ index 98396a9fe47d..5ad6d99af078 100644
 +	 * Nothing was sent, so no reply will drop the worker reference. Drop it
 +	 * here unless fastrpc_notify_users() has already claimed it.
 +	 */
-+	if (ret && !xchg(&ctx->put_work_scheduled, true))
++	if (ret && !atomic_xchg(&ctx->put_work_scheduled, 1))
  		fastrpc_context_put(ctx);
  
  	return ret;
-@@ -1439,7 +1460,7 @@ static int fastrpc_internal_invoke(struct fastrpc_user *fl,  u32 kernel,
+@@ -1461,7 +1485,7 @@ static int fastrpc_internal_invoke(struct fastrpc_user *fl,  u32 kernel,
  
  	/* Resume an interrupted invoke instead of resending to the DSP. */
  	if (!kernel)
@@ -191,7 +162,7 @@ index 98396a9fe47d..5ad6d99af078 100644
  	if (ctx)
  		goto wait;
  
-@@ -1455,15 +1476,8 @@ static int fastrpc_internal_invoke(struct fastrpc_user *fl,  u32 kernel,
+@@ -1477,15 +1501,8 @@ static int fastrpc_internal_invoke(struct fastrpc_user *fl,  u32 kernel,
  	dma_wmb();
  	/* Send invoke buffer to remote dsp */
  	err = fastrpc_invoke_send(fl->sctx, ctx, kernel, handle);
@@ -209,7 +180,7 @@ index 98396a9fe47d..5ad6d99af078 100644
  
  	/*
  	 * Set message context as polled if the call is for a user PD
-@@ -1474,14 +1488,22 @@ static int fastrpc_internal_invoke(struct fastrpc_user *fl,  u32 kernel,
+@@ -1496,14 +1513,22 @@ static int fastrpc_internal_invoke(struct fastrpc_user *fl,  u32 kernel,
  
  wait:
  	err = fastrpc_wait_for_completion(ctx, kernel);
@@ -237,7 +208,7 @@ index 98396a9fe47d..5ad6d99af078 100644
  	if (err)
  		goto bail;
  
-@@ -1494,21 +1516,21 @@ static int fastrpc_internal_invoke(struct fastrpc_user *fl,  u32 kernel,
+@@ -1516,21 +1541,21 @@ static int fastrpc_internal_invoke(struct fastrpc_user *fl,  u32 kernel,
  
  	/* Check the response from remote dsp */
  	err = ctx->retval;
@@ -270,7 +241,7 @@ index 98396a9fe47d..5ad6d99af078 100644
  
  	if (err)
  		dev_dbg(fl->sctx->dev, "Error: Invoke Failed %d\n", err);
-@@ -1810,22 +1832,47 @@ static int fastrpc_device_release(struct inode *inode, struct file *file)
+@@ -1832,22 +1857,47 @@ static int fastrpc_device_release(struct inode *inode, struct file *file)
  	struct fastrpc_user *fl = (struct fastrpc_user *)file->private_data;
  	struct fastrpc_channel_ctx *cctx = fl->cctx;
  	struct fastrpc_invoke_ctx *ctx, *n;
@@ -323,15 +294,7 @@ index 98396a9fe47d..5ad6d99af078 100644
  			fastrpc_context_schedule_put_work(ctx);
  		fastrpc_context_put(ctx);
  		spin_lock(&fl->lock);
-@@ -2732,6 +2779,7 @@ static int fastrpc_rpmsg_probe(struct rpmsg_device *rpdev)
- 	rdev->dma_mask = &data->dma_mask;
- 	dma_set_mask_and_coherent(rdev, DMA_BIT_MASK(32));
- 	INIT_LIST_HEAD(&data->users);
-+	INIT_LIST_HEAD(&data->invoke_interrupted_mmaps);
- 	spin_lock_init(&data->lock);
- 	idr_init(&data->ctx_idr);
- 	data->domain_id = domain_id;
-@@ -2766,8 +2814,8 @@ static void fastrpc_notify_users(struct fastrpc_user *user)
+@@ -2675,8 +2725,8 @@ static void fastrpc_notify_users(struct fastrpc_user *user)
  		fastrpc_context_schedule_put_work(ctx);
  	}
  	/*
@@ -342,7 +305,15 @@ index 98396a9fe47d..5ad6d99af078 100644
  	 */
  	list_for_each_entry(ctx, &user->interrupted, node) {
  		ctx->retval = -EPIPE;
-@@ -2780,6 +2828,7 @@ static void fastrpc_notify_users(struct fastrpc_user *user)
+@@ -2751,6 +2801,7 @@ static int fastrpc_rpmsg_probe(struct rpmsg_device *rpdev)
+ 	rdev->dma_mask = &data->dma_mask;
+ 	dma_set_mask_and_coherent(rdev, DMA_BIT_MASK(32));
+ 	INIT_LIST_HEAD(&data->users);
++	INIT_LIST_HEAD(&data->invoke_interrupted_mmaps);
+ 	spin_lock_init(&data->lock);
+ 	idr_init(&data->ctx_idr);
+ 	data->domain_id = domain_id;
+@@ -2820,6 +2871,7 @@ static int fastrpc_rpmsg_probe(struct rpmsg_device *rpdev)
  static void fastrpc_rpmsg_remove(struct rpmsg_device *rpdev)
  {
  	struct fastrpc_channel_ctx *cctx = dev_get_drvdata(&rpdev->dev);
@@ -350,9 +321,9 @@ index 98396a9fe47d..5ad6d99af078 100644
  	struct fastrpc_user *user;
  	unsigned long flags;
  
-@@ -2796,6 +2845,12 @@ static void fastrpc_rpmsg_remove(struct rpmsg_device *rpdev)
- 	if (cctx->secure_fdevice)
- 		misc_deregister(&cctx->secure_fdevice->miscdev);
+@@ -2836,6 +2888,12 @@ static void fastrpc_rpmsg_remove(struct rpmsg_device *rpdev)
+ 		fastrpc_notify_users(user);
+ 	spin_unlock_irqrestore(&cctx->lock, flags);
  
 +	/* misc_deregister() doesn't wait for open fds, and a close adds to this list. */
 +	spin_lock_irqsave(&cctx->lock, flags);
@@ -363,7 +334,7 @@ index 98396a9fe47d..5ad6d99af078 100644
  	if (cctx->remote_heap_size && cctx->vmcount) {
  		u64 src_perms = 0;
  		int err, i;
-@@ -2846,11 +2901,15 @@ static int fastrpc_rpmsg_callback(struct rpmsg_device *rpdev, void *data,
+@@ -2886,11 +2944,15 @@ static int fastrpc_rpmsg_callback(struct rpmsg_device *rpdev, void *data,
  
  	ctxid = FIELD_GET(FASTRPC_CTXID_MASK, rsp->ctx);
  
@@ -381,7 +352,7 @@ index 98396a9fe47d..5ad6d99af078 100644
  		dev_err(&rpdev->dev, "No context ID matches response\n");
  		return -ENOENT;
  	}
-@@ -2865,10 +2924,12 @@ static int fastrpc_rpmsg_callback(struct rpmsg_device *rpdev, void *data,
+@@ -2905,10 +2967,12 @@ static int fastrpc_rpmsg_callback(struct rpmsg_device *rpdev, void *data,
  	 */
  	if (FIELD_GET(FASTRPC_CTXID_SEQ_MASK, rsp->ctx) !=
  	    FIELD_GET(FASTRPC_CTXID_SEQ_MASK, ctx->ctxid)) {
@@ -396,7 +367,7 @@ index 98396a9fe47d..5ad6d99af078 100644
  		return 0;
  	}
  
-@@ -2882,6 +2943,7 @@ static int fastrpc_rpmsg_callback(struct rpmsg_device *rpdev, void *data,
+@@ -2922,6 +2986,7 @@ static int fastrpc_rpmsg_callback(struct rpmsg_device *rpdev, void *data,
  	 * racing to schedule this for the same ctx.
  	 */
  	fastrpc_context_schedule_put_work(ctx);

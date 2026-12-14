@@ -33,7 +33,7 @@ Upstream-Status: Pending
  create mode 100644 arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-el2-board.dtso
 
 diff --git a/arch/arm64/boot/dts/qcom/Makefile b/arch/arm64/boot/dts/qcom/Makefile
-index 88230c4e00e..a4c98af4892 100644
+index 88230c4e00ea..a4c98af48921 100644
 --- a/arch/arm64/boot/dts/qcom/Makefile
 +++ b/arch/arm64/boot/dts/qcom/Makefile
 @@ -327,7 +327,8 @@ dtb-$(CONFIG_ARCH_QCOM)	+= sc8180x-lenovo-flex-5g.dtb
@@ -48,7 +48,7 @@ index 88230c4e00e..a4c98af4892 100644
  dtb-$(CONFIG_ARCH_QCOM)	+= sc8280xp-lenovo-thinkpad-x13s.dtb sc8280xp-lenovo-thinkpad-x13s-el2.dtb
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-el2-base.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-el2-base.dts
 new file mode 100644
-index 00000000000..1144ba5532f
+index 000000000000..1144ba5532fa
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-el2-base.dts
 @@ -0,0 +1,8 @@
@@ -62,7 +62,7 @@ index 00000000000..1144ba5532f
 +};
 diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-el2-board.dtso b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-el2-board.dtso
 new file mode 100644
-index 00000000000..041a2646253
+index 000000000000..041a26462533
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3-el2-board.dtso
 @@ -0,0 +1,32 @@
@@ -98,6 +98,3 @@ index 00000000000..041a2646253
 +		iommus = <&apps_smmu 0x2a02 0x400>;
 +	};
 +};
--- 
-2.53.0
-

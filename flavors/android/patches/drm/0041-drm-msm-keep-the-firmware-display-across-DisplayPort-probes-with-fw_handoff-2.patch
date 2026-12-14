@@ -50,7 +50,7 @@ Upstream-Status: Pending
  6 files changed, 216 insertions(+), 11 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
-index d5f660d83a2..1f62277915c 100644
+index d5f660d83a23..1f62277915c1 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
 @@ -1352,7 +1352,9 @@ static void dpu_kms_handoff_hold(struct dpu_kms *dpu_kms)
@@ -85,7 +85,7 @@ index d5f660d83a2..1f62277915c 100644
  	pm_runtime_put(&dpu_kms->pdev->dev);
  	DRM_INFO("stopped the display the firmware left lit\n");
 diff --git a/drivers/gpu/drm/msm/dp/dp_aux.c b/drivers/gpu/drm/msm/dp/dp_aux.c
-index 177bdd4bbf7..f084dd2be1f 100644
+index 177bdd4bbf72..f084dd2be1f4 100644
 --- a/drivers/gpu/drm/msm/dp/dp_aux.c
 +++ b/drivers/gpu/drm/msm/dp/dp_aux.c
 @@ -549,6 +549,40 @@ void msm_dp_aux_reconfig(struct drm_dp_aux *msm_dp_aux)
@@ -143,7 +143,7 @@ index 177bdd4bbf7..f084dd2be1f 100644
  }
  
 diff --git a/drivers/gpu/drm/msm/dp/dp_aux.h b/drivers/gpu/drm/msm/dp/dp_aux.h
-index 4be02e8b4d0..144f23c42b3 100644
+index 4be02e8b4d0b..144f23c42b38 100644
 --- a/drivers/gpu/drm/msm/dp/dp_aux.h
 +++ b/drivers/gpu/drm/msm/dp/dp_aux.h
 @@ -13,6 +13,9 @@ void msm_dp_aux_unregister(struct drm_dp_aux *msm_dp_aux);
@@ -157,7 +157,7 @@ index 4be02e8b4d0..144f23c42b3 100644
  void msm_dp_aux_reconfig(struct drm_dp_aux *msm_dp_aux);
  
 diff --git a/drivers/gpu/drm/msm/dp/dp_display.c b/drivers/gpu/drm/msm/dp/dp_display.c
-index 6c7a0fe2a10..90d78d27f47 100644
+index 6c7a0fe2a102..90d78d27f473 100644
 --- a/drivers/gpu/drm/msm/dp/dp_display.c
 +++ b/drivers/gpu/drm/msm/dp/dp_display.c
 @@ -52,6 +52,7 @@ struct msm_dp_display_private {
@@ -276,7 +276,7 @@ index 6c7a0fe2a10..90d78d27f47 100644
  	msm_dp_aux_hpd_disable(dp->aux);
  
 diff --git a/drivers/gpu/drm/msm/msm_drv.h b/drivers/gpu/drm/msm/msm_drv.h
-index 6b19e1da1ae..636dcf9ceed 100644
+index 6b19e1da1ae4..636dcf9ceed2 100644
 --- a/drivers/gpu/drm/msm/msm_drv.h
 +++ b/drivers/gpu/drm/msm/msm_drv.h
 @@ -234,6 +234,9 @@ void msm_kms_handoff_unmap(struct msm_kms *kms);
@@ -325,7 +325,7 @@ index 6b19e1da1ae..636dcf9ceed 100644
  
  #ifdef CONFIG_DRM_MSM_MDP4
 diff --git a/drivers/gpu/drm/msm/msm_handoff.c b/drivers/gpu/drm/msm/msm_handoff.c
-index 9f5bc0e9735..337699cc314 100644
+index 9f5bc0e97358..337699cc3145 100644
 --- a/drivers/gpu/drm/msm/msm_handoff.c
 +++ b/drivers/gpu/drm/msm/msm_handoff.c
 @@ -16,10 +16,48 @@

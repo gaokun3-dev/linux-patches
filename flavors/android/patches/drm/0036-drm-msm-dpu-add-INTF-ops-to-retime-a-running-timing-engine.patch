@@ -30,7 +30,7 @@ Upstream-Status: Pending
  2 files changed, 55 insertions(+)
 
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.c
-index ac82b69aedf..86c7938b1d3 100644
+index ac82b69aedf6..86c7938b1d31 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.c
 @@ -305,6 +305,32 @@ static void dpu_hw_intf_setup_prg_fetch(
@@ -76,7 +76,7 @@ index ac82b69aedf..86c7938b1d3 100644
  	if (mdss_rev->core_major_ver >= 5)
  		c->ops.bind_pingpong_blk = dpu_hw_intf_bind_pingpong_blk;
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.h
-index badd26305fc..a1f016d47cb 100644
+index badd26305fc9..a1f016d47cbe 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.h
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.h
 @@ -44,6 +44,21 @@ struct dpu_hw_intf_prog_fetch {

@@ -54,7 +54,7 @@ Upstream-Status: Inappropriate [changes the default for every DW9714; slope time
  1 file changed, 135 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/media/i2c/dw9714.c b/drivers/media/i2c/dw9714.c
-index ee99835e45e..6050b83fa70 100644
+index ee99835e45e9..6050b83fa708 100644
 --- a/drivers/media/i2c/dw9714.c
 +++ b/drivers/media/i2c/dw9714.c
 @@ -4,9 +4,11 @@
@@ -271,6 +271,3 @@ index ee99835e45e..6050b83fa70 100644
  
  	return 0;
  }
--- 
-2.53.0
-

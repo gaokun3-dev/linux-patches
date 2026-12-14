@@ -27,7 +27,7 @@ Upstream-Status: Pending
  3 files changed, 22 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/net/wireless/ath/ath11k/core.c b/drivers/net/wireless/ath/ath11k/core.c
-index 74127aa5a554..2545728330ca 100644
+index ac616e3cc015..67bf2c7a3b16 100644
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
 @@ -38,6 +38,11 @@ bool ath11k_ftm_mode;
@@ -42,7 +42,7 @@ index 74127aa5a554..2545728330ca 100644
  static const struct ath11k_hw_params ath11k_hw_params[] = {
  	{
  		.hw_rev = ATH11K_HW_IPQ8074,
-@@ -2952,6 +2957,7 @@ void ath11k_core_free(struct ath11k_base *ab)
+@@ -2954,6 +2959,7 @@ void ath11k_core_free(struct ath11k_base *ab)
  	destroy_workqueue(ab->workqueue);
  	wakeup_source_unregister(ab->recovery_ws);
  	wakeup_source_unregister(ab->scan_ws);
@@ -50,7 +50,7 @@ index 74127aa5a554..2545728330ca 100644
  
  	kfree(ab);
  }
-@@ -2980,6 +2986,8 @@ struct ath11k_base *ath11k_core_alloc(struct device *dev, size_t priv_size,
+@@ -2982,6 +2988,8 @@ struct ath11k_base *ath11k_core_alloc(struct device *dev, size_t priv_size,
  	ab->recovery_ws = wakeup_source_register(dev, "ath11k_recovery");
  	/* Same for scans, see ath11k_mac_op_hw_scan(). */
  	ab->scan_ws = wakeup_source_register(dev, "ath11k_scan");
@@ -60,7 +60,7 @@ index 74127aa5a554..2545728330ca 100644
  	mutex_init(&ab->core_lock);
  	mutex_init(&ab->tbl_mtx_lock);
 diff --git a/drivers/net/wireless/ath/ath11k/core.h b/drivers/net/wireless/ath/ath11k/core.h
-index 3dca739cee28..ee4eaca55c52 100644
+index b36e045aa8af..c47993d7d888 100644
 --- a/drivers/net/wireless/ath/ath11k/core.h
 +++ b/drivers/net/wireless/ath/ath11k/core.h
 @@ -61,6 +61,7 @@
@@ -71,7 +71,7 @@ index 3dca739cee28..ee4eaca55c52 100644
  
  #define ATH11K_SCAN_TIMEOUT_HZ (20 * HZ)
  
-@@ -1039,6 +1040,7 @@ struct ath11k_base {
+@@ -1041,6 +1042,7 @@ struct ath11k_base {
  	struct workqueue_struct *workqueue_aux;
  	struct wakeup_source *recovery_ws;
  	struct wakeup_source *scan_ws;
