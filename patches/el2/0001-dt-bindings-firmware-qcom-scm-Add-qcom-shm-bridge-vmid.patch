@@ -1,0 +1,53 @@
+From: Stephan Gerhold <stephan@gerhold.net>
+Subject: [PATCH] dt-bindings: firmware: qcom,scm: Add qcom,shm-bridge-vmid
+
+Add a property that selects the VMID owning the shared memory bridges
+that Linux creates for TZ. It defaults to QCOM_SCM_VMID_HLOS, which is
+what the driver uses today. QCOM_SCM_VMID_SELF_OWNER asks for
+self-owned bridges, also shared with HLOS, for Linux running at EL2
+without the Qualcomm hypervisor, where TZ sees the caller as the
+hypervisor.
+
+Signed-off-by: Stephan Gerhold <stephan@gerhold.net>
+[Akisaira: commit message written for the queue]
+Origin: other, https://github.com/gaokun3/linux/commit/5231fda428462ea8fe11e3ba36a5c220aeb5d697
+Upstream-Status: Pending
+---
+ Documentation/devicetree/bindings/firmware/qcom,scm.yaml | 8 ++++++++
+ include/dt-bindings/firmware/qcom,scm.h                  | 3 +++
+ 2 files changed, 11 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/firmware/qcom,scm.yaml b/Documentation/devicetree/bindings/firmware/qcom,scm.yaml
+index 40a267c54b0..bb1c091074e 100644
+--- a/Documentation/devicetree/bindings/firmware/qcom,scm.yaml
++++ b/Documentation/devicetree/bindings/firmware/qcom,scm.yaml
+@@ -117,6 +117,14 @@ properties:
+       Phandle to the memory region reserved for the shared memory bridge to TZ.
+     maxItems: 1
+ 
++  qcom,shm-bridge-vmid:
++    $ref: /schemas/types.yaml#/definitions/uint32
++    description:
++      VMID to use as owner of shared memory bridge allocations for TZ.
++      QCOM_SCM_VMID_SELF_OWNER may be used to indicate that the allocations
++      should be self-owned rather than being assigned to a specific VMID.
++      Defaults to QCOM_SCM_VMID_HLOS if not specified.
++
+   qcom,sdi-enabled:
+     description:
+       Indicates that the SDI (Secure Debug Image) has been enabled by TZ
+diff --git a/include/dt-bindings/firmware/qcom,scm.h b/include/dt-bindings/firmware/qcom,scm.h
+index 0d29d8d4829..776d2cad604 100644
+--- a/include/dt-bindings/firmware/qcom,scm.h
++++ b/include/dt-bindings/firmware/qcom,scm.h
+@@ -37,4 +37,7 @@
+ #define QCOM_SCM_VMID_OEMVM		0x31
+ #define QCOM_SCM_VMID_CP_ADSP_SHARED	0x33
+ 
++/* Special value intended for qcom,shm-bridge-vmid */
++#define QCOM_SCM_VMID_SELF_OWNER	0xffffffff
++
+ #endif
+-- 
+2.53.0
+
