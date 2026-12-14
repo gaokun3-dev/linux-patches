@@ -1,0 +1,65 @@
+From: Akisaira <akisaira@outlook.com>
+Subject: [PATCH] drm/panel: himax-hx83121a: use the firmware's back porch for
+ DSC modes
+
+The UEFI firmware of the Huawei MateBook E Go drives both the BOE and the
+CSOT panel with a horizontal back porch of 60 pixels per DSI link in its
+DSC timing (Panel_boe_hx83121_vid.xml and Panel_csot_hx83121_vid.xml),
+while the driver's DSC modes use 40. The DPU interface and the DSI host
+registers the firmware leaves read back 267 + 60 + 40 + 60 = 427 clocks
+per compressed line. The link rates therefore differ (630.374 MHz pixel
+clock against 617.241 MHz), and a display the firmware left running can
+only be taken over by relocking the PLL.
+
+Use the firmware's back porch for the 120 Hz and the 60 Hz DSC mode. The
+two modes keep sharing one pixel clock: the 60 Hz vertical total stays
+exactly twice the 120 Hz one, 5472 against 2736 lines, so the clock,
+computed with integer division, comes out as 630374 kHz for both. The
+60 Hz mode now matches the firmware's timing in every respect, and the
+120 Hz mode differs from it in the vertical front porch alone.
+
+Origin: local
+Upstream-Status: Pending
+---
+ drivers/gpu/drm/panel/panel-himax-hx83121a.c | 14 ++++++++++----
+ 1 file changed, 10 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/gpu/drm/panel/panel-himax-hx83121a.c b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
+index 053de6b2488..71db9217351 100644
+--- a/drivers/gpu/drm/panel/panel-himax-hx83121a.c
++++ b/drivers/gpu/drm/panel/panel-himax-hx83121a.c
+@@ -748,24 +748,30 @@ static struct drm_dsc_config ppc357db1_4_dsc_cfg = {
+ 	.block_pred_enable = true,
+ };
+ 
++/*
++ * The back porch is the firmware's: the UEFI drives the DSC modes with 60
++ * pixels per link, so the link it leaves running can be taken over as is.
++ * Both modes share the pixel clock, which needs the 60 Hz vertical total to
++ * be exactly twice the 120 Hz one.
++ */
+ static const struct drm_display_mode ppc357db1_4_dsc_modes[] = {
+ 	{
+-		.clock = (800 + 60 + 40 + 40) * 2 * (2560 + 154 + 4 + 18) * 120 / 1000,
++		.clock = (800 + 60 + 40 + 60) * 2 * (2560 + 154 + 4 + 18) * 120 / 1000,
+ 		.hdisplay = 800 * 2,
+ 		.hsync_start = (800 + 60) * 2,
+ 		.hsync_end = (800 + 60 + 40) * 2,
+-		.htotal = (800 + 60 + 40 + 40) * 2,
++		.htotal = (800 + 60 + 40 + 60) * 2,
+ 		.vdisplay = 2560,
+ 		.vsync_start = 2560 + 154,
+ 		.vsync_end = 2560 + 154 + 4,
+ 		.vtotal = 2560 + 154 + 4 + 18,
+ 	},
+ 	{
+-		.clock = (800 + 60 + 40 + 40) * 2 * (2560 + 2890 + 4 + 18) * 60 / 1000,
++		.clock = (800 + 60 + 40 + 60) * 2 * (2560 + 2890 + 4 + 18) * 60 / 1000,
+ 		.hdisplay = 800 * 2,
+ 		.hsync_start = (800 + 60) * 2,
+ 		.hsync_end = (800 + 60 + 40) * 2,
+-		.htotal = (800 + 60 + 40 + 40) * 2,
++		.htotal = (800 + 60 + 40 + 60) * 2,
+ 		.vdisplay = 2560,
+ 		.vsync_start = 2560 + 2890,
+ 		.vsync_end = 2560 + 2890 + 4,

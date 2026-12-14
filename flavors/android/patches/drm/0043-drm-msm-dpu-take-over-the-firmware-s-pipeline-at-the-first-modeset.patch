@@ -1,0 +1,2311 @@
+From: Akisaira <akisaira@outlook.com>
+Subject: [PATCH] drm/msm/dpu: take over the firmware's pipeline at the first
+ modeset
+
+With msm.fw_handoff=1 the pipeline the firmware left running is stopped
+at the first modeset, the display core is reset and everything is set up
+from scratch, the panel included: about a quarter of a second of black
+before the first frame, on a display that already runs the timing asked
+for. On the Huawei MateBook E Go the firmware runs the panel's 60 Hz DSC
+mode, with the back porch the driver now uses as well, and Android asks
+for the 120 Hz mode, which differs in the vertical front porch alone.
+Changing that on a running pipeline is what the frame length retime
+already does for 60 and 120 Hz switches without a modeset.
+
+With msm.fw_handoff=2, let the first modeset of the encoder driving the
+firmware's interfaces take the pipeline over as it runs. In its
+atomic_mode_set, once it knows the blocks assigned to it, and with the
+handoff lock held, it compares what the enable path would program with
+what the hardware runs:
+
+- the CRTC: it has to be active, as one that stays off gets no enable and
+  no flush;
+
+- each DSI link: timing but for the vertical total, compression and
+  video configuration, lanes and link rates, see
+  msm_dsi_handoff_check_adopt(), which also computes the DSC parameters;
+
+- each interface: what setup_timing_gen and the programmable fetch setup
+  write, the pingpong block that feeds it, a line length and programmable
+  fetch that let setup_vtotal change the frame length, and the master's
+  timing engine running. The frame length, PROG_FETCH_START, the border
+  and underflow colours and FRAME_LINE_COUNT_EN are not compared, and
+  CONFIG, PANEL_FORMAT and CONFIG2 only in part, see
+  dpu_hw_intf_check_timing(). FRAME_LINE_COUNT_EN reads 0 on the tablet
+  even after a full modeset wrote 0x3, with the counters running.
+  setup_timing_gen is split into the computation and the writes for this;
+
+- the CTL driving the interfaces: CTL_TOP as setup_intf_cfg writes it,
+  exactly the interfaces, DSC encoders and 3D merge blocks Linux sets
+  active, and the master interface;
+
+- the 3D merge block of each pingpong block: its mode, and off, mux
+  included, when Linux uses no 3D merge;
+
+- the MDP top: the split flush that split_config programs. The split
+  display registers it programs as well are not compared: on SC8280XP
+  they read 0 even after split_config set them up for the bonded pair,
+  after a full modeset and after a takeover alike;
+
+- each DSC encoder: what dsc_config, dsc_config_thresh and the pingpong
+  binding would program, but for how the picture is split between the
+  encoders. The UEFI runs each encoder on its own 800 pixel wide half
+  without split panel mode (DSC_CMN_MAIN_CNF 0x80 and picture width 800
+  where Linux writes 0x81 and 1600, measured 12-06), which gives the same
+  stream per link; all slice and rate control registers matched. The
+  DSC 1.2 config is written through a small helper that can also compare.
+
+The CTL, the interface, the 3D merge block and the MDP top get check ops
+for this. If anything differs, the CRTC stays off, or the encoder got no
+blocks, the handoff ends right there as with 1: the pipeline stops, the
+core is reset, and the enable path starts from scratch. Either way the
+commit goes on, and one line in the log tells which way it went and why.
+
+If it all matches, the DSI links and the panel are told to take over
+their running hardware (msm_dsi_handoff_adopt()), and the encoder goes
+through its usual enable path, with the following steps left out:
+
+- the timing engines keep their timing, programmable fetch and line
+  counter setup. The CTL interface setup, the pingpong binding, the 3D
+  merge mode and the MDP split flush are written and match; the split
+  display registers of the MDP top and the pingpong dither are written
+  as well, but not compared (see above);
+
+- the slave interface's timing engine, which the firmware leaves off
+  while the master drives it, is not turned on;
+
+- the DSC encoders keep the firmware's setup, which the panel decodes
+  with, until the encoder is disabled: the panel gets no picture
+  parameter set;
+
+- atomic_enable, with the DSI hosts on and the commit's votes up, changes
+  the frame length with dpu_encoder_retime_locked(), the core of the
+  retime for fastsets, taking the running frame length from the hardware
+  rather than from the mode cached at mode_set: for a shorter frame the
+  interfaces take it with the commit's flush and the DSI hosts once that
+  is flushed, from complete_commit, in the active area of the new frame.
+  Both stages emit the dpu_enc_retime trace event. This change happens
+  whatever msm.vfp_fastset says, which covers changes without a modeset;
+  both parameter descriptions say so.
+
+The handoff is then over for everything else: suspend, shutdown, teardown
+and DisplayPort no longer stop the pipeline. What the DPU held for it,
+the firmware framebuffer mapping, the DPU clocks and runtime PM, goes
+from the commit tail of the commit carrying the CRTC that took the
+pipeline over (msm_handoff_commit_done()), once the hardware took that
+commit: the encoder is enabled and its master CTL has no flush pending.
+Until then, as after a flush that timed out, all of it stays, and the
+next commit of that CRTC tries again; once the encoder is disabled, the
+pipeline is stopped and nothing needs it either. The memory bandwidth and
+core clock votes of the commit replace the handoff's at its atomic_flush,
+before the kickoff.
+
+With msm.fw_handoff=0 or 1 nothing changes.
+
+Origin: local
+Upstream-Status: Pending
+---
+ drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c   | 500 +++++++++++++++---
+ drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.h   |   3 +
+ .../gpu/drm/msm/disp/dpu1/dpu_encoder_phys.h  |   9 +
+ .../drm/msm/disp/dpu1/dpu_encoder_phys_vid.c  | 136 ++++-
+ drivers/gpu/drm/msm/disp/dpu1/dpu_hw_ctl.c    |  86 ++-
+ drivers/gpu/drm/msm/disp/dpu1/dpu_hw_ctl.h    |  18 +
+ drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dsc.h    |  11 +
+ .../gpu/drm/msm/disp/dpu1/dpu_hw_dsc_1_2.c    | 321 +++++++----
+ drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.c   | 179 +++++--
+ drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.h   |  10 +
+ .../gpu/drm/msm/disp/dpu1/dpu_hw_merge3d.c    |  34 ++
+ .../gpu/drm/msm/disp/dpu1/dpu_hw_merge3d.h    |   6 +
+ drivers/gpu/drm/msm/disp/dpu1/dpu_hw_top.c    |  22 +
+ drivers/gpu/drm/msm/disp/dpu1/dpu_hw_top.h    |  13 +
+ drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c       |  28 +-
+ drivers/gpu/drm/msm/msm_atomic.c              |   3 +
+ drivers/gpu/drm/msm/msm_drv.h                 |  14 +-
+ drivers/gpu/drm/msm/msm_handoff.c             | 102 +++-
+ drivers/gpu/drm/msm/msm_kms.h                 |   7 +
+ 19 files changed, 1260 insertions(+), 242 deletions(-)
+
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c
+index d842867f669..cfcc0556e1e 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c
+@@ -179,6 +179,14 @@ enum dpu_enc_rc_states {
+  * @idle_timeout:		idle timeout duration in milliseconds
+  * @wide_bus_en:		wide bus is enabled on this interface
+  * @dsc:			drm_dsc_config pointer, for DSC-enabled encoders
++ * @fw_adopted:			runs the pipeline the firmware left lit, taken
++ *				over at its first modeset, until disabled: its
++ *				timing engines and DSC encoders keep the
++ *				firmware's setup, see
++ *				dpu_encoder_fw_handoff_decide()
++ * @fw_adopt_retime:		the pipeline taken over still runs the
++ *				firmware's frame length, which atomic_enable
++ *				changes through dpu_encoder_retime_locked()
+  */
+ struct dpu_encoder_virt {
+ 	struct drm_encoder base;
+@@ -227,6 +235,9 @@ struct dpu_encoder_virt {
+ 
+ 	/* DSC configuration */
+ 	struct drm_dsc_config *dsc;
++
++	bool fw_adopted;
++	bool fw_adopt_retime;
+ };
+ 
+ #define to_dpu_encoder_virt(x) container_of(x, struct dpu_encoder_virt, base)
+@@ -315,6 +326,46 @@ bool dpu_encoder_is_dsc_enabled(const struct drm_encoder *drm_enc)
+ 	return dpu_enc->dsc ? true : false;
+ }
+ 
++/**
++ * dpu_encoder_fw_adopted - whether the encoder runs the pipeline the firmware
++ *	left lit, taken over at its first modeset, see struct msm_handoff
++ * @drm_enc:    Pointer to previously created drm encoder structure
++ */
++bool dpu_encoder_fw_adopted(const struct drm_encoder *drm_enc)
++{
++	return to_dpu_encoder_virt(drm_enc)->fw_adopted;
++}
++
++/**
++ * dpu_encoder_fw_adopt_pending - whether the encoder took the pipeline the
++ *	firmware left lit over, and the hardware may not have taken the commit
++ *	that did so yet
++ * @drm_enc:    Pointer to previously created drm encoder structure
++ *
++ * Until the encoder is enabled and its master CTL has no flush pending, the
++ * pipeline may still scan out the firmware's setup.  Once the encoder is
++ * disabled, the pipeline is stopped.
++ */
++bool dpu_encoder_fw_adopt_pending(struct drm_encoder *drm_enc)
++{
++	struct dpu_encoder_virt *dpu_enc = to_dpu_encoder_virt(drm_enc);
++	struct dpu_hw_ctl *ctl = NULL;
++	bool pending;
++
++	mutex_lock(&dpu_enc->enc_lock);
++
++	if (dpu_enc->cur_master)
++		ctl = dpu_enc->cur_master->hw_ctl;
++
++	pending = dpu_enc->fw_adopted &&
++		  (!dpu_enc->enabled || !ctl || !ctl->ops.get_flush_register ||
++		   ctl->ops.get_flush_register(ctl));
++
++	mutex_unlock(&dpu_enc->enc_lock);
++
++	return pending;
++}
++
+ /**
+  * dpu_encoder_get_crc_values_cnt - get number of physical encoders contained
+  *	in virtual encoder that can collect CRC values
+@@ -573,6 +624,41 @@ int dpu_encoder_get_linecount(struct drm_encoder *drm_enc)
+ 	return linecount;
+ }
+ 
++/*
++ * The split display setup dpu_encoder_helper_split_config() programs for
++ * @phys_enc on @interface in @cfg; false if it programs none.
++ */
++static bool dpu_encoder_get_split_cfg(struct dpu_encoder_phys *phys_enc,
++				      enum dpu_intf interface,
++				      struct split_pipe_cfg *cfg)
++{
++	struct dpu_encoder_virt *dpu_enc = to_dpu_encoder_virt(phys_enc->parent);
++
++	memset(cfg, 0, sizeof(*cfg));
++
++	if (dpu_enc->disp_info.intf_type != INTF_DSI)
++		return false;
++
++	/**
++	 * disable split modes since encoder will be operating in as the only
++	 * encoder, either for the entire use case in the case of, for example,
++	 * single DSI, or for this frame in the case of left/right only partial
++	 * update.
++	 */
++	if (phys_enc->split_role == ENC_ROLE_SOLO)
++		return true;
++
++	cfg->en = true;
++	cfg->mode = phys_enc->intf_mode;
++	cfg->intf = interface;
++
++	if (cfg->en && phys_enc->ops.needs_single_flush &&
++	    phys_enc->ops.needs_single_flush(phys_enc))
++		cfg->split_flush_en = true;
++
++	return phys_enc->split_role == ENC_ROLE_MASTER;
++}
++
+ /**
+  * dpu_encoder_helper_split_config - split display configuration helper function
+  *	This helper function may be used by physical encoders to configure
+@@ -585,9 +671,8 @@ void dpu_encoder_helper_split_config(
+ 		enum dpu_intf interface)
+ {
+ 	struct dpu_encoder_virt *dpu_enc;
+-	struct split_pipe_cfg cfg = { 0 };
++	struct split_pipe_cfg cfg;
+ 	struct dpu_hw_mdp *hw_mdptop;
+-	struct msm_display_info *disp_info;
+ 
+ 	if (!phys_enc->hw_mdptop || !phys_enc->parent) {
+ 		DPU_ERROR("invalid arg(s), encoder %d\n", phys_enc != NULL);
+@@ -596,37 +681,15 @@ void dpu_encoder_helper_split_config(
+ 
+ 	dpu_enc = to_dpu_encoder_virt(phys_enc->parent);
+ 	hw_mdptop = phys_enc->hw_mdptop;
+-	disp_info = &dpu_enc->disp_info;
+ 
+-	if (disp_info->intf_type != INTF_DSI)
++	if (!dpu_encoder_get_split_cfg(phys_enc, interface, &cfg))
+ 		return;
+ 
+-	/**
+-	 * disable split modes since encoder will be operating in as the only
+-	 * encoder, either for the entire use case in the case of, for example,
+-	 * single DSI, or for this frame in the case of left/right only partial
+-	 * update.
+-	 */
+-	if (phys_enc->split_role == ENC_ROLE_SOLO) {
+-		if (hw_mdptop->ops.setup_split_pipe)
+-			hw_mdptop->ops.setup_split_pipe(hw_mdptop, &cfg);
+-		return;
+-	}
+-
+-	cfg.en = true;
+-	cfg.mode = phys_enc->intf_mode;
+-	cfg.intf = interface;
+-
+-	if (cfg.en && phys_enc->ops.needs_single_flush &&
+-			phys_enc->ops.needs_single_flush(phys_enc))
+-		cfg.split_flush_en = true;
+-
+-	if (phys_enc->split_role == ENC_ROLE_MASTER) {
++	if (phys_enc->split_role == ENC_ROLE_MASTER)
+ 		DPU_DEBUG_ENC(dpu_enc, "enable %d\n", cfg.en);
+ 
+-		if (hw_mdptop->ops.setup_split_pipe)
+-			hw_mdptop->ops.setup_split_pipe(hw_mdptop, &cfg);
+-	}
++	if (hw_mdptop->ops.setup_split_pipe)
++		hw_mdptop->ops.setup_split_pipe(hw_mdptop, &cfg);
+ }
+ 
+ /**
+@@ -1162,7 +1225,14 @@ void dpu_encoder_cleanup_wb_job(struct drm_encoder *drm_enc,
+ 	}
+ }
+ 
+-static void dpu_encoder_virt_atomic_mode_set(struct drm_encoder *drm_enc,
++static bool dpu_encoder_fw_handoff_candidate(struct dpu_encoder_virt *dpu_enc);
++static int dpu_encoder_retime_locked(struct dpu_encoder_virt *dpu_enc,
++				     const struct drm_display_mode *mode);
++static void dpu_encoder_fw_handoff_decide(struct dpu_encoder_virt *dpu_enc,
++					  struct drm_crtc_state *crtc_state,
++					  int mode_set_ret);
++
++static int _dpu_encoder_virt_atomic_mode_set(struct drm_encoder *drm_enc,
+ 					     struct drm_crtc_state *crtc_state,
+ 					     struct drm_connector_state *conn_state)
+ {
+@@ -1181,17 +1251,6 @@ static void dpu_encoder_virt_atomic_mode_set(struct drm_encoder *drm_enc,
+ 	unsigned int cwb_mask = 0;
+ 	int i;
+ 
+-	/*
+-	 * Nothing may program the display core while the pipeline the
+-	 * firmware left lit runs: stop it first, see struct msm_handoff.
+-	 */
+-	msm_handoff_end();
+-
+-	if (!drm_enc) {
+-		DPU_ERROR("invalid encoder\n");
+-		return;
+-	}
+-
+ 	dpu_enc = to_dpu_encoder_virt(drm_enc);
+ 	DPU_DEBUG_ENC(dpu_enc, "\n");
+ 
+@@ -1203,7 +1262,7 @@ static void dpu_encoder_virt_atomic_mode_set(struct drm_encoder *drm_enc,
+ 	global_state = dpu_kms_get_existing_global_state(dpu_kms);
+ 	if (IS_ERR_OR_NULL(global_state)) {
+ 		DPU_ERROR("Failed to get global state");
+-		return;
++		return -EINVAL;
+ 	}
+ 
+ 	trace_dpu_enc_mode_set(DRMID(drm_enc));
+@@ -1273,7 +1332,7 @@ static void dpu_encoder_virt_atomic_mode_set(struct drm_encoder *drm_enc,
+ 		if (!phys->hw_pp) {
+ 			DPU_ERROR_ENC(dpu_enc,
+ 				"no pp block assigned at idx: %d\n", i);
+-			return;
++			return -EINVAL;
+ 		}
+ 
+ 		/* Use first (and only) CTL if active CTLs are supported */
+@@ -1284,13 +1343,38 @@ static void dpu_encoder_virt_atomic_mode_set(struct drm_encoder *drm_enc,
+ 		if (!phys->hw_ctl) {
+ 			DPU_ERROR_ENC(dpu_enc,
+ 				"no ctl block assigned at idx: %d\n", i);
+-			return;
++			return -EINVAL;
+ 		}
+ 
+ 		phys->cached_mode = crtc_state->adjusted_mode;
+ 		if (phys->ops.atomic_mode_set)
+ 			phys->ops.atomic_mode_set(phys, crtc_state, conn_state);
+ 	}
++
++	return 0;
++}
++
++static void dpu_encoder_virt_atomic_mode_set(struct drm_encoder *drm_enc,
++					     struct drm_crtc_state *crtc_state,
++					     struct drm_connector_state *conn_state)
++{
++	struct dpu_encoder_virt *dpu_enc = to_dpu_encoder_virt(drm_enc);
++	bool may_adopt = dpu_encoder_fw_handoff_candidate(dpu_enc);
++	int ret;
++
++	/*
++	 * Nothing may program the display core while the pipeline the
++	 * firmware left lit runs: stop it first, see struct msm_handoff.  The
++	 * encoder that drives it may take it over instead, once it knows the
++	 * blocks it gets.
++	 */
++	if (!may_adopt)
++		msm_handoff_end();
++
++	ret = _dpu_encoder_virt_atomic_mode_set(drm_enc, crtc_state, conn_state);
++
++	if (may_adopt)
++		dpu_encoder_fw_handoff_decide(dpu_enc, crtc_state, ret);
+ }
+ 
+ static void _dpu_encoder_virt_enable_helper(struct drm_encoder *drm_enc)
+@@ -1393,6 +1477,19 @@ static void dpu_encoder_virt_atomic_enable(struct drm_encoder *drm_enc,
+ 		goto out;
+ 	}
+ 
++	/*
++	 * A pipeline taken over from the firmware still runs the firmware's
++	 * frame length: change it for the frame that carries this commit.
++	 * The DSI hosts are on, and the votes of the commit are up.
++	 */
++	if (dpu_enc->fw_adopt_retime) {
++		ret = dpu_encoder_retime_locked(dpu_enc, cur_mode);
++		if (ret)
++			DPU_ERROR_ENC(dpu_enc, "taken over: frame length %d not set: %d\n",
++				      cur_mode->vtotal, ret);
++		dpu_enc->fw_adopt_retime = false;
++	}
++
+ 	_dpu_encoder_virt_enable_helper(drm_enc);
+ 
+ 	dpu_enc->enabled = true;
+@@ -1426,6 +1523,9 @@ static void dpu_encoder_virt_atomic_disable(struct drm_encoder *drm_enc,
+ 	dpu_enc->enabled = false;
+ 	/* the DSI hosts get their whole timing when they are enabled again */
+ 	dpu_enc->retime_dsi_pending = false;
++	/* and the whole pipeline is set up anew */
++	dpu_enc->fw_adopted = false;
++	dpu_enc->fw_adopt_retime = false;
+ 
+ 	trace_dpu_enc_disable(DRMID(drm_enc));
+ 
+@@ -2034,18 +2134,19 @@ static void dpu_encoder_dsc_pipe_cfg(struct dpu_hw_ctl *ctl,
+ 		ctl->ops.update_pending_flush_dsc(ctl, hw_dsc->idx);
+ }
+ 
+-static void dpu_encoder_prep_dsc(struct dpu_encoder_virt *dpu_enc,
+-				 struct drm_dsc_config *dsc)
++/*
++ * The DSC encoders of @dpu_enc with their pingpong blocks, and the common mode
++ * and initial lines to set them up with for @dsc
++ */
++static int dpu_encoder_get_dsc_setup(struct dpu_encoder_virt *dpu_enc,
++				     struct drm_dsc_config *dsc,
++				     struct dpu_hw_dsc **hw_dsc,
++				     struct dpu_hw_pingpong **hw_pp,
++				     u32 *common_mode, u32 *initial_lines)
+ {
+ 	struct dpu_encoder_phys *enc_master = dpu_enc->cur_master;
+-	struct dpu_hw_ctl *ctl = enc_master->hw_ctl;
+-	struct dpu_hw_dsc *hw_dsc[MAX_CHANNELS_PER_ENC];
+-	struct dpu_hw_pingpong *hw_pp[MAX_CHANNELS_PER_ENC];
+ 	int this_frame_slices;
+ 	int intf_ip_w, enc_ip_w;
+-	int dsc_common_mode;
+-	int pic_width;
+-	u32 initial_lines;
+ 	int num_dsc = 0;
+ 	int i;
+ 
+@@ -2059,27 +2160,265 @@ static void dpu_encoder_prep_dsc(struct dpu_encoder_virt *dpu_enc,
+ 		num_dsc++;
+ 	}
+ 
+-	pic_width = dsc->pic_width;
++	if (!num_dsc)
++		return 0;
+ 
+-	dsc_common_mode = 0;
++	*common_mode = 0;
+ 	if (num_dsc > 1)
+-		dsc_common_mode |= DSC_MODE_SPLIT_PANEL;
++		*common_mode |= DSC_MODE_SPLIT_PANEL;
+ 	if (dpu_encoder_use_dsc_merge(enc_master->parent))
+-		dsc_common_mode |= DSC_MODE_MULTIPLEX;
++		*common_mode |= DSC_MODE_MULTIPLEX;
+ 	if (enc_master->intf_mode == INTF_MODE_VIDEO)
+-		dsc_common_mode |= DSC_MODE_VIDEO;
++		*common_mode |= DSC_MODE_VIDEO;
+ 
+-	this_frame_slices = pic_width / dsc->slice_width;
++	this_frame_slices = dsc->pic_width / dsc->slice_width;
+ 	intf_ip_w = this_frame_slices * dsc->slice_width;
+ 
+ 	enc_ip_w = intf_ip_w / num_dsc;
+-	initial_lines = dpu_encoder_dsc_initial_line_calc(dsc, enc_ip_w);
++	*initial_lines = dpu_encoder_dsc_initial_line_calc(dsc, enc_ip_w);
++
++	return num_dsc;
++}
++
++static void dpu_encoder_prep_dsc(struct dpu_encoder_virt *dpu_enc,
++				 struct drm_dsc_config *dsc)
++{
++	struct dpu_hw_ctl *ctl = dpu_enc->cur_master->hw_ctl;
++	struct dpu_hw_dsc *hw_dsc[MAX_CHANNELS_PER_ENC];
++	struct dpu_hw_pingpong *hw_pp[MAX_CHANNELS_PER_ENC];
++	u32 dsc_common_mode, initial_lines;
++	int num_dsc;
++	int i;
++
++	num_dsc = dpu_encoder_get_dsc_setup(dpu_enc, dsc, hw_dsc, hw_pp,
++					    &dsc_common_mode, &initial_lines);
+ 
+ 	for (i = 0; i < num_dsc; i++)
+ 		dpu_encoder_dsc_pipe_cfg(ctl, hw_dsc[i], hw_pp[i],
+ 					 dsc, dsc_common_mode, initial_lines);
+ }
+ 
++/*
++ * msm.fw_handoff=2: whether @dpu_enc drives the interfaces of the pipeline
++ * the firmware left lit, which is still kept.  Its first modeset then decides
++ * whether to take the pipeline over, see dpu_encoder_fw_handoff_decide().
++ * Read without the handoff lock, which the decision takes.
++ */
++static bool dpu_encoder_fw_handoff_candidate(struct dpu_encoder_virt *dpu_enc)
++{
++	struct msm_drm_private *priv = dpu_enc->base.dev->dev_private;
++	struct dpu_kms *dpu_kms = to_dpu_kms(priv->kms);
++	u32 handoff_mask = READ_ONCE(dpu_kms->handoff_intf_mask);
++	u32 intf_mask = 0;
++	unsigned int i;
++
++	if (!msm_handoff_may_adopt() || !handoff_mask ||
++	    !READ_ONCE(msm_handoff.active))
++		return false;
++
++	for (i = 0; i < dpu_enc->num_phys_encs; i++)
++		if (dpu_enc->phys_encs[i]->hw_intf)
++			intf_mask |= BIT(dpu_enc->phys_encs[i]->hw_intf->idx - INTF_0);
++
++	return !(handoff_mask & ~intf_mask);
++}
++
++/*
++ * Whether the pipeline the firmware left lit runs @crtc_state's mode through
++ * the blocks assigned to @dpu_enc, but for the vertical front porch:
++ *
++ * - an active CRTC: an inactive one gets no enable and no flush;
++ * - a DSI video mode encoder, with enough lines for dpu_encoder_retime() to
++ *   change the frame length within the active area;
++ * - each DSI link runs the mode, see msm_dsi_handoff_check_adopt(), which also
++ *   computes the DSC parameters the rest needs; the master last, for its link
++ *   rates to be in @msg on success;
++ * - each interface runs the mode through the pingpong block, 3D merge block and
++ *   CTL assigned to it, see dpu_encoder_phys_ops.check_adopt, and the CTL
++ *   drives exactly the interfaces and 3D merge blocks of the encoder;
++ * - the MDP top runs the split flush dpu_encoder_helper_split_config() sets;
++ * - each DSC encoder runs the DSC setup, and feeds the pingpong block assigned
++ *   to it, as dpu_encoder_prep_dsc() would set them up.
++ *
++ * Return: 0 if so, else an error, and what differs in @msg.
++ */
++static int dpu_encoder_fw_handoff_check(struct dpu_encoder_virt *dpu_enc,
++					struct drm_crtc_state *crtc_state,
++					char *msg, size_t len)
++{
++	struct drm_encoder *drm_enc = &dpu_enc->base;
++	struct msm_drm_private *priv = drm_enc->dev->dev_private;
++	const struct drm_display_mode *mode = &crtc_state->adjusted_mode;
++	struct dpu_hw_dsc *hw_dsc[MAX_CHANNELS_PER_ENC];
++	struct dpu_hw_pingpong *hw_pp[MAX_CHANNELS_PER_ENC];
++	struct dpu_encoder_phys *master;
++	u32 intf_mask = 0, merge_3d_mask = 0;
++	u32 common_mode, initial_lines;
++	struct split_pipe_cfg split;
++	unsigned int i;
++	int num_dsc, ret;
++
++	if (!crtc_state->active) {
++		snprintf(msg, len, "the CRTC stays off");
++		return -EINVAL;
++	}
++
++	if (dpu_enc->disp_info.intf_type != INTF_DSI ||
++	    dpu_enc->disp_info.is_cmd_mode || !dpu_enc->cur_master ||
++	    drm_crtc_in_clone_mode(crtc_state)) {
++		snprintf(msg, len, "not a DSI video mode encoder");
++		return -EOPNOTSUPP;
++	}
++
++	if (mode->vdisplay < 4 * DPU_RETIME_MARGIN_LINES) {
++		snprintf(msg, len, "%u lines are too few to change the frame length in",
++			 mode->vdisplay);
++		return -EINVAL;
++	}
++
++	for (i = dpu_enc->disp_info.num_of_h_tiles; i-- > 0; ) {
++		unsigned int index = dpu_enc->disp_info.h_tile_instance[i];
++		struct msm_dsi *msm_dsi = NULL;
++
++		if (index < ARRAY_SIZE(priv->kms->dsi))
++			msm_dsi = priv->kms->dsi[index];
++		if (!msm_dsi) {
++			snprintf(msg, len, "no DSI%u", index);
++			return -ENODEV;
++		}
++
++		ret = msm_dsi_handoff_check_adopt(msm_dsi, mode, msg, len);
++		if (ret)
++			return ret;
++	}
++
++	/* as atomic_enable sets it, for the interface timing */
++	dpu_enc->dsc = dpu_encoder_get_dsc_config(drm_enc);
++
++	/* what the CTL drives once each interface is set up */
++	for (i = 0; i < dpu_enc->num_phys_encs; i++) {
++		struct dpu_encoder_phys *phys = dpu_enc->phys_encs[i];
++
++		if (phys->hw_intf)
++			intf_mask |= BIT(phys->hw_intf->idx - INTF_0);
++		if (phys->hw_pp && phys->hw_pp->merge_3d &&
++		    dpu_encoder_helper_get_3d_blend_mode(phys))
++			merge_3d_mask |= BIT(phys->hw_pp->merge_3d->idx - MERGE_3D_0);
++	}
++
++	for (i = 0; i < dpu_enc->num_phys_encs; i++) {
++		struct dpu_encoder_phys *phys = dpu_enc->phys_encs[i];
++
++		if (!phys->ops.check_adopt) {
++			snprintf(msg, len, "the interfaces cannot be taken over");
++			return -EOPNOTSUPP;
++		}
++
++		ret = phys->ops.check_adopt(phys, mode, intf_mask, merge_3d_mask,
++					    msg, len);
++		if (ret)
++			return ret;
++	}
++
++	master = dpu_enc->cur_master;
++	if (master->hw_intf &&
++	    dpu_encoder_get_split_cfg(master, master->hw_intf->idx, &split)) {
++		if (!master->hw_mdptop || !master->hw_mdptop->ops.check_split_pipe) {
++			snprintf(msg, len, "the MDP top cannot be taken over");
++			return -EOPNOTSUPP;
++		}
++
++		ret = master->hw_mdptop->ops.check_split_pipe(master->hw_mdptop,
++							      &split, msg, len);
++		if (ret)
++			return ret;
++	}
++
++	if (!dpu_enc->dsc)
++		return 0;
++
++	num_dsc = dpu_encoder_get_dsc_setup(dpu_enc, dpu_enc->dsc, hw_dsc, hw_pp,
++					    &common_mode, &initial_lines);
++	if (!num_dsc) {
++		snprintf(msg, len, "no DSC encoder");
++		return -ENODEV;
++	}
++
++	for (i = 0; i < num_dsc; i++) {
++		if (!hw_dsc[i]->ops.dsc_check_config) {
++			snprintf(msg, len, "DSC_%d cannot be taken over",
++				 hw_dsc[i]->idx - DSC_0);
++			return -EOPNOTSUPP;
++		}
++
++		ret = hw_dsc[i]->ops.dsc_check_config(hw_dsc[i], dpu_enc->dsc,
++						      common_mode, initial_lines,
++						      hw_pp[i]->idx, msg, len);
++		if (ret)
++			return ret;
++	}
++
++	return 0;
++}
++
++/*
++ * msm.fw_handoff=2: the first modeset of the encoder that drives the pipeline
++ * the firmware left lit takes the pipeline over as it runs, if it runs the mode
++ * asked for through the blocks assigned to the encoder, but for the vertical
++ * front porch (dpu_encoder_fw_handoff_check()).  The encoder, the DSI links and
++ * the panel then set up their state through the usual enable path, but leave
++ * out every step that would stop or reset the running hardware or change its
++ * timing (see msm_dsi_handoff_adopt()); what that path still writes matches
++ * the hardware, but for the split display registers of the MDP top and the
++ * pingpong dither, which are written without being compared.  The DSC
++ * encoders keep their setup until the encoder is disabled, and atomic_enable
++ * changes the frame length through
++ * dpu_encoder_retime_locked().  Otherwise, or if the encoder did not get its blocks
++ * (@mode_set_ret), the handoff ends here as with msm.fw_handoff=1: the
++ * pipeline stops, the display core is reset, and the enable path starts
++ * everything from scratch.  Either way the commit goes on.
++ */
++static void dpu_encoder_fw_handoff_decide(struct dpu_encoder_virt *dpu_enc,
++					  struct drm_crtc_state *crtc_state,
++					  int mode_set_ret)
++{
++	struct msm_drm_private *priv = dpu_enc->base.dev->dev_private;
++	char msg[160] = "";
++	unsigned int i;
++	int ret;
++
++	msm_handoff_lock();
++
++	/* ended meanwhile: the enable path starts from scratch */
++	if (!msm_handoff_active_locked())
++		goto unlock;
++
++	ret = mode_set_ret;
++	if (ret)
++		snprintf(msg, sizeof(msg), "the encoder got no blocks: %d", ret);
++	else
++		ret = dpu_encoder_fw_handoff_check(dpu_enc, crtc_state, msg,
++						   sizeof(msg));
++	if (ret) {
++		DRM_INFO("not taking over the display the firmware left lit: %s\n",
++			 msg);
++		msm_handoff_end_locked();
++		goto unlock;
++	}
++
++	for (i = 0; i < dpu_enc->disp_info.num_of_h_tiles; i++)
++		msm_dsi_handoff_adopt(priv->kms->dsi[dpu_enc->disp_info.h_tile_instance[i]]);
++
++	dpu_enc->fw_adopted = true;
++	dpu_enc->fw_adopt_retime = true;
++	msm_handoff_adopt(drm_crtc_mask(crtc_state->crtc));
++
++	DRM_INFO("taking over the display the firmware left lit: %s\n", msg);
++
++unlock:
++	msm_handoff_unlock();
++}
++
+ /**
+  * dpu_encoder_prepare_for_kickoff - schedule double buffer flip of the ctl
+  *	path (i.e. ctl flush and start) at next appropriate time.
+@@ -2119,7 +2458,12 @@ void dpu_encoder_prepare_for_kickoff(struct drm_encoder *drm_enc)
+ 		}
+ 	}
+ 
+-	if (dpu_enc->dsc)
++	/*
++	 * A pipeline taken over from the firmware keeps the DSC setup the
++	 * panel decodes with until it is disabled: the panel gets no picture
++	 * parameter set.
++	 */
++	if (dpu_enc->dsc && !dpu_enc->fw_adopted)
+ 		dpu_encoder_prep_dsc(dpu_enc, dpu_enc->dsc);
+ }
+ 
+@@ -2353,6 +2697,22 @@ static bool dpu_encoder_retime_wait(struct dpu_encoder_virt *dpu_enc,
+ 	}
+ }
+ 
++/* Whether the interfaces run the frame length and fetch start already */
++static bool dpu_encoder_retime_same(struct dpu_encoder_virt *dpu_enc,
++				    const struct dpu_hw_intf_vtotal *old_regs,
++				    const struct dpu_hw_intf_vtotal *new_regs)
++{
++	unsigned int i;
++
++	for (i = 0; i < dpu_enc->num_phys_encs; i++)
++		if (old_regs[i].vsync_period != new_regs[i].vsync_period ||
++		    (new_regs[i].fetch.enable &&
++		     old_regs[i].fetch.fetch_start != new_regs[i].fetch.fetch_start))
++			return false;
++
++	return true;
++}
++
+ /*
+  * dpu_encoder_retime_locked - change the frame length of a running video mode
+  *	display, without a modeset
+@@ -2400,11 +2760,20 @@ static int dpu_encoder_retime_locked(struct dpu_encoder_virt *dpu_enc,
+ 	if (!master || !msm_dsi || !mode->clock || !mode->htotal)
+ 		return -EINVAL;
+ 
+-	if (master->cached_mode.vtotal == mode->vtotal)
+-		return 0;
++	/*
++	 * A pipeline taken over from the firmware runs the firmware's frame
++	 * length, not the mode cached at mode_set, which is @mode already: the
++	 * takeover checked the change against the hardware instead, see
++	 * dpu_encoder_fw_handoff_check().
++	 */
++	if (!dpu_enc->fw_adopt_retime) {
++		if (master->cached_mode.vtotal == mode->vtotal)
++			return 0;
+ 
+-	if (!dpu_encoder_check_retime(&dpu_enc->base, &master->cached_mode, mode))
+-		return -EINVAL;
++		if (!dpu_encoder_check_retime(&dpu_enc->base,
++					      &master->cached_mode, mode))
++			return -EINVAL;
++	}
+ 
+ 	/* everything that may sleep or fail goes first */
+ 	for (i = 0; i < dpu_enc->num_phys_encs; i++) {
+@@ -2430,6 +2799,11 @@ static int dpu_encoder_retime_locked(struct dpu_encoder_virt *dpu_enc,
+ 	new_vtotal = new_regs[m].vsync_period / new_regs[m].hsync_period;
+ 	longer = new_vtotal > old_vtotal;
+ 
++	/* a pipeline taken over may run the frame length of @mode already */
++	if (dpu_enc->fw_adopt_retime &&
++	    dpu_encoder_retime_same(dpu_enc, old_regs, new_regs))
++		return 0;
++
+ 	ret = msm_dsi_retime_begin(msm_dsi, mode);
+ 	if (ret) {
+ 		DPU_ERROR_ENC_RATELIMITED(dpu_enc,
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.h
+index 44a7f17d38e..2a99fe70ba3 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.h
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.h
+@@ -74,6 +74,9 @@ bool dpu_encoder_is_widebus_enabled(const struct drm_encoder *drm_enc);
+ 
+ bool dpu_encoder_is_dsc_enabled(const struct drm_encoder *drm_enc);
+ 
++bool dpu_encoder_fw_adopted(const struct drm_encoder *drm_enc);
++bool dpu_encoder_fw_adopt_pending(struct drm_encoder *drm_enc);
++
+ int dpu_encoder_get_crc_values_cnt(const struct drm_encoder *drm_enc);
+ 
+ void dpu_encoder_setup_misr(const struct drm_encoder *drm_encoder);
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys.h
+index 930db7273a9..58b87d33176 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys.h
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys.h
+@@ -96,6 +96,11 @@ struct dpu_encoder_phys;
+  * @prepare_retime:		Compute the timing engine registers a mode
+  *				changes, see dpu_hw_intf_ops.setup_vtotal, and
+  *				check that the hardware can take them
++ * @check_adopt:		Whether the interface the firmware left running
++ *				runs a mode through the blocks assigned to it,
++ *				but for the frame length, the CTL driving the
++ *				interfaces and 3D merge blocks in the masks
++ *				given, see dpu_encoder_fw_handoff_decide()
+  */
+ 
+ struct dpu_encoder_phys_ops {
+@@ -130,6 +135,10 @@ struct dpu_encoder_phys_ops {
+ 	int (*prepare_retime)(struct dpu_encoder_phys *phys_enc,
+ 			      const struct drm_display_mode *mode,
+ 			      struct dpu_hw_intf_vtotal *vtotal);
++	int (*check_adopt)(struct dpu_encoder_phys *phys_enc,
++			   const struct drm_display_mode *mode,
++			   u32 intf_mask, u32 merge_3d_mask,
++			   char *msg, size_t len);
+ };
+ 
+ /**
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c
+index 7696c8c5ca8..ec5e73aaad5 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c
+@@ -301,6 +301,25 @@ static void dpu_encoder_phys_vid_get_timing(struct dpu_encoder_phys *phys_enc,
+ 	drm_mode_to_intf_timing_params(phys_enc, &mode, timing);
+ }
+ 
++/* The CTL setup of the interface of @phys_enc */
++static void dpu_encoder_phys_vid_get_intf_cfg(struct dpu_encoder_phys *phys_enc,
++					      struct dpu_hw_intf_cfg *intf_cfg)
++{
++	memset(intf_cfg, 0, sizeof(*intf_cfg));
++
++	if (phys_enc->hw_cdm)
++		intf_cfg->cdm = phys_enc->hw_cdm->idx;
++	intf_cfg->intf = phys_enc->hw_intf->idx;
++	if (phys_enc->split_role == ENC_ROLE_MASTER)
++		intf_cfg->intf_master = phys_enc->hw_intf->idx;
++	intf_cfg->intf_mode_sel = DPU_CTL_MODE_SEL_VID;
++	intf_cfg->stream_sel = 0; /* Don't care value for video mode */
++	intf_cfg->mode_3d = dpu_encoder_helper_get_3d_blend_mode(phys_enc);
++	intf_cfg->dsc = dpu_encoder_helper_get_dsc(phys_enc);
++	if (intf_cfg->mode_3d && phys_enc->hw_pp->merge_3d)
++		intf_cfg->merge_3d = phys_enc->hw_pp->merge_3d->idx;
++}
++
+ static void dpu_encoder_phys_vid_setup_timing_engine(
+ 		struct dpu_encoder_phys *phys_enc)
+ {
+@@ -308,7 +327,8 @@ static void dpu_encoder_phys_vid_setup_timing_engine(
+ 	const struct msm_format *fmt = NULL;
+ 	u32 fmt_fourcc;
+ 	unsigned long lock_flags;
+-	struct dpu_hw_intf_cfg intf_cfg = { 0 };
++	struct dpu_hw_intf_cfg intf_cfg;
++	bool adopted = dpu_encoder_fw_adopted(phys_enc->parent);
+ 
+ 	if (!phys_enc->hw_ctl->ops.setup_intf_cfg) {
+ 		DPU_ERROR("invalid encoder %d\n", phys_enc != NULL);
+@@ -331,21 +351,16 @@ static void dpu_encoder_phys_vid_setup_timing_engine(
+ 	fmt = mdp_get_format(&phys_enc->dpu_kms->base, fmt_fourcc, 0);
+ 	DPU_DEBUG_VIDENC(phys_enc, "fmt_fourcc 0x%X\n", fmt_fourcc);
+ 
+-	if (phys_enc->hw_cdm)
+-		intf_cfg.cdm = phys_enc->hw_cdm->idx;
+-	intf_cfg.intf = phys_enc->hw_intf->idx;
+-	if (phys_enc->split_role == ENC_ROLE_MASTER)
+-		intf_cfg.intf_master = phys_enc->hw_intf->idx;
+-	intf_cfg.intf_mode_sel = DPU_CTL_MODE_SEL_VID;
+-	intf_cfg.stream_sel = 0; /* Don't care value for video mode */
+-	intf_cfg.mode_3d = dpu_encoder_helper_get_3d_blend_mode(phys_enc);
+-	intf_cfg.dsc = dpu_encoder_helper_get_dsc(phys_enc);
+-	if (intf_cfg.mode_3d && phys_enc->hw_pp->merge_3d)
+-		intf_cfg.merge_3d = phys_enc->hw_pp->merge_3d->idx;
++	dpu_encoder_phys_vid_get_intf_cfg(phys_enc, &intf_cfg);
+ 
+ 	spin_lock_irqsave(phys_enc->enc_spinlock, lock_flags);
+-	phys_enc->hw_intf->ops.setup_timing_gen(phys_enc->hw_intf,
+-			&timing_params, fmt);
++	/*
++	 * A timing engine taken over from the firmware runs the timing already
++	 * but for its frame length, which dpu_encoder_retime() changes.
++	 */
++	if (!adopted)
++		phys_enc->hw_intf->ops.setup_timing_gen(phys_enc->hw_intf,
++				&timing_params, fmt);
+ 	phys_enc->hw_ctl->ops.setup_intf_cfg(phys_enc->hw_ctl, &intf_cfg);
+ 
+ 	/* setup which pp blk will connect to this intf */
+@@ -359,7 +374,8 @@ static void dpu_encoder_phys_vid_setup_timing_engine(
+ 
+ 	spin_unlock_irqrestore(phys_enc->enc_spinlock, lock_flags);
+ 
+-	programmable_fetch_config(phys_enc, &timing_params);
++	if (!adopted)
++		programmable_fetch_config(phys_enc, &timing_params);
+ }
+ 
+ static void dpu_encoder_phys_vid_vblank_irq(void *arg)
+@@ -684,6 +700,18 @@ static void dpu_encoder_phys_vid_handle_post_kickoff(
+ {
+ 	unsigned long lock_flags;
+ 
++	/*
++	 * Taken over from the firmware: the master's timing engine runs and
++	 * drives the slave's in step, which the firmware leaves off. Turning
++	 * the slave's on would start it out of step.
++	 */
++	if (phys_enc->enable_state == DPU_ENC_ENABLING &&
++	    !dpu_encoder_phys_vid_is_master(phys_enc) &&
++	    dpu_encoder_fw_adopted(phys_enc->parent)) {
++		phys_enc->enable_state = DPU_ENC_ENABLED;
++		return;
++	}
++
+ 	/*
+ 	 * Video mode must flush CTL before enabling timing engine
+ 	 * Video encoders need to turn on their interfaces now
+@@ -844,6 +872,83 @@ static int dpu_encoder_phys_vid_prepare_retime(struct dpu_encoder_phys *phys_enc
+ 	return 0;
+ }
+ 
++/*
++ * Whether the interface the firmware left running runs @mode through the
++ * blocks assigned to @phys_enc, but for its frame length, which
++ * dpu_encoder_retime() changes: the timing registers, the pingpong block that
++ * feeds it, its 3D merge block, the CTL that drives it with the interfaces
++ * and 3D merge blocks in @intf_mask and @merge_3d_mask, and a line length and
++ * programmable fetch that let setup_vtotal change the frame length.  The
++ * master's timing engine runs; the firmware leaves the slave's off.
++ */
++static int dpu_encoder_phys_vid_check_adopt(struct dpu_encoder_phys *phys_enc,
++					    const struct drm_display_mode *mode,
++					    u32 intf_mask, u32 merge_3d_mask,
++					    char *msg, size_t len)
++{
++	struct dpu_hw_intf *intf = phys_enc->hw_intf;
++	struct dpu_hw_ctl *ctl = phys_enc->hw_ctl;
++	struct dpu_hw_intf_timing_params timing;
++	struct dpu_hw_intf_status status = { 0 };
++	struct dpu_hw_intf_vtotal vtotal;
++	struct dpu_hw_intf_cfg intf_cfg;
++	struct dpu_hw_merge_3d *merge_3d;
++	const struct msm_format *fmt;
++	int ret;
++
++	if (!intf || !ctl || !phys_enc->hw_pp || phys_enc->hw_cdm ||
++	    !intf->ops.check_timing || !intf->ops.get_status ||
++	    !ctl->ops.check_intf_cfg) {
++		snprintf(msg, len, "INTF_%d cannot be taken over",
++			 intf ? intf->idx - INTF_0 : -1);
++		return -EOPNOTSUPP;
++	}
++
++	if (dpu_encoder_phys_vid_is_master(phys_enc)) {
++		intf->ops.get_status(intf, &status);
++		if (!status.is_en) {
++			snprintf(msg, len, "INTF_%d timing engine is off",
++				 intf->idx - INTF_0);
++			return -EINVAL;
++		}
++	}
++
++	fmt = mdp_get_format(&phys_enc->dpu_kms->base, DRM_FORMAT_RGB888, 0);
++	dpu_encoder_phys_vid_get_timing(phys_enc, mode, DRM_FORMAT_RGB888,
++					&timing);
++	ret = intf->ops.check_timing(intf, &timing, fmt, phys_enc->hw_pp->idx,
++				     msg, len);
++	if (ret)
++		return ret;
++
++	ret = dpu_encoder_phys_vid_prepare_retime(phys_enc, mode, &vtotal);
++	if (ret) {
++		snprintf(msg, len, "INTF_%d cannot change its frame length",
++			 intf->idx - INTF_0);
++		return ret;
++	}
++
++	dpu_encoder_phys_vid_get_intf_cfg(phys_enc, &intf_cfg);
++
++	/* setup_timing_engine sets it up for the mode, 3D or not */
++	merge_3d = phys_enc->hw_pp->merge_3d;
++	if (merge_3d) {
++		if (!merge_3d->ops.check_3d_mode) {
++			snprintf(msg, len, "MERGE_3D_%d cannot be taken over",
++				 merge_3d->idx - MERGE_3D_0);
++			return -EOPNOTSUPP;
++		}
++
++		ret = merge_3d->ops.check_3d_mode(merge_3d, intf_cfg.mode_3d,
++						  msg, len);
++		if (ret)
++			return ret;
++	}
++
++	return ctl->ops.check_intf_cfg(ctl, &intf_cfg, intf_mask,
++				       merge_3d_mask, msg, len);
++}
++
+ static void dpu_encoder_phys_vid_init_ops(struct dpu_encoder_phys_ops *ops)
+ {
+ 	ops->is_master = dpu_encoder_phys_vid_is_master;
+@@ -862,6 +967,7 @@ static void dpu_encoder_phys_vid_init_ops(struct dpu_encoder_phys_ops *ops)
+ 	ops->get_frame_count = dpu_encoder_phys_vid_get_frame_count;
+ 	ops->check_retime = dpu_encoder_phys_vid_check_retime;
+ 	ops->prepare_retime = dpu_encoder_phys_vid_prepare_retime;
++	ops->check_adopt = dpu_encoder_phys_vid_check_adopt;
+ }
+ 
+ /**
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_ctl.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_ctl.c
+index dd13ead2d80..10c7876d19f 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_ctl.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_ctl.c
+@@ -483,6 +483,25 @@ static void dpu_hw_ctl_clear_all_blendstages(struct dpu_hw_ctl *ctx)
+ 	DPU_REG_WRITE(c, CTL_FETCH_PIPE_ACTIVE, 0);
+ }
+ 
++/* What setup_intf_cfg_v1 writes to CTL_TOP for @cfg */
++static u32 dpu_hw_ctl_mode_sel(struct dpu_hw_ctl *ctx,
++			       const struct dpu_hw_intf_cfg *cfg)
++{
++	u32 mode_sel = 0;
++
++	/* CTL_TOP[31:28] carries group_id to collate CTL paths
++	 * per VM. Explicitly disable it until VM support is
++	 * added in SW. Power on reset value is not disable.
++	 */
++	if (ctx->mdss_ver->core_major_ver >= 7)
++		mode_sel = CTL_DEFAULT_GROUP_ID  << 28;
++
++	if (cfg->intf_mode_sel == DPU_CTL_MODE_SEL_CMD)
++		mode_sel |= BIT(17);
++
++	return mode_sel;
++}
++
+ struct ctl_blend_config {
+ 	int idx, shift, ext_shift;
+ };
+@@ -579,19 +598,9 @@ static void dpu_hw_ctl_intf_cfg_v1(struct dpu_hw_ctl *ctx,
+ 	u32 dsc_active = 0;
+ 	u32 wb_active = 0;
+ 	u32 cwb_active = 0;
+-	u32 mode_sel = 0;
++	u32 mode_sel = dpu_hw_ctl_mode_sel(ctx, cfg);
+ 	u32 merge_3d_active = 0;
+ 
+-	/* CTL_TOP[31:28] carries group_id to collate CTL paths
+-	 * per VM. Explicitly disable it until VM support is
+-	 * added in SW. Power on reset value is not disable.
+-	 */
+-	if (ctx->mdss_ver->core_major_ver >= 7)
+-		mode_sel = CTL_DEFAULT_GROUP_ID  << 28;
+-
+-	if (cfg->intf_mode_sel == DPU_CTL_MODE_SEL_CMD)
+-		mode_sel |= BIT(17);
+-
+ 	intf_active = DPU_REG_READ(c, CTL_INTF_ACTIVE);
+ 	wb_active = DPU_REG_READ(c, CTL_WB_ACTIVE);
+ 	cwb_active = DPU_REG_READ(c, CTL_CWB_ACTIVE);
+@@ -627,6 +636,60 @@ static void dpu_hw_ctl_intf_cfg_v1(struct dpu_hw_ctl *ctx,
+ 		DPU_REG_WRITE(c, CTL_CDM_ACTIVE, cfg->cdm);
+ }
+ 
++/*
++ * Whether the CTL runs as setup_intf_cfg_v1 leaves a CTL that drives nothing
++ * else once called for each interface in @intf_mask, @cfg being that of one of
++ * them: the mode, exactly the interfaces, DSC encoders and 3D merge blocks
++ * Linux sets, and the master interface.
++ */
++static int dpu_hw_ctl_check_intf_cfg_v1(struct dpu_hw_ctl *ctx,
++					const struct dpu_hw_intf_cfg *cfg,
++					u32 intf_mask, u32 merge_3d_mask,
++					char *msg, size_t len)
++{
++	struct dpu_hw_blk_reg_map *c = &ctx->hw;
++	u32 top = DPU_REG_READ(c, CTL_TOP);
++	u32 intf_active = DPU_REG_READ(c, CTL_INTF_ACTIVE);
++	u32 dsc_active = DPU_REG_READ(c, CTL_DSC_ACTIVE);
++	u32 merge_3d_active = DPU_REG_READ(c, CTL_MERGE_3D_ACTIVE);
++	u32 mode_sel = dpu_hw_ctl_mode_sel(ctx, cfg);
++	int ctl = ctx->idx - CTL_0;
++
++	if (top != mode_sel) {
++		snprintf(msg, len, "CTL_%d top is %#x, not %#x", ctl, top,
++			 mode_sel);
++		return -EINVAL;
++	}
++
++	if (intf_active != intf_mask) {
++		snprintf(msg, len, "CTL_%d drives INTF mask %#x, not %#x",
++			 ctl, intf_active, intf_mask);
++		return -EINVAL;
++	}
++
++	if (dsc_active != cfg->dsc) {
++		snprintf(msg, len, "CTL_%d drives DSC mask %#x, not %#x",
++			 ctl, dsc_active, cfg->dsc);
++		return -EINVAL;
++	}
++
++	if (merge_3d_active != merge_3d_mask) {
++		snprintf(msg, len, "CTL_%d drives 3D merge mask %#x, not %#x",
++			 ctl, merge_3d_active, merge_3d_mask);
++		return -EINVAL;
++	}
++
++	if (cfg->intf_master &&
++	    DPU_REG_READ(c, CTL_INTF_MASTER) != BIT(cfg->intf_master - INTF_0)) {
++		snprintf(msg, len, "CTL_%d master is INTF mask %#x, not INTF_%d",
++			 ctl, DPU_REG_READ(c, CTL_INTF_MASTER),
++			 cfg->intf_master - INTF_0);
++		return -EINVAL;
++	}
++
++	return 0;
++}
++
+ static void dpu_hw_ctl_intf_cfg(struct dpu_hw_ctl *ctx,
+ 		struct dpu_hw_intf_cfg *cfg)
+ {
+@@ -821,6 +884,7 @@ struct dpu_hw_ctl *dpu_hw_ctl_init(struct drm_device *dev,
+ 	if (mdss_ver->core_major_ver >= 5) {
+ 		c->ops.trigger_flush = dpu_hw_ctl_trigger_flush_v1;
+ 		c->ops.setup_intf_cfg = dpu_hw_ctl_intf_cfg_v1;
++		c->ops.check_intf_cfg = dpu_hw_ctl_check_intf_cfg_v1;
+ 		c->ops.reset_intf_cfg = dpu_hw_ctl_reset_intf_cfg_v1;
+ 		c->ops.update_pending_flush_intf =
+ 			dpu_hw_ctl_update_pending_flush_intf_v1;
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_ctl.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_ctl.h
+index e535bf01382..223c0b1ab30 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_ctl.h
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_ctl.h
+@@ -232,6 +232,24 @@ struct dpu_hw_ctl_ops {
+ 	void (*setup_intf_cfg)(struct dpu_hw_ctl *ctx,
+ 		struct dpu_hw_intf_cfg *cfg);
+ 
++	/**
++	 * @check_intf_cfg: whether the ctl_path runs as @setup_intf_cfg leaves
++	 * a ctl_path that drives nothing else once called for each interface
++	 * of an encoder; 0 if so, else an error and what differs in the
++	 * message buffer
++	 * @ctx    : ctl path ctx pointer
++	 * @cfg    : interface config structure pointer, for one of them
++	 * @intf_mask : the interfaces (bits of INTF_x - INTF_0)
++	 * @merge_3d_mask : the 3D merge blocks they set up
++	 *		(bits of MERGE_3D_x - MERGE_3D_0)
++	 * @msg    : message buffer
++	 * @len    : size of @msg
++	 */
++	int (*check_intf_cfg)(struct dpu_hw_ctl *ctx,
++			      const struct dpu_hw_intf_cfg *cfg,
++			      u32 intf_mask, u32 merge_3d_mask,
++			      char *msg, size_t len);
++
+ 	/**
+ 	 * @reset_intf_cfg: reset ctl_path interface config
+ 	 * @ctx    : ctl path ctx pointer
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dsc.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dsc.h
+index 39d93b9df05..f7470f519e1 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dsc.h
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dsc.h
+@@ -52,6 +52,17 @@ struct dpu_hw_dsc_ops {
+ 	 */
+ 	void (*dsc_bind_pingpong_blk)(struct dpu_hw_dsc *hw_dsc,
+ 				  enum dpu_pingpong pp);
++
++	/**
++	 * @dsc_check_config: whether the encoder already runs what
++	 * dsc_config, dsc_config_thresh and dsc_bind_pingpong_blk would
++	 * program; 0 if so, else an error and what differs in @msg
++	 */
++	int (*dsc_check_config)(struct dpu_hw_dsc *hw_dsc,
++				struct drm_dsc_config *dsc,
++				u32 mode, u32 initial_lines,
++				enum dpu_pingpong pp,
++				char *msg, size_t len);
+ };
+ 
+ struct dpu_hw_dsc {
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dsc_1_2.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dsc_1_2.c
+index b3395e9c34a..5e25616d956 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dsc_1_2.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dsc_1_2.c
+@@ -84,23 +84,71 @@ static void dpu_hw_dsc_disable_1_2(struct dpu_hw_dsc *hw_dsc)
+ 	DPU_REG_WRITE(hw, sblk->enc.base + DSC_MAIN_CONF, 0);
+ }
+ 
+-static void dpu_hw_dsc_config_1_2(struct dpu_hw_dsc *hw_dsc,
+-				  struct drm_dsc_config *dsc,
+-				  u32 mode,
+-				  u32 initial_lines)
+-{
++/*
++ * Where the DSC register values go: written to the hardware, or compared with
++ * what it holds (check_sblk set), the first difference kept.
++ */
++struct dpu_hw_dsc_out {
+ 	struct dpu_hw_blk_reg_map *hw;
++	const struct dpu_dsc_sub_blks *check_sblk;
++	bool differs;
++	u32 off, hw_val, want;
++};
++
++/*
++ * The bits of a register the check compares.  The split of the picture
++ * between the two encoders of a bonded display may be set up otherwise: the
++ * UEFI of the Huawei MateBook E Go runs each encoder on its own half of the
++ * picture, as a picture of its own, without split panel mode, which yields
++ * the same stream per link.  So leave out the picture size and the split and
++ * multiplex bits; the slice and rate control setup has to match.
++ */
++static u32 dsc_check_mask(const struct dpu_dsc_sub_blks *sblk, u32 off)
++{
++	if (off == DSC_CMN_MAIN_CNF)
++		return ~(u32)(BIT(0) | BIT(1));
++	if (off == sblk->enc.base + DSC_PICTURE_SIZE)
++		return 0;
++	if (off == sblk->ctl.base + DSC_CFG)
++		return ~(u32)(BIT(12) | BIT(13));
++
++	return ~0;
++}
++
++static void dsc_out(struct dpu_hw_dsc_out *o, u32 off, u32 val)
++{
++	u32 hw_val, mask;
++
++	if (!o->check_sblk) {
++		DPU_REG_WRITE(o->hw, off, val);
++		return;
++	}
++
++	if (o->differs)
++		return;
++
++	mask = dsc_check_mask(o->check_sblk, off);
++	hw_val = DPU_REG_READ(o->hw, off);
++	if ((hw_val ^ val) & mask) {
++		o->differs = true;
++		o->off = off;
++		o->hw_val = hw_val & mask;
++		o->want = val & mask;
++	}
++}
++
++static void dpu_hw_dsc_config_regs_1_2(struct dpu_hw_dsc_out *o,
++				       struct dpu_hw_dsc *hw_dsc,
++				       struct drm_dsc_config *dsc,
++				       u32 mode,
++				       u32 initial_lines)
++{
+ 	const struct dpu_dsc_sub_blks *sblk;
+ 	u32 data = 0;
+ 	u32 det_thresh_flatness;
+ 	u32 num_active_slice_per_enc;
+ 	u32 bpp;
+ 
+-	if (!hw_dsc || !dsc)
+-		return;
+-
+-	hw = &hw_dsc->hw;
+-
+ 	sblk = hw_dsc->caps->sblk;
+ 
+ 	if (mode & DSC_MODE_SPLIT_PANEL)
+@@ -115,7 +163,7 @@ static void dpu_hw_dsc_config_1_2(struct dpu_hw_dsc *hw_dsc,
+ 
+ 	data |= (num_active_slice_per_enc & 0x3) << 7;
+ 
+-	DPU_REG_WRITE(hw, DSC_CMN_MAIN_CNF, data);
++	dsc_out(o, DSC_CMN_MAIN_CNF, data);
+ 
+ 	data = (initial_lines & 0xff);
+ 
+@@ -124,7 +172,7 @@ static void dpu_hw_dsc_config_1_2(struct dpu_hw_dsc *hw_dsc,
+ 
+ 	data |= (_dsc_calc_output_buf_max_addr(hw_dsc, num_active_slice_per_enc) << 18);
+ 
+-	DPU_REG_WRITE(hw, sblk->enc.base + ENC_DF_CTRL, data);
++	dsc_out(o, sblk->enc.base + ENC_DF_CTRL, data);
+ 
+ 	data = (dsc->dsc_version_minor & 0xf) << 28;
+ 	if (dsc->dsc_version_minor == 0x2) {
+@@ -152,63 +200,63 @@ static void dpu_hw_dsc_config_1_2(struct dpu_hw_dsc *hw_dsc,
+ 	data |= (dsc->line_buf_depth & 0xf) << 6;
+ 	data |= dsc->bits_per_component & 0xf;
+ 
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_MAIN_CONF, data);
++	dsc_out(o, sblk->enc.base + DSC_MAIN_CONF, data);
+ 
+ 	data = (dsc->pic_width & 0xffff) |
+ 		((dsc->pic_height & 0xffff) << 16);
+ 
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_PICTURE_SIZE, data);
++	dsc_out(o, sblk->enc.base + DSC_PICTURE_SIZE, data);
+ 
+ 	data = (dsc->slice_width & 0xffff) |
+ 		((dsc->slice_height & 0xffff) << 16);
+ 
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_SLICE_SIZE, data);
++	dsc_out(o, sblk->enc.base + DSC_SLICE_SIZE, data);
+ 
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_MISC_SIZE,
+-		      (dsc->slice_chunk_size) & 0xffff);
++	dsc_out(o, sblk->enc.base + DSC_MISC_SIZE,
++		(dsc->slice_chunk_size) & 0xffff);
+ 
+ 	data = (dsc->initial_xmit_delay & 0xffff) |
+ 		((dsc->initial_dec_delay & 0xffff) << 16);
+ 
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_HRD_DELAYS, data);
++	dsc_out(o, sblk->enc.base + DSC_HRD_DELAYS, data);
+ 
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_RC_SCALE,
+-		      dsc->initial_scale_value & 0x3f);
++	dsc_out(o, sblk->enc.base + DSC_RC_SCALE,
++		dsc->initial_scale_value & 0x3f);
+ 
+ 	data = (dsc->scale_increment_interval & 0xffff) |
+ 		((dsc->scale_decrement_interval & 0x7ff) << 16);
+ 
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_RC_SCALE_INC_DEC, data);
++	dsc_out(o, sblk->enc.base + DSC_RC_SCALE_INC_DEC, data);
+ 
+ 	data = (dsc->first_line_bpg_offset & 0x1f) |
+ 		((dsc->second_line_bpg_offset & 0x1f) << 5);
+ 
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_RC_OFFSETS_1, data);
++	dsc_out(o, sblk->enc.base + DSC_RC_OFFSETS_1, data);
+ 
+ 	data = (dsc->nfl_bpg_offset & 0xffff) |
+ 		((dsc->slice_bpg_offset & 0xffff) << 16);
+ 
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_RC_OFFSETS_2, data);
++	dsc_out(o, sblk->enc.base + DSC_RC_OFFSETS_2, data);
+ 
+ 	data = (dsc->initial_offset & 0xffff) |
+ 		((dsc->final_offset & 0xffff) << 16);
+ 
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_RC_OFFSETS_3, data);
++	dsc_out(o, sblk->enc.base + DSC_RC_OFFSETS_3, data);
+ 
+ 	data = (dsc->nsl_bpg_offset & 0xffff) |
+ 		((dsc->second_line_offset_adj & 0xffff) << 16);
+ 
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_RC_OFFSETS_4, data);
++	dsc_out(o, sblk->enc.base + DSC_RC_OFFSETS_4, data);
+ 
+ 	det_thresh_flatness = drm_dsc_flatness_det_thresh(dsc);
+ 	data = (dsc->flatness_min_qp & 0x1f) |
+ 		((dsc->flatness_max_qp & 0x1f) << 5) |
+ 		((det_thresh_flatness & 0xff) << 10);
+ 
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_FLATNESS_QP, data);
++	dsc_out(o, sblk->enc.base + DSC_FLATNESS_QP, data);
+ 
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_RC_MODEL_SIZE,
+-		      (dsc->rc_model_size) & 0xffff);
++	dsc_out(o, sblk->enc.base + DSC_RC_MODEL_SIZE,
++		(dsc->rc_model_size) & 0xffff);
+ 
+ 	data = dsc->rc_edge_factor & 0xf;
+ 	data |= (dsc->rc_quant_incr_limit0 & 0x1f) << 8;
+@@ -216,7 +264,7 @@ static void dpu_hw_dsc_config_1_2(struct dpu_hw_dsc *hw_dsc,
+ 	data |= (dsc->rc_tgt_offset_high & 0xf) << 20;
+ 	data |= (dsc->rc_tgt_offset_low & 0xf) << 24;
+ 
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_RC_CONFIG, data);
++	dsc_out(o, sblk->enc.base + DSC_RC_CONFIG, data);
+ 
+ 	/* program the dsc wrapper */
+ 	data = BIT(0); /* encoder enable */
+@@ -235,21 +283,16 @@ static void dpu_hw_dsc_config_1_2(struct dpu_hw_dsc *hw_dsc,
+ 	if (!(mode & DSC_MODE_VIDEO))
+ 		data |= BIT(17);
+ 
+-	DPU_REG_WRITE(hw, sblk->ctl.base + DSC_CFG, data);
++	dsc_out(o, sblk->ctl.base + DSC_CFG, data);
+ }
+ 
+-static void dpu_hw_dsc_config_thresh_1_2(struct dpu_hw_dsc *hw_dsc,
+-					 struct drm_dsc_config *dsc)
++static void dpu_hw_dsc_config_thresh_regs_1_2(struct dpu_hw_dsc_out *o,
++					      struct dpu_hw_dsc *hw_dsc,
++					      struct drm_dsc_config *dsc)
+ {
+-	struct dpu_hw_blk_reg_map *hw;
+ 	const struct dpu_dsc_sub_blks *sblk;
+ 	struct drm_dsc_rc_range_parameters *rc;
+ 
+-	if (!hw_dsc || !dsc)
+-		return;
+-
+-	hw = &hw_dsc->hw;
+-
+ 	sblk = hw_dsc->caps->sblk;
+ 
+ 	rc = dsc->rc_range_params;
+@@ -259,24 +302,24 @@ static void dpu_hw_dsc_config_thresh_1_2(struct dpu_hw_dsc *hw_dsc,
+ 	 * each register contains 4 thresh values with the last register
+ 	 * containing only 2 thresh values
+ 	 */
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_RC_BUF_THRESH_0,
+-		      (dsc->rc_buf_thresh[0] << 0) |
+-		      (dsc->rc_buf_thresh[1] << 8) |
+-		      (dsc->rc_buf_thresh[2] << 16) |
+-		      (dsc->rc_buf_thresh[3] << 24));
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_RC_BUF_THRESH_1,
+-		      (dsc->rc_buf_thresh[4] << 0) |
+-		      (dsc->rc_buf_thresh[5] << 8) |
+-		      (dsc->rc_buf_thresh[6] << 16) |
+-		      (dsc->rc_buf_thresh[7] << 24));
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_RC_BUF_THRESH_2,
+-		      (dsc->rc_buf_thresh[8] << 0) |
+-		      (dsc->rc_buf_thresh[9] << 8) |
+-		      (dsc->rc_buf_thresh[10] << 16) |
+-		      (dsc->rc_buf_thresh[11] << 24));
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_RC_BUF_THRESH_3,
+-		      (dsc->rc_buf_thresh[12] << 0) |
+-		      (dsc->rc_buf_thresh[13] << 8));
++	dsc_out(o, sblk->enc.base + DSC_RC_BUF_THRESH_0,
++		(dsc->rc_buf_thresh[0] << 0) |
++		(dsc->rc_buf_thresh[1] << 8) |
++		(dsc->rc_buf_thresh[2] << 16) |
++		(dsc->rc_buf_thresh[3] << 24));
++	dsc_out(o, sblk->enc.base + DSC_RC_BUF_THRESH_1,
++		(dsc->rc_buf_thresh[4] << 0) |
++		(dsc->rc_buf_thresh[5] << 8) |
++		(dsc->rc_buf_thresh[6] << 16) |
++		(dsc->rc_buf_thresh[7] << 24));
++	dsc_out(o, sblk->enc.base + DSC_RC_BUF_THRESH_2,
++		(dsc->rc_buf_thresh[8] << 0) |
++		(dsc->rc_buf_thresh[9] << 8) |
++		(dsc->rc_buf_thresh[10] << 16) |
++		(dsc->rc_buf_thresh[11] << 24));
++	dsc_out(o, sblk->enc.base + DSC_RC_BUF_THRESH_3,
++		(dsc->rc_buf_thresh[12] << 0) |
++		(dsc->rc_buf_thresh[13] << 8));
+ 
+ 	/*
+ 	 * with min/max_QP -- 5 bits
+@@ -285,62 +328,115 @@ static void dpu_hw_dsc_config_thresh_1_2(struct dpu_hw_dsc *hw_dsc,
+ 	 * With BPG_OFFSET -- 6 bits
+ 	 * each register contains 5 BPG_offset for total of 15
+ 	 */
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_RC_MIN_QP_0,
+-		      (rc[0].range_min_qp << 0) |
+-		      (rc[1].range_min_qp << 5) |
+-		      (rc[2].range_min_qp << 10) |
+-		      (rc[3].range_min_qp << 15) |
+-		      (rc[4].range_min_qp << 20));
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_RC_MAX_QP_0,
+-		      (rc[0].range_max_qp << 0) |
+-		      (rc[1].range_max_qp << 5) |
+-		      (rc[2].range_max_qp << 10) |
+-		      (rc[3].range_max_qp << 15) |
+-		      (rc[4].range_max_qp << 20));
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_RC_RANGE_BPG_OFFSETS_0,
+-		      (rc[0].range_bpg_offset << 0) |
+-		      (rc[1].range_bpg_offset << 6) |
+-		      (rc[2].range_bpg_offset << 12) |
+-		      (rc[3].range_bpg_offset << 18) |
+-		      (rc[4].range_bpg_offset << 24));
+-
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_RC_MIN_QP_1,
+-		      (rc[5].range_min_qp << 0) |
+-		      (rc[6].range_min_qp << 5) |
+-		      (rc[7].range_min_qp << 10) |
+-		      (rc[8].range_min_qp << 15) |
+-		      (rc[9].range_min_qp << 20));
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_RC_MAX_QP_1,
+-		      (rc[5].range_max_qp << 0) |
+-		      (rc[6].range_max_qp << 5) |
+-		      (rc[7].range_max_qp << 10) |
+-		      (rc[8].range_max_qp << 15) |
+-		      (rc[9].range_max_qp << 20));
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_RC_RANGE_BPG_OFFSETS_1,
+-		      (rc[5].range_bpg_offset << 0) |
+-		      (rc[6].range_bpg_offset << 6) |
+-		      (rc[7].range_bpg_offset << 12) |
+-		      (rc[8].range_bpg_offset << 18) |
+-		      (rc[9].range_bpg_offset << 24));
+-
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_RC_MIN_QP_2,
+-		      (rc[10].range_min_qp << 0) |
+-		      (rc[11].range_min_qp << 5) |
+-		      (rc[12].range_min_qp << 10) |
+-		      (rc[13].range_min_qp << 15) |
+-		      (rc[14].range_min_qp << 20));
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_RC_MAX_QP_2,
+-		      (rc[10].range_max_qp << 0) |
+-		      (rc[11].range_max_qp << 5) |
+-		      (rc[12].range_max_qp << 10) |
+-		      (rc[13].range_max_qp << 15) |
+-		      (rc[14].range_max_qp << 20));
+-	DPU_REG_WRITE(hw, sblk->enc.base + DSC_RC_RANGE_BPG_OFFSETS_2,
+-		      (rc[10].range_bpg_offset << 0) |
+-		      (rc[11].range_bpg_offset << 6) |
+-		      (rc[12].range_bpg_offset << 12) |
+-		      (rc[13].range_bpg_offset << 18) |
+-		      (rc[14].range_bpg_offset << 24));
++	dsc_out(o, sblk->enc.base + DSC_RC_MIN_QP_0,
++		(rc[0].range_min_qp << 0) |
++		(rc[1].range_min_qp << 5) |
++		(rc[2].range_min_qp << 10) |
++		(rc[3].range_min_qp << 15) |
++		(rc[4].range_min_qp << 20));
++	dsc_out(o, sblk->enc.base + DSC_RC_MAX_QP_0,
++		(rc[0].range_max_qp << 0) |
++		(rc[1].range_max_qp << 5) |
++		(rc[2].range_max_qp << 10) |
++		(rc[3].range_max_qp << 15) |
++		(rc[4].range_max_qp << 20));
++	dsc_out(o, sblk->enc.base + DSC_RC_RANGE_BPG_OFFSETS_0,
++		(rc[0].range_bpg_offset << 0) |
++		(rc[1].range_bpg_offset << 6) |
++		(rc[2].range_bpg_offset << 12) |
++		(rc[3].range_bpg_offset << 18) |
++		(rc[4].range_bpg_offset << 24));
++
++	dsc_out(o, sblk->enc.base + DSC_RC_MIN_QP_1,
++		(rc[5].range_min_qp << 0) |
++		(rc[6].range_min_qp << 5) |
++		(rc[7].range_min_qp << 10) |
++		(rc[8].range_min_qp << 15) |
++		(rc[9].range_min_qp << 20));
++	dsc_out(o, sblk->enc.base + DSC_RC_MAX_QP_1,
++		(rc[5].range_max_qp << 0) |
++		(rc[6].range_max_qp << 5) |
++		(rc[7].range_max_qp << 10) |
++		(rc[8].range_max_qp << 15) |
++		(rc[9].range_max_qp << 20));
++	dsc_out(o, sblk->enc.base + DSC_RC_RANGE_BPG_OFFSETS_1,
++		(rc[5].range_bpg_offset << 0) |
++		(rc[6].range_bpg_offset << 6) |
++		(rc[7].range_bpg_offset << 12) |
++		(rc[8].range_bpg_offset << 18) |
++		(rc[9].range_bpg_offset << 24));
++
++	dsc_out(o, sblk->enc.base + DSC_RC_MIN_QP_2,
++		(rc[10].range_min_qp << 0) |
++		(rc[11].range_min_qp << 5) |
++		(rc[12].range_min_qp << 10) |
++		(rc[13].range_min_qp << 15) |
++		(rc[14].range_min_qp << 20));
++	dsc_out(o, sblk->enc.base + DSC_RC_MAX_QP_2,
++		(rc[10].range_max_qp << 0) |
++		(rc[11].range_max_qp << 5) |
++		(rc[12].range_max_qp << 10) |
++		(rc[13].range_max_qp << 15) |
++		(rc[14].range_max_qp << 20));
++	dsc_out(o, sblk->enc.base + DSC_RC_RANGE_BPG_OFFSETS_2,
++		(rc[10].range_bpg_offset << 0) |
++		(rc[11].range_bpg_offset << 6) |
++		(rc[12].range_bpg_offset << 12) |
++		(rc[13].range_bpg_offset << 18) |
++		(rc[14].range_bpg_offset << 24));
++}
++
++static void dpu_hw_dsc_config_1_2(struct dpu_hw_dsc *hw_dsc,
++				  struct drm_dsc_config *dsc,
++				  u32 mode,
++				  u32 initial_lines)
++{
++	struct dpu_hw_dsc_out o = { };
++
++	if (!hw_dsc || !dsc)
++		return;
++
++	o.hw = &hw_dsc->hw;
++	dpu_hw_dsc_config_regs_1_2(&o, hw_dsc, dsc, mode, initial_lines);
++}
++
++static void dpu_hw_dsc_config_thresh_1_2(struct dpu_hw_dsc *hw_dsc,
++					 struct drm_dsc_config *dsc)
++{
++	struct dpu_hw_dsc_out o = { };
++
++	if (!hw_dsc || !dsc)
++		return;
++
++	o.hw = &hw_dsc->hw;
++	dpu_hw_dsc_config_thresh_regs_1_2(&o, hw_dsc, dsc);
++}
++
++/*
++ * Whether the encoder runs what dsc_config, dsc_config_thresh and
++ * dsc_bind_pingpong_blk would program for @dsc, @mode, @initial_lines and @pp,
++ * but for how the picture is split between encoders, see dsc_check_mask()
++ */
++static int dpu_hw_dsc_check_config_1_2(struct dpu_hw_dsc *hw_dsc,
++				       struct drm_dsc_config *dsc,
++				       u32 mode, u32 initial_lines,
++				       enum dpu_pingpong pp,
++				       char *msg, size_t len)
++{
++	const struct dpu_dsc_sub_blks *sblk = hw_dsc->caps->sblk;
++	struct dpu_hw_dsc_out o = { .hw = &hw_dsc->hw, .check_sblk = sblk };
++
++	dpu_hw_dsc_config_regs_1_2(&o, hw_dsc, dsc, mode, initial_lines);
++	dpu_hw_dsc_config_thresh_regs_1_2(&o, hw_dsc, dsc);
++	dsc_out(&o, sblk->ctl.base + DSC_CTL, (pp - PINGPONG_0) & 0x7);
++
++	if (o.differs) {
++		snprintf(msg, len, "DSC_%d register %#x is %#x, the mode needs %#x",
++			 hw_dsc->idx - DSC_0, o.off, o.hw_val, o.want);
++		return -EINVAL;
++	}
++
++	return 0;
+ }
+ 
+ static void dpu_hw_dsc_bind_pingpong_blk_1_2(struct dpu_hw_dsc *hw_dsc,
+@@ -366,6 +462,7 @@ static void _setup_dcs_ops_1_2(struct dpu_hw_dsc_ops *ops)
+ 	ops->dsc_config = dpu_hw_dsc_config_1_2;
+ 	ops->dsc_config_thresh = dpu_hw_dsc_config_thresh_1_2;
+ 	ops->dsc_bind_pingpong_blk = dpu_hw_dsc_bind_pingpong_blk_1_2;
++	ops->dsc_check_config = dpu_hw_dsc_check_config_1_2;
+ }
+ 
+ /**
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.c
+index 86c7938b1d3..a56da0b90c0 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.c
+@@ -100,11 +100,35 @@
+ #define INTF_CFG2_DCE_DATA_COMPRESS     BIT(12)
+ 
+ 
+-static void dpu_hw_intf_setup_timing_engine(struct dpu_hw_intf *intf,
+-		const struct dpu_hw_intf_timing_params *p,
+-		const struct msm_format *fmt)
++/* Timing engine register values for a mode, see dpu_hw_intf_compute_timing() */
++struct dpu_hw_intf_timing_regs {
++	u32 hsync_ctl;
++	u32 vsync_period;
++	u32 vsync_pulse_width;
++	u32 display_hctl;
++	u32 display_v_start;
++	u32 display_v_end;
++	u32 active_hctl;
++	u32 active_v_start;
++	u32 active_v_end;
++	u32 polarity_ctl;
++	u32 intf_cfg;		/* bits set in INTF_CONFIG, which keeps the others */
++	u32 panel_format;
++	u32 intf_cfg2;
++	u32 display_data_hctl;
++	u32 active_data_hctl;
++};
++
++/* The bits of INTF_CONFIG2 that dpu_hw_intf_compute_timing() sets or clears */
++#define INTF_CFG2_TIMING_BITS \
++	(INTF_CFG2_DATABUS_WIDEN | INTF_CFG2_DATA_HCTL_EN | INTF_CFG2_DCE_DATA_COMPRESS)
++
++/* The timing engine registers setup_timing_gen writes for @p and @fmt */
++static void dpu_hw_intf_compute_timing(struct dpu_hw_intf *intf,
++				       const struct dpu_hw_intf_timing_params *p,
++				       const struct msm_format *fmt,
++				       struct dpu_hw_intf_timing_regs *r)
+ {
+-	struct dpu_hw_blk_reg_map *c = &intf->hw;
+ 	u32 hsync_period, vsync_period;
+ 	u32 display_v_start, display_v_end;
+ 	u32 hsync_start_x, hsync_end_x;
+@@ -114,14 +138,11 @@ static void dpu_hw_intf_setup_timing_engine(struct dpu_hw_intf *intf,
+ 	u32 active_hctl, display_hctl, hsync_ctl;
+ 	u32 polarity_ctl, den_polarity;
+ 	u32 panel_format;
+-	u32 intf_cfg, intf_cfg2 = 0;
++	u32 intf_cfg = 0, intf_cfg2 = 0;
+ 	u32 display_data_hctl = 0, active_data_hctl = 0;
+ 	u32 data_width;
+ 	bool dp_intf = false;
+ 
+-	/* read interface_cfg */
+-	intf_cfg = DPU_REG_READ(c, INTF_CONFIG);
+-
+ 	if (intf->cap->type == INTF_DP)
+ 		dp_intf = true;
+ 
+@@ -240,36 +261,129 @@ static void dpu_hw_intf_setup_timing_engine(struct dpu_hw_intf *intf,
+ 				(BPC8 << 4) |
+ 				(0x21 << 8));
+ 
+-	DPU_REG_WRITE(c, INTF_HSYNC_CTL, hsync_ctl);
+-	DPU_REG_WRITE(c, INTF_VSYNC_PERIOD_F0, vsync_period * hsync_period);
+-	DPU_REG_WRITE(c, INTF_VSYNC_PULSE_WIDTH_F0,
+-			p->vsync_pulse_width * hsync_period);
+-	DPU_REG_WRITE(c, INTF_DISPLAY_HCTL, display_hctl);
+-	DPU_REG_WRITE(c, INTF_DISPLAY_V_START_F0, display_v_start);
+-	DPU_REG_WRITE(c, INTF_DISPLAY_V_END_F0, display_v_end);
+-	DPU_REG_WRITE(c, INTF_ACTIVE_HCTL,  active_hctl);
+-	DPU_REG_WRITE(c, INTF_ACTIVE_V_START_F0, active_v_start);
+-	DPU_REG_WRITE(c, INTF_ACTIVE_V_END_F0, active_v_end);
++	/*
++	 * DATA_HCTL_EN controls data timing which can be different from
++	 * video timing. It is recommended to enable it for all cases, except
++	 * if compression is enabled in 1 pixel per clock mode
++	 */
++	if (!(p->compression_en && !p->wide_bus_en))
++		intf_cfg2 |= INTF_CFG2_DATA_HCTL_EN;
++
++	r->hsync_ctl = hsync_ctl;
++	r->vsync_period = vsync_period * hsync_period;
++	r->vsync_pulse_width = p->vsync_pulse_width * hsync_period;
++	r->display_hctl = display_hctl;
++	r->display_v_start = display_v_start;
++	r->display_v_end = display_v_end;
++	r->active_hctl = active_hctl;
++	r->active_v_start = active_v_start;
++	r->active_v_end = active_v_end;
++	r->polarity_ctl = polarity_ctl;
++	r->intf_cfg = intf_cfg;
++	r->panel_format = panel_format;
++	r->intf_cfg2 = intf_cfg2;
++	r->display_data_hctl = display_data_hctl;
++	r->active_data_hctl = active_data_hctl;
++}
++
++static void dpu_hw_intf_setup_timing_engine(struct dpu_hw_intf *intf,
++					    const struct dpu_hw_intf_timing_params *p,
++					    const struct msm_format *fmt)
++{
++	struct dpu_hw_blk_reg_map *c = &intf->hw;
++	struct dpu_hw_intf_timing_regs r;
++
++	dpu_hw_intf_compute_timing(intf, p, fmt, &r);
++
++	DPU_REG_WRITE(c, INTF_HSYNC_CTL, r.hsync_ctl);
++	DPU_REG_WRITE(c, INTF_VSYNC_PERIOD_F0, r.vsync_period);
++	DPU_REG_WRITE(c, INTF_VSYNC_PULSE_WIDTH_F0, r.vsync_pulse_width);
++	DPU_REG_WRITE(c, INTF_DISPLAY_HCTL, r.display_hctl);
++	DPU_REG_WRITE(c, INTF_DISPLAY_V_START_F0, r.display_v_start);
++	DPU_REG_WRITE(c, INTF_DISPLAY_V_END_F0, r.display_v_end);
++	DPU_REG_WRITE(c, INTF_ACTIVE_HCTL, r.active_hctl);
++	DPU_REG_WRITE(c, INTF_ACTIVE_V_START_F0, r.active_v_start);
++	DPU_REG_WRITE(c, INTF_ACTIVE_V_END_F0, r.active_v_end);
+ 	DPU_REG_WRITE(c, INTF_BORDER_COLOR, p->border_clr);
+ 	DPU_REG_WRITE(c, INTF_UNDERFLOW_COLOR, p->underflow_clr);
+ 	DPU_REG_WRITE(c, INTF_HSYNC_SKEW, p->hsync_skew);
+-	DPU_REG_WRITE(c, INTF_POLARITY_CTL, polarity_ctl);
++	DPU_REG_WRITE(c, INTF_POLARITY_CTL, r.polarity_ctl);
+ 	DPU_REG_WRITE(c, INTF_FRAME_LINE_COUNT_EN, 0x3);
+-	DPU_REG_WRITE(c, INTF_CONFIG, intf_cfg);
+-	DPU_REG_WRITE(c, INTF_PANEL_FORMAT, panel_format);
++	DPU_REG_WRITE(c, INTF_CONFIG, DPU_REG_READ(c, INTF_CONFIG) | r.intf_cfg);
++	DPU_REG_WRITE(c, INTF_PANEL_FORMAT, r.panel_format);
+ 	if (intf->mdss_ver->core_major_ver >= 5) {
+-		/*
+-		 * DATA_HCTL_EN controls data timing which can be different from
+-		 * video timing. It is recommended to enable it for all cases, except
+-		 * if compression is enabled in 1 pixel per clock mode
+-		 */
+-		if (!(p->compression_en && !p->wide_bus_en))
+-			intf_cfg2 |= INTF_CFG2_DATA_HCTL_EN;
+-
+-		DPU_REG_WRITE(c, INTF_CONFIG2, intf_cfg2);
+-		DPU_REG_WRITE(c, INTF_DISPLAY_DATA_HCTL, display_data_hctl);
+-		DPU_REG_WRITE(c, INTF_ACTIVE_DATA_HCTL, active_data_hctl);
++		DPU_REG_WRITE(c, INTF_CONFIG2, r.intf_cfg2);
++		DPU_REG_WRITE(c, INTF_DISPLAY_DATA_HCTL, r.display_data_hctl);
++		DPU_REG_WRITE(c, INTF_ACTIVE_DATA_HCTL, r.active_data_hctl);
++	}
++}
++
++/*
++ * Whether the timing engine, fed by @pp, runs the timing setup_timing_gen
++ * would program for @p and @fmt, but for the frame length and the start of
++ * the programmable fetch, which setup_vtotal changes on a running engine.
++ * Without DSC the panel format has to match in full; with DSC its bits per
++ * component read back as 0.  Of INTF_CONFIG and INTF_CONFIG2 only the bits
++ * setup_timing_gen sets are compared.
++ */
++static int dpu_hw_intf_check_timing(struct dpu_hw_intf *intf,
++				    const struct dpu_hw_intf_timing_params *p,
++				    const struct msm_format *fmt,
++				    enum dpu_pingpong pp, char *msg, size_t len)
++{
++	struct dpu_hw_blk_reg_map *c = &intf->hw;
++	struct dpu_hw_intf_timing_regs r;
++	unsigned int i;
++
++	dpu_hw_intf_compute_timing(intf, p, fmt, &r);
++
++	const struct {
++		const char *name;
++		u32 reg, mask, want;
++	} chk[] = {
++		{ "HSYNC_CTL", INTF_HSYNC_CTL, ~0, r.hsync_ctl },
++		{ "VSYNC_PULSE_WIDTH_F0", INTF_VSYNC_PULSE_WIDTH_F0, ~0,
++		  r.vsync_pulse_width },
++		{ "DISPLAY_V_START_F0", INTF_DISPLAY_V_START_F0, ~0,
++		  r.display_v_start },
++		{ "DISPLAY_V_END_F0", INTF_DISPLAY_V_END_F0, ~0, r.display_v_end },
++		{ "ACTIVE_V_START_F0", INTF_ACTIVE_V_START_F0, ~0,
++		  r.active_v_start },
++		{ "ACTIVE_V_END_F0", INTF_ACTIVE_V_END_F0, ~0, r.active_v_end },
++		{ "DISPLAY_HCTL", INTF_DISPLAY_HCTL, ~0, r.display_hctl },
++		{ "ACTIVE_HCTL", INTF_ACTIVE_HCTL, ~0, r.active_hctl },
++		{ "HSYNC_SKEW", INTF_HSYNC_SKEW, ~0, p->hsync_skew },
++		{ "POLARITY_CTL", INTF_POLARITY_CTL, ~0, r.polarity_ctl },
++		{ "CONFIG", INTF_CONFIG,
++		  INTF_CFG_ACTIVE_H_EN | INTF_CFG_ACTIVE_V_EN, r.intf_cfg },
++		{ "PANEL_FORMAT", INTF_PANEL_FORMAT,
++		  p->compression_en ? ~0x3f : ~0, r.panel_format },
++		{ "CONFIG2", INTF_CONFIG2, INTF_CFG2_TIMING_BITS, r.intf_cfg2 },
++		{ "DISPLAY_DATA_HCTL", INTF_DISPLAY_DATA_HCTL, ~0,
++		  r.display_data_hctl },
++		{ "ACTIVE_DATA_HCTL", INTF_ACTIVE_DATA_HCTL, ~0,
++		  r.active_data_hctl },
++		{ "MUX", INTF_MUX, 0xf, (pp - PINGPONG_0) & 0x7 },
++	};
++
++	/* the data timing and the pingpong mux are there since DPU 5.0 */
++	if (intf->mdss_ver->core_major_ver < 5) {
++		snprintf(msg, len, "INTF_%d is too old", intf->idx - INTF_0);
++		return -EOPNOTSUPP;
+ 	}
++
++	for (i = 0; i < ARRAY_SIZE(chk); i++) {
++		u32 hw = DPU_REG_READ(c, chk[i].reg) & chk[i].mask;
++
++		if (hw != (chk[i].want & chk[i].mask)) {
++			snprintf(msg, len, "INTF_%d %s is %#x, the mode needs %#x",
++				 intf->idx - INTF_0, chk[i].name, hw,
++				 chk[i].want & chk[i].mask);
++			return -EINVAL;
++		}
++	}
++
++	return 0;
+ }
+ 
+ static void dpu_hw_intf_enable_timing_engine(
+@@ -671,6 +785,7 @@ struct dpu_hw_intf *dpu_hw_intf_init(struct drm_device *dev,
+ 	c->ops.collect_misr = dpu_hw_intf_collect_misr;
+ 	c->ops.get_vtotal = dpu_hw_intf_get_vtotal;
+ 	c->ops.setup_vtotal = dpu_hw_intf_setup_vtotal;
++	c->ops.check_timing = dpu_hw_intf_check_timing;
+ 
+ 	if (mdss_rev->core_major_ver >= 5)
+ 		c->ops.bind_pingpong_blk = dpu_hw_intf_bind_pingpong_blk;
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.h
+index a1f016d47cb..d15e0371052 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.h
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_intf.h
+@@ -97,6 +97,11 @@ struct dpu_hw_intf_cmd_mode_cfg {
+  *                              start of a timing engine, and nothing else. On a
+  *                              running engine, they take effect at the frame
+  *                              boundary after the CTL flushes the interface.
++ * @check_timing:               Whether the timing engine, fed by the given
++ *                              pingpong block, runs the timing setup_timing_gen
++ *                              would program, but for the frame length and the
++ *                              programmable fetch start; 0 if so, else an error
++ *                              and what differs in the message buffer
+  */
+ struct dpu_hw_intf_ops {
+ 	void (*setup_timing_gen)(struct dpu_hw_intf *intf,
+@@ -139,6 +144,11 @@ struct dpu_hw_intf_ops {
+ 
+ 	void (*setup_vtotal)(struct dpu_hw_intf *intf,
+ 			     const struct dpu_hw_intf_vtotal *vtotal);
++
++	int (*check_timing)(struct dpu_hw_intf *intf,
++			    const struct dpu_hw_intf_timing_params *p,
++			    const struct msm_format *fmt,
++			    enum dpu_pingpong pp, char *msg, size_t len);
+ };
+ 
+ struct dpu_hw_intf {
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_merge3d.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_merge3d.c
+index 83b1dbecddd..23e590c2cf4 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_merge3d.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_merge3d.c
+@@ -33,9 +33,43 @@ static void dpu_hw_merge_3d_setup_3d_mode(struct dpu_hw_merge_3d *merge_3d,
+ 	}
+ }
+ 
++/*
++ * Whether the block runs as setup_3d_mode leaves it for @mode_3d: off, or the
++ * blend mode, the mux being left as it is then.
++ */
++static int dpu_hw_merge_3d_check_3d_mode(struct dpu_hw_merge_3d *merge_3d,
++					 enum dpu_3d_blend_mode mode_3d,
++					 char *msg, size_t len)
++{
++	struct dpu_hw_blk_reg_map *c = &merge_3d->hw;
++	u32 mode = DPU_REG_READ(c, MERGE_3D_MODE);
++	u32 mux = DPU_REG_READ(c, MERGE_3D_MUX);
++	int idx = merge_3d->idx - MERGE_3D_0;
++	u32 want;
++
++	if (mode_3d == BLEND_3D_NONE) {
++		if (mode || mux) {
++			snprintf(msg, len, "MERGE_3D_%d runs mode %#x, mux %#x",
++				 idx, mode, mux);
++			return -EINVAL;
++		}
++		return 0;
++	}
++
++	want = BIT(0) | ((mode_3d - 1) << 1);
++	if (mode != want) {
++		snprintf(msg, len, "MERGE_3D_%d runs mode %#x, not %#x", idx,
++			 mode, want);
++		return -EINVAL;
++	}
++
++	return 0;
++}
++
+ static void _setup_merge_3d_ops(struct dpu_hw_merge_3d *c)
+ {
+ 	c->ops.setup_3d_mode = dpu_hw_merge_3d_setup_3d_mode;
++	c->ops.check_3d_mode = dpu_hw_merge_3d_check_3d_mode;
+ };
+ 
+ /**
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_merge3d.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_merge3d.h
+index b57f8818714..49dadc7cbcd 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_merge3d.h
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_merge3d.h
+@@ -15,10 +15,16 @@ struct dpu_hw_merge_3d;
+  * struct dpu_hw_merge_3d_ops : Interface to the merge_3d Hw driver functions
+  *  Assumption is these functions will be called after clocks are enabled
+  *  @setup_3d_mode : enable 3D merge
++ *  @check_3d_mode : whether the block runs as @setup_3d_mode leaves it for
++ *		     the mode; 0 if so, else an error and what differs in the
++ *		     message buffer
+  */
+ struct dpu_hw_merge_3d_ops {
+ 	void (*setup_3d_mode)(struct dpu_hw_merge_3d *merge_3d,
+ 			enum dpu_3d_blend_mode mode_3d);
++	int (*check_3d_mode)(struct dpu_hw_merge_3d *merge_3d,
++			     enum dpu_3d_blend_mode mode_3d,
++			     char *msg, size_t len);
+ 
+ };
+ 
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_top.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_top.c
+index 1ebd75d4f9b..466f27e1820 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_top.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_top.c
+@@ -60,6 +60,27 @@ static void dpu_hw_setup_split_pipe(struct dpu_hw_mdp *mdp,
+ 	DPU_REG_WRITE(c, SPLIT_DISPLAY_EN, cfg->en & 0x1);
+ }
+ 
++/*
++ * Whether the MDP top runs the split flush setup_split_pipe programs for
++ * @cfg.  The split display registers are not compared: on SC8280XP they read
++ * 0 after setup_split_pipe set them up for a bonded DSI pair.
++ */
++static int dpu_hw_check_split_pipe(struct dpu_hw_mdp *mdp,
++				   const struct split_pipe_cfg *cfg,
++				   char *msg, size_t len)
++{
++	u32 spare = DPU_REG_READ(&mdp->hw, SSPP_SPARE);
++	u32 want = cfg->split_flush_en ? 0x1 : 0x0;
++
++	if (spare != want) {
++		snprintf(msg, len, "MDP split flush is %#x, not %#x", spare,
++			 want);
++		return -EINVAL;
++	}
++
++	return 0;
++}
++
+ static bool dpu_hw_setup_clk_force_ctrl(struct dpu_hw_mdp *mdp,
+ 		enum dpu_clk_ctrl_type clk_ctrl, bool enable)
+ {
+@@ -260,6 +281,7 @@ static void _setup_mdp_ops(struct dpu_hw_mdp_ops *ops,
+ 			   const struct dpu_mdss_version *mdss_rev)
+ {
+ 	ops->setup_split_pipe = dpu_hw_setup_split_pipe;
++	ops->check_split_pipe = dpu_hw_check_split_pipe;
+ 	ops->setup_clk_force_ctrl = dpu_hw_setup_clk_force_ctrl;
+ 	ops->get_danger_status = dpu_hw_get_danger_status;
+ 
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_top.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_top.h
+index 80279d87c2c..42109c6dd23 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_top.h
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_top.h
+@@ -89,6 +89,19 @@ struct dpu_hw_mdp_ops {
+ 	void (*setup_split_pipe)(struct dpu_hw_mdp *mdp,
+ 			struct split_pipe_cfg *p);
+ 
++	/**
++	 * @check_split_pipe : whether the MDP top runs what
++	 * @setup_split_pipe programs; 0 if so, else an error and what
++	 * differs in the message buffer
++	 * @mdp  : mdp top context driver
++	 * @cfg  : upper and lower part of pipe configuration
++	 * @msg  : message buffer
++	 * @len  : size of @msg
++	 */
++	int (*check_split_pipe)(struct dpu_hw_mdp *mdp,
++				const struct split_pipe_cfg *cfg,
++				char *msg, size_t len);
++
+ 	/**
+ 	 * @setup_traffic_shaper : programs traffic shaper control.
+ 	 * @mdp  : mdp top context driver
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
+index 1f62277915c..f72239403c1 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
+@@ -58,11 +58,12 @@ bool dpu_use_virtual_planes = true;
+ module_param(dpu_use_virtual_planes, bool, 0);
+ 
+ static bool dpu_vfp_fastset = true;
+-MODULE_PARM_DESC(vfp_fastset, "Change the vertical front porch of a running DSI video mode display without a modeset (default: true)");
++MODULE_PARM_DESC(vfp_fastset, "Change the vertical front porch of a running DSI video mode display without a modeset (default: true); fw_handoff=2 changes the frame length once at takeover regardless");
+ module_param_named(vfp_fastset, dpu_vfp_fastset, bool, 0644);
+ 
+ static int dpu_kms_hw_init(struct msm_kms *kms);
+ static void dpu_kms_handoff_end(struct msm_kms *kms);
++static bool dpu_kms_handoff_release(struct msm_kms *kms);
+ static void _dpu_kms_mmu_destroy(struct dpu_kms *dpu_kms);
+ 
+ #ifdef CONFIG_DEBUG_FS
+@@ -1107,6 +1108,7 @@ static const struct msm_kms_funcs kms_funcs = {
+ 	.wait_flush      = dpu_kms_wait_flush,
+ 	.complete_commit = dpu_kms_complete_commit,
+ 	.handoff_end     = dpu_kms_handoff_end,
++	.handoff_release = dpu_kms_handoff_release,
+ 	.enable_vblank   = dpu_kms_enable_vblank,
+ 	.disable_vblank  = dpu_kms_disable_vblank,
+ 	.destroy         = dpu_kms_destroy,
+@@ -1386,6 +1388,30 @@ static void dpu_kms_handoff_end(struct msm_kms *kms)
+ 	DRM_INFO("stopped the display the firmware left lit\n");
+ }
+ 
++/*
++ * The pipeline the firmware left running was taken over (msm_handoff_adopt())
++ * and the commit that did it is through the commit tail.  Once the hardware
++ * took its flush, its planes and their memory bandwidth replace the firmware
++ * framebuffer, and the encoder holds the DPU powered: drop what
++ * dpu_kms_handoff_hold() held; the DSI links took theirs over.  Until then,
++ * as after a flush that timed out, keep it all.  Once the encoder is disabled,
++ * the pipeline is stopped and nothing needs it either.
++ */
++static bool dpu_kms_handoff_release(struct msm_kms *kms)
++{
++	struct dpu_kms *dpu_kms = to_dpu_kms(kms);
++	struct drm_encoder *encoder;
++
++	drm_for_each_encoder(encoder, dpu_kms->dev)
++		if (dpu_encoder_fw_adopt_pending(encoder))
++			return false;
++
++	dpu_kms_handoff_drop(dpu_kms);
++	pm_runtime_put(&dpu_kms->pdev->dev);
++
++	return true;
++}
++
+ static int dpu_kms_hw_init(struct msm_kms *kms)
+ {
+ 	struct dpu_kms *dpu_kms;
+diff --git a/drivers/gpu/drm/msm/msm_atomic.c b/drivers/gpu/drm/msm/msm_atomic.c
+index f37f182a75f..9223151c52f 100644
+--- a/drivers/gpu/drm/msm/msm_atomic.c
++++ b/drivers/gpu/drm/msm/msm_atomic.c
+@@ -334,6 +334,9 @@ void msm_atomic_commit_tail(struct drm_atomic_commit *state)
+ 	lock_crtcs(kms, crtc_mask);
+ 	kms->funcs->complete_commit(kms, crtc_mask);
+ 	unlock_crtcs(kms, crtc_mask);
++
++	/* the commit that took the firmware's pipeline over is flushed */
++	msm_handoff_commit_done(crtc_mask);
+ 	kms->funcs->disable_commit(kms);
+ 
+ 	drm_atomic_helper_commit_hw_done(state);
+diff --git a/drivers/gpu/drm/msm/msm_drv.h b/drivers/gpu/drm/msm/msm_drv.h
+index 0177168478c..dc73225841a 100644
+--- a/drivers/gpu/drm/msm/msm_drv.h
++++ b/drivers/gpu/drm/msm/msm_drv.h
+@@ -236,7 +236,10 @@ void msm_kms_handoff_unmap(struct msm_kms *kms);
+  * MDSS, and everything is initialised from scratch, as without this.
+  *
+  * With msm.fw_handoff=2, DisplayPort controllers resuming do not end it; the
+- * MDSS reset at its end then sets up again those that are active.
++ * MDSS reset at its end then sets up again those that are active.  And the
++ * first modeset of the display takes the pipeline over as it runs, without
++ * stopping it, when it runs the mode asked for through the blocks assigned to
++ * it, but for the vertical front porch; see msm_handoff_adopt().
+  */
+ struct msm_handoff {
+ 	struct device *mdss_dev;	/* whose core reset was skipped at probe */
+@@ -252,6 +255,8 @@ struct msm_handoff {
+ 	/* the firmware timing engine, to time the IOMMU attach into blanking */
+ 	void __iomem *line_count;
+ 	u32 blank_start, blank_end;	/* lines early in its vertical front porch */
++	/* the CRTCs of the commit taking the pipeline over, until it is taken */
++	u32 adopted_crtcs;
+ };
+ 
+ extern struct msm_handoff msm_handoff;
+@@ -264,8 +269,15 @@ void msm_handoff_wait_blank(void);
+ void msm_handoff_start(struct msm_kms *kms);
+ void msm_handoff_end(void);
+ bool msm_handoff_keeps_dp(void);
++bool msm_handoff_may_adopt(void);
+ void msm_handoff_dp_resume_begin(void);
+ void msm_handoff_dp_resume_end(void);
++void msm_handoff_end_locked(void);
++void msm_handoff_lock(void);
++void msm_handoff_unlock(void);
++bool msm_handoff_active_locked(void);
++void msm_handoff_adopt(u32 crtc_mask);
++void msm_handoff_commit_done(u32 crtc_mask);
+ void msm_mdss_handoff_reset(struct device *mdss_dev);
+ bool msm_use_mmu(struct drm_device *dev);
+ 
+diff --git a/drivers/gpu/drm/msm/msm_handoff.c b/drivers/gpu/drm/msm/msm_handoff.c
+index 337699cc314..698dff7371e 100644
+--- a/drivers/gpu/drm/msm/msm_handoff.c
++++ b/drivers/gpu/drm/msm/msm_handoff.c
+@@ -21,7 +21,8 @@
+  * 1: keep the display the firmware left lit until something else needs the
+  *    display hardware, see struct msm_handoff.
+  * 2: as 1, but DisplayPort controllers resuming, as probing their connectors
+- *    does, do not end it.
++ *    does, do not end it, and the first modeset of the display takes it over
++ *    as it runs when it runs the mode asked for, see msm_handoff_adopt().
+  */
+ static unsigned int fw_handoff = 1;
+ 
+@@ -57,10 +58,10 @@ static const struct kernel_param_ops fw_handoff_ops = {
+ 
+ module_param_cb(fw_handoff, &fw_handoff_ops, &fw_handoff, 0444);
+ MODULE_PARM_DESC(fw_handoff,
+-		 "Keep the display the firmware left lit at probe: 0 no, 1 until the display hardware is needed (default), 2 also across DisplayPort probes");
++		 "Keep the display the firmware left lit at probe: 0 no, 1 until the display hardware is needed (default), 2 also across DisplayPort probes, and take it over at its first modeset, which changes its frame length once regardless of vfp_fastset");
+ 
+ struct msm_handoff msm_handoff;
+-static DEFINE_MUTEX(msm_handoff_lock);
++static DEFINE_MUTEX(msm_handoff_mutex);
+ 
+ /*
+  * The framebuffer the firmware scans out: from the EFI GOP when the kernel was
+@@ -232,10 +233,16 @@ bool msm_handoff_keeps_dp(void)
+ 	return fw_handoff >= 2;
+ }
+ 
++/* Whether msm.fw_handoff=2: the first modeset may take the display over */
++bool msm_handoff_may_adopt(void)
++{
++	return fw_handoff >= 2;
++}
++
+ /* @kms holds the firmware pipeline now, see msm_handoff_end() */
+ void msm_handoff_start(struct msm_kms *kms)
+ {
+-	guard(mutex)(&msm_handoff_lock);
++	guard(mutex)(&msm_handoff_mutex);
+ 	msm_handoff.kms = kms;
+ 	msm_handoff.active = true;
+ }
+@@ -249,7 +256,15 @@ void msm_handoff_start(struct msm_kms *kms)
+  */
+ void msm_handoff_end(void)
+ {
+-	guard(mutex)(&msm_handoff_lock);
++	guard(mutex)(&msm_handoff_mutex);
++	msm_handoff_end_locked();
++}
++
++/* msm_handoff_end(), with msm_handoff_lock() held */
++void msm_handoff_end_locked(void)
++{
++	lockdep_assert_held(&msm_handoff_mutex);
++
+ 	if (!msm_handoff.active)
+ 		return;
+ 
+@@ -258,6 +273,79 @@ void msm_handoff_end(void)
+ 	msm_handoff.kms = NULL;
+ }
+ 
++/*
++ * Hold off the end of the handoff, for the first modeset of the display to
++ * decide between taking the firmware's pipeline over and ending the handoff.
++ */
++void msm_handoff_lock(void)
++{
++	mutex_lock(&msm_handoff_mutex);
++}
++
++void msm_handoff_unlock(void)
++{
++	mutex_unlock(&msm_handoff_mutex);
++}
++
++/* Whether the firmware's pipeline is still kept, with msm_handoff_lock() held */
++bool msm_handoff_active_locked(void)
++{
++	lockdep_assert_held(&msm_handoff_mutex);
++
++	return msm_handoff.active;
++}
++
++/**
++ * msm_handoff_adopt() - the commit being committed takes the firmware's
++ *	pipeline over, with msm_handoff_lock() held
++ * @crtc_mask: CRTCs of that commit
++ *
++ * With msm.fw_handoff=2 the first modeset of the display the firmware left lit
++ * may take its pipeline over as it runs, instead of ending the handoff: the
++ * encoder, the DSI links and the panel adopt the running hardware.  The
++ * handoff is then over for everything else, which no longer stops the
++ * pipeline.  What the KMS held for the pipeline is dropped once the hardware
++ * took the commit's flush and scans out what the commit set up, see
++ * msm_handoff_commit_done().
++ */
++void msm_handoff_adopt(u32 crtc_mask)
++{
++	lockdep_assert_held(&msm_handoff_mutex);
++
++	if (WARN_ON(!msm_handoff.active))
++		return;
++
++	msm_handoff.active = false;
++	WRITE_ONCE(msm_handoff.adopted_crtcs, crtc_mask);
++}
++
++/**
++ * msm_handoff_commit_done() - a commit has been flushed
++ * @crtc_mask: CRTCs of the commit
++ *
++ * After the commit that took the firmware's pipeline over (msm_handoff_adopt())
++ * drop what the KMS held for it, once the hardware took that commit.  If it
++ * has not, as when its flush timed out, the next commit of these CRTCs tries
++ * again.
++ */
++void msm_handoff_commit_done(u32 crtc_mask)
++{
++	if (!(READ_ONCE(msm_handoff.adopted_crtcs) & crtc_mask))
++		return;
++
++	guard(mutex)(&msm_handoff_mutex);
++	if (!(msm_handoff.adopted_crtcs & crtc_mask))
++		return;
++
++	if (!msm_handoff.kms->funcs->handoff_release(msm_handoff.kms)) {
++		DRM_DEBUG_KMS("the display taken over has not taken its commit yet\n");
++		return;
++	}
++
++	WRITE_ONCE(msm_handoff.adopted_crtcs, 0);
++	msm_handoff.kms = NULL;
++}
++
+ /**
+  * msm_handoff_dp_resume_begin() - a DisplayPort controller is about to be set
+  *	up, from its runtime resume
+@@ -278,12 +366,12 @@ void msm_handoff_dp_resume_begin(void)
+ 		return;
+ 	}
+ 
+-	mutex_lock(&msm_handoff_lock);
++	mutex_lock(&msm_handoff_mutex);
+ }
+ 
+ /* The DisplayPort controller is set up, see msm_handoff_dp_resume_begin() */
+ void msm_handoff_dp_resume_end(void)
+ {
+ 	if (msm_handoff_keeps_dp())
+-		mutex_unlock(&msm_handoff_lock);
++		mutex_unlock(&msm_handoff_mutex);
+ }
+diff --git a/drivers/gpu/drm/msm/msm_kms.h b/drivers/gpu/drm/msm/msm_kms.h
+index 262d18f6139..6ae4c1c67c5 100644
+--- a/drivers/gpu/drm/msm/msm_kms.h
++++ b/drivers/gpu/drm/msm/msm_kms.h
+@@ -113,6 +113,13 @@ struct msm_kms_funcs {
+ 	 */
+ 	void (*handoff_end)(struct msm_kms *kms);
+ 
++	/*
++	 * Drop what was held for the pipeline the firmware left running once
++	 * the hardware took the commit that took it over, see
++	 * msm_handoff_adopt(), and return true; else keep it and return false.
++	 */
++	bool (*handoff_release)(struct msm_kms *kms);
++
+ 	/*
+ 	 * Format handling:
+ 	 */

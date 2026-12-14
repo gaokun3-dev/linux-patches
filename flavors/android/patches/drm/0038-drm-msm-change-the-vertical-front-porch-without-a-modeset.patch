@@ -1,0 +1,394 @@
+From: Akisaira <akisaira@outlook.com>
+Subject: [PATCH] drm/msm: change the vertical front porch without a modeset
+
+The panel of the Huawei MateBook E Go runs at 60 and 120 Hz with the
+same pixel clock and horizontal timing; the two modes differ in the
+vertical front porch alone. drm_atomic_helper_check_modeset() turns any
+change of the mode into a modeset, which powers the DSI hosts off and
+on and resets the panel, blanking the screen for a quarter of a second
+at each switch. drm_hwcomposer only groups the modes for seamless
+switching if a commit without DRM_MODE_ATOMIC_ALLOW_MODESET can change
+between them, so Android takes the blocking path every time.
+
+Add a check_fastset hook to the KMS funcs. msm_atomic_check() calls it
+right after drm_atomic_helper_check_modeset(), before the CRTCs and
+planes are checked, so that a CRTC that no longer needs a modeset keeps
+its resources and planes keep their QoS setup. The rest of
+drm_atomic_helper_check() follows as before. The no-modeset check of
+drm_atomic_check_only() runs after the driver check, so such a commit
+is then accepted without DRM_MODE_ATOMIC_ALLOW_MODESET.
+
+For DPU, dpu_crtc_check_fastset() clears mode_changed when:
+- the CRTC is enabled and active before and after, without active,
+  connector, encoder or self refresh changes;
+- dpu_crtc_check_mode_changed() did not ask for the modeset itself
+  (DSPP, CDM or clone mode), which it now records;
+- both the mode and the adjusted mode keep the pixel clock, the flags,
+  the horizontal timing, the height and the lines from the start of the
+  vertical sync to the end of the frame, and change the vertical total;
+- the CRTC drives one encoder, and dpu_encoder_check_retime() accepts
+  the change: a DSI video mode panel, without a bridge in between;
+
+and records in the CRTC state that it did.
+
+dpu_crtc_atomic_flush() of that commit then applies the new frame
+length with dpu_encoder_retime(), after raising the votes of the new
+state, so that the interfaces take it with the flush of the commit.
+That runs in the commit's own commit_tail: the kickoff also runs from
+the worker of an async cursor update, which may see the state of a
+later commit. dpu_crtc_complete_commit() calls
+dpu_encoder_retime_finish() once the commit has been flushed; the votes
+drop in complete_commit as before. The vblank timestamping constants
+are recomputed for the new mode in commit_modeset_disables, as for any
+commit, up to a frame before the hardware takes it, and the frame done
+timeout follows the committed mode.
+
+msm.vfp_fastset=0 restores the modeset, for comparison.
+
+Origin: local
+Upstream-Status: Pending
+---
+ drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c | 118 ++++++++++++++++++++++-
+ drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.h |   9 ++
+ drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c  |  21 ++++
+ drivers/gpu/drm/msm/msm_atomic.c         |  36 ++++++-
+ drivers/gpu/drm/msm/msm_kms.h            |  10 ++
+ 5 files changed, 191 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
+index ae1462177dd..fd1840e2e36 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
+@@ -755,7 +755,14 @@ void dpu_crtc_frame_event_cb(struct drm_crtc *crtc, u32 event)
+  */
+ void dpu_crtc_complete_commit(struct drm_crtc *crtc)
+ {
++	struct drm_encoder *encoder;
++
+ 	trace_dpu_crtc_complete_commit(DRMID(crtc));
++
++	/* the flush of a frame length change has been taken */
++	drm_for_each_encoder_mask(encoder, crtc->dev, crtc->state->encoder_mask)
++		dpu_encoder_retime_finish(encoder);
++
+ 	dpu_core_perf_crtc_update(crtc, 0);
+ 	_dpu_crtc_complete_flip(crtc);
+ }
+@@ -1011,6 +1018,7 @@ static void dpu_crtc_atomic_flush(struct drm_crtc *crtc,
+ {
+ 	struct dpu_crtc *dpu_crtc;
+ 	struct drm_device *dev;
++	struct drm_encoder *encoder;
+ 	struct drm_plane *plane;
+ 	struct msm_drm_private *priv;
+ 	unsigned long flags;
+@@ -1051,6 +1059,27 @@ static void dpu_crtc_atomic_flush(struct drm_crtc *crtc,
+ 	/* update performance setting before crtc kickoff */
+ 	dpu_core_perf_crtc_update(crtc, 1);
+ 
++	/*
++	 * A new vertical front porch, taken without a modeset (see
++	 * dpu_crtc_check_fastset()): change the frame length for the frame
++	 * that carries this commit. This runs in the commit's own commit_tail,
++	 * unlike the kickoff, which the worker of an async cursor update may
++	 * run for a state committed after it.
++	 */
++	if (cstate->vfp_retime) {
++		drm_for_each_encoder_mask(encoder, dev,
++					  crtc->state->encoder_mask) {
++			int ret = dpu_encoder_retime(encoder,
++						     &crtc->state->adjusted_mode);
++
++			if (ret)
++				DPU_ERROR("crtc%d: frame length %d not taken: %d\n",
++					  crtc->base.id,
++					  crtc->state->adjusted_mode.vtotal,
++					  ret);
++		}
++	}
++
+ 	/*
+ 	 * Final plane updates: Give each plane a chance to complete all
+ 	 *                      required writes/flushing before crtc's "flush
+@@ -1237,6 +1266,9 @@ static struct drm_crtc_state *dpu_crtc_duplicate_state(struct drm_crtc *crtc)
+ 	/* duplicate base helper */
+ 	__drm_atomic_helper_crtc_duplicate_state(crtc, &cstate->base);
+ 
++	cstate->modeset_forced = false;
++	cstate->vfp_retime = false;
++
+ 	return &cstate->base;
+ }
+ 
+@@ -1604,10 +1636,12 @@ static bool dpu_crtc_has_dspp(const struct drm_crtc_state *crtc_state)
+ int dpu_crtc_check_mode_changed(struct drm_crtc_state *old_crtc_state,
+ 				struct drm_crtc_state *new_crtc_state)
+ {
++	struct dpu_crtc_state *cstate = to_dpu_crtc_state(new_crtc_state);
+ 	struct drm_encoder *drm_enc;
+ 	struct drm_crtc *crtc = new_crtc_state->crtc;
+ 	bool clone_mode_enabled = drm_crtc_in_clone_mode(old_crtc_state);
+ 	bool clone_mode_requested = drm_crtc_in_clone_mode(new_crtc_state);
++	bool force = false;
+ 
+ 	DRM_DEBUG_ATOMIC("%d\n", crtc->base.id);
+ 
+@@ -1620,21 +1654,101 @@ int dpu_crtc_check_mode_changed(struct drm_crtc_state *old_crtc_state,
+ 	if (dpu_crtc_needs_dspp(new_crtc_state) &&
+ 	    !dpu_crtc_needs_dspp(old_crtc_state) &&
+ 	    !dpu_crtc_has_dspp(old_crtc_state))
+-		new_crtc_state->mode_changed = true;
++		force = true;
+ 
+ 	/* there might be cases where encoder needs a modeset too */
+ 	drm_for_each_encoder_mask(drm_enc, crtc->dev, new_crtc_state->encoder_mask) {
+ 		if (dpu_encoder_needs_modeset(drm_enc, new_crtc_state->state))
+-			new_crtc_state->mode_changed = true;
++			force = true;
+ 	}
+ 
+ 	if ((clone_mode_requested && !clone_mode_enabled) ||
+ 	    (!clone_mode_requested && clone_mode_enabled))
++		force = true;
++
++	/* dpu_crtc_check_fastset() must not take these back */
++	cstate->modeset_forced = force;
++	if (force)
+ 		new_crtc_state->mode_changed = true;
+ 
+ 	return 0;
+ }
+ 
++/* What dpu_crtc_check_fastset() compares beyond the vertical front porch */
++#define DPU_CRTC_FASTSET_MATCH_FLAGS	(DRM_MODE_MATCH_TIMINGS_VRR | \
++					 DRM_MODE_MATCH_FLAGS | \
++					 DRM_MODE_MATCH_3D_FLAGS | \
++					 DRM_MODE_MATCH_ASPECT_RATIO)
++
++/*
++ * Whether @new_mode differs from @old_mode in the vertical front porch alone:
++ * DRM_MODE_MATCH_TIMINGS_VRR compares the horizontal timing, the height and
++ * the lines from the start of the vertical sync to the end of the frame. The
++ * clock is compared exactly: DRM_MODE_MATCH_CLOCK would let clocks that round
++ * to the same period pass.
++ */
++static bool dpu_crtc_vfp_changed_alone(const struct drm_display_mode *old_mode,
++				       const struct drm_display_mode *new_mode)
++{
++	return old_mode->vtotal != new_mode->vtotal &&
++	       old_mode->clock == new_mode->clock &&
++	       drm_mode_match(old_mode, new_mode, DPU_CRTC_FASTSET_MATCH_FLAGS);
++}
++
++/**
++ * dpu_crtc_check_fastset - take a mode change without a modeset
++ * @old_crtc_state:	Previous CRTC state
++ * @new_crtc_state:	CRTC state to be checked, after
++ *			drm_atomic_helper_check_modeset()
++ *
++ * Clear mode_changed if the only change is the vertical front porch of the
++ * mode of a running CRTC, whose one encoder follows it on the fly, see
++ * dpu_encoder_check_retime(). The CRTC then keeps its resources, and
++ * dpu_crtc_atomic_flush() applies the new frame length.
++ */
++void dpu_crtc_check_fastset(struct drm_crtc_state *old_crtc_state,
++			    struct drm_crtc_state *new_crtc_state)
++{
++	struct dpu_crtc_state *cstate = to_dpu_crtc_state(new_crtc_state);
++	struct drm_crtc *crtc = new_crtc_state->crtc;
++	struct drm_encoder *drm_enc;
++
++	if (!new_crtc_state->mode_changed || cstate->modeset_forced)
++		return;
++
++	if (!old_crtc_state->enable || !new_crtc_state->enable ||
++	    !old_crtc_state->active || !new_crtc_state->active ||
++	    new_crtc_state->active_changed ||
++	    new_crtc_state->connectors_changed ||
++	    old_crtc_state->self_refresh_active ||
++	    new_crtc_state->self_refresh_active)
++		return;
++
++	if (old_crtc_state->encoder_mask != new_crtc_state->encoder_mask ||
++	    old_crtc_state->connector_mask != new_crtc_state->connector_mask ||
++	    hweight32(new_crtc_state->encoder_mask) != 1)
++		return;
++
++	if (!dpu_crtc_vfp_changed_alone(&old_crtc_state->mode,
++					&new_crtc_state->mode) ||
++	    !dpu_crtc_vfp_changed_alone(&old_crtc_state->adjusted_mode,
++					&new_crtc_state->adjusted_mode))
++		return;
++
++	drm_for_each_encoder_mask(drm_enc, crtc->dev, new_crtc_state->encoder_mask)
++		if (!dpu_encoder_check_retime(drm_enc,
++					      &old_crtc_state->adjusted_mode,
++					      &new_crtc_state->adjusted_mode))
++			return;
++
++	DRM_DEBUG_ATOMIC("crtc%d: vtotal %d -> %d without a modeset\n",
++			 crtc->base.id, old_crtc_state->adjusted_mode.vtotal,
++			 new_crtc_state->adjusted_mode.vtotal);
++
++	new_crtc_state->mode_changed = false;
++	cstate->vfp_retime = true;
++}
++
+ static int dpu_crtc_atomic_check(struct drm_crtc *crtc,
+ 		struct drm_atomic_commit *state)
+ {
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.h
+index 8fc47e5b3b8..4a4c333d4f7 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.h
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.h
+@@ -207,6 +207,9 @@ struct dpu_crtc {
+  * @hw_ctls       : List of active ctl paths
+  * @crc_source    : CRC source
+  * @crc_frame_skip_count: Number of frames skipped before getting CRC
++ * @modeset_forced: dpu_crtc_check_mode_changed() asked for a modeset
++ * @vfp_retime: dpu_crtc_check_fastset() took a new vertical front porch
++ *		without a modeset
+  */
+ struct dpu_crtc_state {
+ 	struct drm_crtc_state base;
+@@ -228,6 +231,9 @@ struct dpu_crtc_state {
+ 
+ 	enum dpu_crtc_crc_source crc_source;
+ 	int crc_frame_skip_count;
++
++	bool modeset_forced;
++	bool vfp_retime;
+ };
+ 
+ #define to_dpu_crtc_state(x) \
+@@ -245,6 +251,9 @@ static inline int dpu_crtc_frame_pending(struct drm_crtc *crtc)
+ int dpu_crtc_check_mode_changed(struct drm_crtc_state *old_crtc_state,
+ 				struct drm_crtc_state *new_crtc_state);
+ 
++void dpu_crtc_check_fastset(struct drm_crtc_state *old_crtc_state,
++			    struct drm_crtc_state *new_crtc_state);
++
+ int dpu_crtc_vblank(struct drm_crtc *crtc, bool en);
+ 
+ void dpu_crtc_vblank_callback(struct drm_crtc *crtc);
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
+index 98171d7b4af..d5f660d83a2 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
+@@ -57,6 +57,10 @@
+ bool dpu_use_virtual_planes = true;
+ module_param(dpu_use_virtual_planes, bool, 0);
+ 
++static bool dpu_vfp_fastset = true;
++MODULE_PARM_DESC(vfp_fastset, "Change the vertical front porch of a running DSI video mode display without a modeset (default: true)");
++module_param_named(vfp_fastset, dpu_vfp_fastset, bool, 0644);
++
+ static int dpu_kms_hw_init(struct msm_kms *kms);
+ static void dpu_kms_handoff_end(struct msm_kms *kms);
+ static void _dpu_kms_mmu_destroy(struct dpu_kms *dpu_kms);
+@@ -465,6 +469,22 @@ static int dpu_kms_check_mode_changed(struct msm_kms *kms, struct drm_atomic_com
+ 	return 0;
+ }
+ 
++static int dpu_kms_check_fastset(struct msm_kms *kms, struct drm_atomic_commit *state)
++{
++	struct drm_crtc_state *new_crtc_state;
++	struct drm_crtc_state *old_crtc_state;
++	struct drm_crtc *crtc;
++	int i;
++
++	if (!READ_ONCE(dpu_vfp_fastset))
++		return 0;
++
++	for_each_oldnew_crtc_in_state(state, crtc, old_crtc_state, new_crtc_state, i)
++		dpu_crtc_check_fastset(old_crtc_state, new_crtc_state);
++
++	return 0;
++}
++
+ static void dpu_kms_flush_commit(struct msm_kms *kms, unsigned crtc_mask)
+ {
+ 	struct dpu_kms *dpu_kms = to_dpu_kms(kms);
+@@ -1082,6 +1102,7 @@ static const struct msm_kms_funcs kms_funcs = {
+ 	.enable_commit   = dpu_kms_enable_commit,
+ 	.disable_commit  = dpu_kms_disable_commit,
+ 	.check_mode_changed = dpu_kms_check_mode_changed,
++	.check_fastset   = dpu_kms_check_fastset,
+ 	.flush_commit    = dpu_kms_flush_commit,
+ 	.wait_flush      = dpu_kms_wait_flush,
+ 	.complete_commit = dpu_kms_complete_commit,
+diff --git a/drivers/gpu/drm/msm/msm_atomic.c b/drivers/gpu/drm/msm/msm_atomic.c
+index 7b480981bec..f37f182a75f 100644
+--- a/drivers/gpu/drm/msm/msm_atomic.c
++++ b/drivers/gpu/drm/msm/msm_atomic.c
+@@ -5,6 +5,8 @@
+  */
+ 
+ #include <drm/drm_atomic_uapi.h>
++#include <drm/drm_blend.h>
++#include <drm/drm_self_refresh_helper.h>
+ #include <drm/drm_vblank.h>
+ 
+ #include "msm_atomic_trace.h"
+@@ -192,7 +194,39 @@ int msm_atomic_check(struct drm_device *dev, struct drm_atomic_commit *state)
+ 	if (ret)
+ 		return ret;
+ 
+-	return drm_atomic_helper_check(dev, state);
++	if (!kms || !kms->funcs || !kms->funcs->check_fastset)
++		return drm_atomic_helper_check(dev, state);
++
++	/*
++	 * drm_atomic_helper_check(), with a stop after the modeset checks for
++	 * the KMS to take mode changes without a modeset where it can, before
++	 * the CRTCs and planes are checked: they reassign resources on a
++	 * modeset.
++	 */
++	ret = drm_atomic_helper_check_modeset(dev, state);
++	if (ret)
++		return ret;
++
++	ret = kms->funcs->check_fastset(kms, state);
++	if (ret)
++		return ret;
++
++	if (dev->mode_config.normalize_zpos) {
++		ret = drm_atomic_normalize_zpos(dev, state);
++		if (ret)
++			return ret;
++	}
++
++	ret = drm_atomic_helper_check_planes(dev, state);
++	if (ret)
++		return ret;
++
++	if (state->legacy_cursor_update)
++		state->async_update = !drm_atomic_helper_async_check(dev, state);
++
++	drm_self_refresh_helper_alter_state(state);
++
++	return 0;
+ }
+ 
+ void msm_atomic_commit_tail(struct drm_atomic_commit *state)
+diff --git a/drivers/gpu/drm/msm/msm_kms.h b/drivers/gpu/drm/msm/msm_kms.h
+index 20560102372..262d18f6139 100644
+--- a/drivers/gpu/drm/msm/msm_kms.h
++++ b/drivers/gpu/drm/msm/msm_kms.h
+@@ -68,6 +68,16 @@ struct msm_kms_funcs {
+ 	 */
+ 	int (*check_mode_changed)(struct msm_kms *kms, struct drm_atomic_commit *state);
+ 
++	/**
++	 * @check_fastset:
++	 *
++	 * Called after drm_atomic_helper_check_modeset(), before the CRTCs
++	 * and planes are checked: clear &drm_crtc_state.mode_changed where
++	 * the hardware takes the new mode without a modeset, which the
++	 * commit then applies.
++	 */
++	int (*check_fastset)(struct msm_kms *kms, struct drm_atomic_commit *state);
++
+ 	/**
+ 	 * Prepare for atomic commit.  This is called after any previous
+ 	 * (async or otherwise) commit has completed.
