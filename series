@@ -10,6 +10,7 @@ patches/core/0017-dt-bindings-misc-qcom-fastrpc-deprecate-qcom-nsessions.patch
 patches/core/0018-misc-fastrpc-Keep-compute-cb-devices-across-channel-removal.patch
 patches/core/0019-misc-fastrpc-Fix-double-free-and-races-in-fastrpc_req_mmap-error-path.patch
 patches/core/0020-misc-fastrpc-copy-an-inline-process-file-before-the-kernel-invoke.patch
+patches/core/0021-misc-fastrpc-keep-the-init-memory-of-a-create-call-that-timed-out.patch
 patches/iommu/0001-iommu-arm-smmu-qcom-add-the-SC8280XP-CP-non-pixel-context.patch
 patches/iommu/0002-iommu-arm-smmu-qcom-keep-the-CP-non-pixel-bank-live-across-several-mappings.patch
 patches/pcie-pm/0001-PCI-qcom-keep-an-active-only-PCIe-MEM-vote-in-L2-on-SC8280XP.patch

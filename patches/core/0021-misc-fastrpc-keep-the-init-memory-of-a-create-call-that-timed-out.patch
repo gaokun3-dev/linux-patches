@@ -1,0 +1,151 @@
+From: Akisaira <akisaira@outlook.com>
+Subject: [PATCH] misc: fastrpc: keep the init memory of a create call that
+ timed out
+
+fastrpc_init_create_process() hands the DSP a buffer, init_mem, in
+which the DSP sets up the new process. The create call is a kernel
+invoke. Commit 55bcda35584c ("misc: fastrpc: do not interrupt kernel
+calls") made kernel invokes uninterruptible because the DSP needs some
+calls to be held until it has finished with their memory, but bounded
+the wait at ten seconds. When that wait times out, the error path
+frees the buffer at once, although the DSP got the request, has not
+answered and may still be using it. The DSP then writes to an address
+that is no longer mapped, or, with lazy IOTLB invalidation, to pages
+that have been handed out again.
+
+On SC8280XP, with the create wait cut to 2 ms for testing, the CDSP
+faults in the SMMU on the freed buffer right after the timeout and
+crashes with a fatal error. With the buffer kept, the process exists
+two seconds after the timeout: the DSP does go on using the buffer.
+
+Everything else the call hands over is already kept: the timed-out
+context stays linked with its message buffer, its map of the process
+file and a reference to the user until the DSP answers or the channel
+goes away. Keep init_mem and the creator's map of the file too, as a
+successful create does: fastrpc_user_free() frees them once the DSP
+has answered the create and the fd is closed, which sends the DSP a
+release for the process. fastrpc_internal_invoke() also returns
+-ETIMEDOUT when rpmsg_send() times out waiting for an intent, which
+sends nothing, so the invoke reports separately that the wait for an
+answer timed out.
+
+With the buffer kept, a second INIT_CREATE on the same fd would
+replace fl->init_mem and leak the first buffer, as it already did
+after a successful create. Refuse it with -EALREADY, and check and set
+fl->init_mem under fl->lock.
+
+The early free dates from the commit that added the create call, when
+a signal could also end the wait.
+
+Fixes: d73f71c7c6ee ("misc: fastrpc: Add support for create remote init process")
+Signed-off-by: Akisaira <akisaira@outlook.com>
+Assisted-by: Claude:claude-opus-5-5
+Origin: local
+Upstream-Status: Pending
+---
+ drivers/misc/fastrpc.c | 48 +++++++++++++++++++++++++++++++++++++-----
+ 1 file changed, 43 insertions(+), 5 deletions(-)
+
+diff --git a/drivers/misc/fastrpc.c b/drivers/misc/fastrpc.c
+index 4216fc5c7d..fde36a7829 100644
+--- a/drivers/misc/fastrpc.c
++++ b/drivers/misc/fastrpc.c
+@@ -1465,9 +1465,14 @@ static int fastrpc_wait_for_completion(struct fastrpc_invoke_ctx *ctx,
+ 	return fastrpc_wait_for_response(ctx, kernel);
+ }
+ 
+-static int fastrpc_internal_invoke(struct fastrpc_user *fl,  u32 kernel,
+-				   u32 handle, u32 sc,
+-				   struct fastrpc_invoke_args *args)
++/*
++ * *unanswered, if given, is set when the DSP got the call but the wait for
++ * its answer timed out: the DSP may still be working on the call.
++ */
++static int __fastrpc_internal_invoke(struct fastrpc_user *fl, u32 kernel,
++				     u32 handle, u32 sc,
++				     struct fastrpc_invoke_args *args,
++				     bool *unanswered)
+ {
+ 	struct fastrpc_invoke_ctx *ctx = NULL;
+ 	int err = 0;
+@@ -1527,6 +1532,8 @@ static int fastrpc_internal_invoke(struct fastrpc_user *fl,  u32 kernel,
+ 			 ctx->ctxid, handle, ctx->nscalars);
+ 		/* Leave linked: a late DSP answer or notify_users() still needs to reach it. */
+ 		fastrpc_context_put(ctx);
++		if (unanswered)
++			*unanswered = true;
+ 		return err;
+ 	}
+ 	if (err)
+@@ -1563,6 +1570,13 @@ static int fastrpc_internal_invoke(struct fastrpc_user *fl,  u32 kernel,
+ 	return err;
+ }
+ 
++static int fastrpc_internal_invoke(struct fastrpc_user *fl, u32 kernel,
++				   u32 handle, u32 sc,
++				   struct fastrpc_invoke_args *args)
++{
++	return __fastrpc_internal_invoke(fl, kernel, handle, sc, args, NULL);
++}
++
+ static bool is_session_rejected(struct fastrpc_user *fl, bool unsigned_pd_request)
+ {
+ 	/* Check if the device node is non-secure and channel is secure*/
+@@ -1708,6 +1722,7 @@ static int fastrpc_init_create_process(struct fastrpc_user *fl,
+ 	} inbuf;
+ 	u32 sc;
+ 	bool unsigned_module = false;
++	bool unanswered = false;
+ 
+ 	args = kzalloc_objs(*args, FASTRPC_CREATE_PROCESS_NARGS);
+ 	if (!args)
+@@ -1765,7 +1780,18 @@ static int fastrpc_init_create_process(struct fastrpc_user *fl,
+ 	if (err)
+ 		goto err_alloc;
+ 
++	/*
++	 * One process per fd: fl->init_mem is still set after a create that
++	 * timed out, and replacing it would leak that process's memory.
++	 */
++	spin_lock(&fl->lock);
++	if (fl->init_mem) {
++		spin_unlock(&fl->lock);
++		err = -EALREADY;
++		goto err_busy;
++	}
+ 	fl->init_mem = imem;
++	spin_unlock(&fl->lock);
+ 	args[0].ptr = (u64)(uintptr_t)&inbuf;
+ 	args[0].length = sizeof(inbuf);
+ 	args[0].fd = -1;
+@@ -1797,8 +1823,17 @@ static int fastrpc_init_create_process(struct fastrpc_user *fl,
+ 	if (init.attrs)
+ 		sc = FASTRPC_SCALARS(FASTRPC_RMID_INIT_CREATE_ATTR, 4, 0);
+ 
+-	err = fastrpc_internal_invoke(fl, true, FASTRPC_INIT_HANDLE,
+-				      sc, args);
++	err = __fastrpc_internal_invoke(fl, true, FASTRPC_INIT_HANDLE,
++					sc, args, &unanswered);
++	/*
++	 * The DSP may still be creating the process in imem from the file.
++	 * Keep both, as a successful create does: fastrpc_user_free() frees
++	 * them, and the call holds fl until the DSP answers or the channel
++	 * goes away. Closing the fd asks the DSP to release the process
++	 * first.
++	 */
++	if (unanswered)
++		goto err;
+ 	if (err)
+ 		goto err_invoke;
+ 
+@@ -1808,7 +1843,10 @@ static int fastrpc_init_create_process(struct fastrpc_user *fl,
+ 	return 0;
+ 
+ err_invoke:
++	spin_lock(&fl->lock);
+ 	fl->init_mem = NULL;
++	spin_unlock(&fl->lock);
++err_busy:
+ 	fastrpc_buf_free(imem);
+ err_alloc:
+ 	fastrpc_map_put(map);
