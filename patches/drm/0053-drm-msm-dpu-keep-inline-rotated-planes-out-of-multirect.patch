@@ -1,0 +1,68 @@
+From: Akisaira <akisaira@outlook.com>
+Subject: [PATCH] drm/msm/dpu: keep inline-rotated planes out of multirect
+
+dpu_plane_is_multirect_capable() keeps rotated pipes out of multirect
+by testing pipe_cfg->rotation, but that field is only set by
+dpu_plane_atomic_check_pipe(), which runs after the multirect
+decisions. At that point it still holds the rotation of the previous
+commit, so a plane that is turned by 90 degrees in this commit can be
+put in multirect:
+
+- The two halves of a split rotated RGB plane can share one VIG in
+  parallel multirect for a frame, although the scaler of the second
+  rectangle is not programmed and rotated RGB needs the scaler.
+- With virtual planes, the plane can become the second rectangle of a
+  DMA pipe, which cannot rotate. drm_rotation_simplify() then turns
+  DRM_MODE_ROTATE_90 into DRM_MODE_ROTATE_270 with both reflections,
+  which has no ROTATE_90 bit, so none of the inline rotation checks run
+  and the plane is shown turned by 180 degrees, for as long as the
+  layout stays the same.
+
+Copy the requested rotation into the pipe configurations when the plane
+is split, test it with drm_rotation_90_or_270(), since the requested
+value may be DRM_MODE_ROTATE_270, and refuse a rotation that the SSPP
+cannot do even after simplification.
+
+YUV planes never use multirect, and NV12 has been the only format with
+inline rotation so far; this matters once RGB formats can be rotated.
+
+Assisted-by: Claude:claude-opus-5-5
+Origin: local
+Upstream-Status: Pending
+---
+ drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
+index 7f74665ae9..34b73eb8d5 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
+@@ -801,6 +801,11 @@ static int dpu_plane_atomic_check_pipe(struct dpu_plane *pdpu,
+ 
+ 	pipe_cfg->rotation = drm_rotation_simplify(new_plane_state->rotation,
+ 						   supported_rotations);
++	if (pipe_cfg->rotation & ~supported_rotations) {
++		DPU_DEBUG_PLANE(pdpu, "unsupported rotation %#x\n",
++				new_plane_state->rotation);
++		return -EINVAL;
++	}
+ 
+ 	min_src_size = MSM_FORMAT_IS_YUV(fmt) ? 2 : 1;
+ 
+@@ -987,6 +992,7 @@ static int dpu_plane_split(struct drm_plane *plane,
+ 
+ 		pipe_cfg = &pstate->pipe_cfg[cfg_idx];
+ 		r_pipe_cfg = &pstate->pipe_cfg[cfg_idx + 1];
++		pipe_cfg->rotation = new_plane_state->rotation;
+ 		pipe_cfg->ovf_left = 0;
+ 		pipe_cfg->ovf_right = 0;
+ 
+@@ -1106,7 +1112,7 @@ static int dpu_plane_is_multirect_capable(struct dpu_hw_sspp *sspp,
+ 	    drm_rect_height(&pipe_cfg->src_rect) != drm_rect_height(&pipe_cfg->dst_rect))
+ 		return false;
+ 
+-	if (pipe_cfg->rotation & DRM_MODE_ROTATE_90)
++	if (drm_rotation_90_or_270(pipe_cfg->rotation))
+ 		return false;
+ 
+ 	if (MSM_FORMAT_IS_YUV(fmt))

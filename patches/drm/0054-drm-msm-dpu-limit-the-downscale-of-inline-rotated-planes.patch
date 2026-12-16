@@ -1,0 +1,45 @@
+From: Akisaira <akisaira@outlook.com>
+Subject: [PATCH] drm/msm/dpu: limit the downscale of inline-rotated planes
+
+dpu_plane_atomic_check_nosspp() allows a downscale of up to 4 on both
+axes, and rotated YUV planes are checked against nothing else. The
+downstream SDE driver gives the inline rotation path a lower limit: in
+real time, without pre-downscale, the source width before rotation,
+which becomes the height on screen, is downscaled by at most 11/5
+(_sde_plane_get_max_downscale_limits()). Pre-downscale is not
+programmed by this driver.
+
+Refuse a rotated plane that needs more than that. The 4x limit of the
+other axis stays. On sc8280xp a 3840x2160 NV12 UBWC source rotated onto
+1600x1746, a downscale of 2.199, shows no underruns; 1600x1745 is now
+refused.
+
+Assisted-by: Claude:claude-opus-5-5
+Origin: local
+Upstream-Status: Pending
+---
+ drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
+index 34b73eb8d5..1bf4f5cc1f 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
+@@ -754,6 +754,17 @@ static int dpu_plane_check_inline_rotation(struct dpu_plane *pdpu,
+ 		return -EINVAL;
+ 	}
+ 
++	/*
++	 * Without pre-downscale, which this driver does not program, the
++	 * inline rotation path downscales the width of the source before
++	 * rotation, the height on screen, by at most 11/5.
++	 */
++	if (drm_rect_width(src) > mult_frac(drm_rect_height(dst), 11, 5)) {
++		DPU_DEBUG_PLANE(pdpu, "downscale too large for inline rot: %d to %d\n",
++				drm_rect_width(src), drm_rect_height(dst));
++		return -EINVAL;
++	}
++
+ 	supported_formats = sblk->rotation_cfg->rot_format_list;
+ 	num_formats = sblk->rotation_cfg->rot_num_formats;
+ 
