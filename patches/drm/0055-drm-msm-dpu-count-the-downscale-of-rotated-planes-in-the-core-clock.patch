@@ -1,0 +1,90 @@
+From: Akisaira <akisaira@outlook.com>
+Subject: [PATCH] drm/msm/dpu: count the downscale of rotated planes in the
+ core clock
+
+_dpu_plane_calc_clk() scales the pixel rate by the vertical downscale,
+the source height over the destination height. In
+dpu_plane_atomic_check_pipe() and dpu_plane_atomic_update() the source
+rectangle is in framebuffer orientation, so for a pipe that rotates by
+90 degrees its height is the width on screen and the vertical
+downscale on screen is left out. A rotated plane that is downscaled
+more vertically than horizontally can then pass the clock check while
+it needs more than the maximum core clock, and the clock vote is too
+low.
+
+Take the source width in that case. dpu_plane_split() calls it with
+the rectangle still in screen orientation and keeps the source height.
+
+_dpu_plane_calc_bw() takes the source width per line in framebuffer
+orientation too. For the two halves of a full-screen rotated plane
+that overestimates the bandwidth about threefold, for a small rotated
+plane that is wider than tall on screen it underestimates it; that is
+left for a separate change.
+
+Assisted-by: Claude:claude-opus-5-5
+Origin: local
+Upstream-Status: Pending
+---
+ drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c | 20 +++++++++++++++-----
+ 1 file changed, 15 insertions(+), 5 deletions(-)
+
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
+index 1bf4f5cc1f..40dde0b6cb 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
+@@ -167,16 +167,22 @@ static u64 _dpu_plane_calc_bw(const struct dpu_mdss_cfg *catalog,
+  * _dpu_plane_calc_clk - calculate clock required for a plane
+  * @mode: Pointer to drm display mode
+  * @pipe_cfg: Pointer to pipe configuration
++ * @rotated: the source rectangle is in framebuffer orientation and the
++ *	pipe rotates it by 90 degrees
+  * Result: Updates calculated clock in the plane state.
+  * Clock equation: dst_w * v_total * fps * (src_h / dst_h)
+  */
+ static u64 _dpu_plane_calc_clk(const struct drm_display_mode *mode,
+-		struct dpu_sw_pipe_cfg *pipe_cfg)
++		struct dpu_sw_pipe_cfg *pipe_cfg, bool rotated)
+ {
+ 	int dst_width, src_height, dst_height, fps;
+ 	u64 plane_clk;
+ 
+-	src_height = drm_rect_height(&pipe_cfg->src_rect);
++	/* src_h is the height of the source on screen. */
++	if (rotated)
++		src_height = drm_rect_width(&pipe_cfg->src_rect);
++	else
++		src_height = drm_rect_height(&pipe_cfg->src_rect);
+ 	dst_width = drm_rect_width(&pipe_cfg->dst_rect);
+ 	dst_height = drm_rect_height(&pipe_cfg->dst_rect);
+ 	fps = drm_mode_vrefresh(mode);
+@@ -861,7 +867,9 @@ static int dpu_plane_atomic_check_pipe(struct dpu_plane *pdpu,
+ 	}
+ 
+ 	/* max clk check */
+-	if (_dpu_plane_calc_clk(mode, pipe_cfg) > kms->perf.max_core_clk_rate) {
++	if (_dpu_plane_calc_clk(mode, pipe_cfg,
++				pipe_cfg->rotation & DRM_MODE_ROTATE_90) >
++	    kms->perf.max_core_clk_rate) {
+ 		DPU_DEBUG_PLANE(pdpu, "plane exceeds max mdp core clk limits\n");
+ 		return -E2BIG;
+ 	}
+@@ -1044,7 +1052,7 @@ static int dpu_plane_split(struct drm_plane *plane,
+ 		 * on screen is its source height before rotation.
+ 		 */
+ 		if ((drm_rect_width(&pipe_cfg->src_rect) > max_linewidth) ||
+-		     _dpu_plane_calc_clk(mode, pipe_cfg) > max_mdp_clk_rate ||
++		     _dpu_plane_calc_clk(mode, pipe_cfg, false) > max_mdp_clk_rate ||
+ 		     (rot_maxheight &&
+ 		      drm_rect_width(&pipe_cfg->src_rect) > rot_maxheight)) {
+ 
+@@ -1720,7 +1728,9 @@ static void dpu_plane_sspp_atomic_update(struct drm_plane *plane,
+ 
+ 		pstate->plane_clk = max(pstate->plane_clk,
+ 					_dpu_plane_calc_clk(&crtc->mode,
+-							    &pstate->pipe_cfg[i]));
++							    &pstate->pipe_cfg[i],
++							    pstate->pipe_cfg[i].rotation &
++							    DRM_MODE_ROTATE_90));
+ 	}
+ }
+ 

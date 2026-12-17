@@ -114,6 +114,15 @@ patches/drm/0031-drm-msm-dp-keep-AUX-transfers-disabled-when-detect-finds-no-sin
 patches/drm/0032-drm-msm-dp-reset-the-link-info-before-reading-the-sink-capabilities.patch
 patches/drm/0033-drm-msm-dpu-skip-the-color-management-if-no-mixer-with-a-DSPP-is-left.patch
 patches/drm/0034-drm-msm-dpu-don-t-clear-the-owner-of-DSPP_0-when-reserving-mixers-without-DSPPs.patch
+patches/drm/0048-drm-msm-dpu-test-the-inline-rotation-feature-bit-with-test_bit.patch
+patches/drm/0049-drm-msm-dpu-turn-inline-rotated-planes-counter-clockwise.patch
+patches/drm/0050-drm-msm-dpu-keep-the-scaler-on-for-inline-rotated-RGB-planes.patch
+patches/drm/0051-drm-msm-dpu-split-rotated-planes-taller-than-the-inline-rotation-limit.patch
+patches/drm/0052-drm-msm-dpu-overfetch-at-the-seam-of-split-rotated-YUV-planes.patch
+patches/drm/0053-drm-msm-dpu-keep-inline-rotated-planes-out-of-multirect.patch
+patches/drm/0054-drm-msm-dpu-limit-the-downscale-of-inline-rotated-planes.patch
+patches/drm/0055-drm-msm-dpu-count-the-downscale-of-rotated-planes-in-the-core-clock.patch
+patches/drm/0056-drm-msm-dpu-enable-inline-rotation-on-sc8280xp.patch
 patches/iris/0001-media-iris-irq-thread-skips-hw-access-after-power-off.patch
 patches/iris/0002-media-iris-venus-compatible-decoder-capture-g_fmt.patch
 patches/iris/0003-media-iris-flush-all-on-capture-streamoff-except-drc.patch
