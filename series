@@ -215,6 +215,10 @@ patches/audio/0006-ASoC-qcom-sc8280xp-let-VA-capture-use-four-channels.patch
 patches/audio/0007-ASoC-qcom-q6apm-dai-keep-the-source-s-channel-order-on-capture.patch
 patches/audio/0008-ASoC-qcom-q6apm-dai-allow-5-ms-playback-periods.patch
 patches/audio/0009-ASoC-qcom-q6apm-lpass-dais-stop-DisplayPort-graphs-before-the-codec-shuts-down.patch
+patches/audio/0015-soc-qcom-apr-handle-received-packets-on-a-real-time-kthread.patch
+patches/audio/0016-ASoC-qcom-q6apm-dai-start-pull-mode-playback-at-trigger-time.patch
+patches/audio/0017-ASoC-qcom-topology-trigger-playback-front-ends-after-their-back-ends.patch
+patches/audio/0018-ASoC-qcom-q6apm-dai-raise-pull-mode-watermarks-every-millisecond.patch
 patches/input/0001-HACK-pinctrl-qcom-sc8280xp-do-not-map-touchscreen-s-IRQ-to-PDC.patch
 patches/input/0002-Input-touchscreen-add-Himax-HX83121A-SPI-driver.patch
 patches/input/0003-Input-himax-spi-runtime-tunable-coordinate-fuzz.patch
