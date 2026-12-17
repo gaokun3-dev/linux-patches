@@ -1,0 +1,43 @@
+From: Akisaira <akisaira@outlook.com>
+Subject: [PATCH] ASoC: qcom: topology: trigger playback front ends after their back ends
+
+DPCM triggers a front end before its back ends unless the link asks
+otherwise. Starting a gaokun3 speaker back end takes about 8 ms: two
+graph commands to the DSP, then the unmute of each WSA883x amplifier,
+which waits 3 ms before it hands the gain over to DRE. A pull-mode front
+end graph, started first, fetched those 8 ms from the ring while user
+space, blocked in the write that started the stream, could not add any:
+a stream with 10 ms of buffering underran on every start.
+
+Trigger playback front ends after their back ends. With that order DPCM
+also stops a front end before its back ends, which for a pull-mode
+graph is the order wanted: the DSP stops fetching before the codec
+stops. Write-mode front ends, PCM or compressed, only update their
+state or queue a buffer on a trigger, before or after the back end
+alike.
+
+Assisted-by: Claude:claude-opus-5-5
+Origin: local
+Upstream-Status: Pending
+---
+ sound/soc/qcom/qdsp6/topology.c | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/sound/soc/qcom/qdsp6/topology.c b/sound/soc/qcom/qdsp6/topology.c
+index aa2ab2b058..53ed9da9c7 100644
+--- a/sound/soc/qcom/qdsp6/topology.c
++++ b/sound/soc/qcom/qdsp6/topology.c
+@@ -1217,6 +1217,13 @@ static int audioreach_link_load(struct snd_soc_component *component, int index,
+ {
+ 	link->nonatomic = true;
+ 	link->dynamic = true;
++	/*
++	 * Start playback back ends (codec DMA port, amplifier unmute) before
++	 * the front end: a pull-mode front end graph fetches from the ring from
++	 * the moment it starts, and user space cannot write until the trigger
++	 * returns.
++	 */
++	link->trigger[SNDRV_PCM_STREAM_PLAYBACK] = SND_SOC_DPCM_TRIGGER_POST;
+ 	link->platforms->name = NULL;
+ 	link->platforms->of_node = of_get_compatible_child(component->dev->of_node,
+ 							   "qcom,q6apm-dais");
