@@ -228,6 +228,7 @@ patches/audio/0015-soc-qcom-apr-handle-received-packets-on-a-real-time-kthread.p
 patches/audio/0016-ASoC-qcom-q6apm-dai-start-pull-mode-playback-at-trigger-time.patch
 patches/audio/0017-ASoC-qcom-topology-trigger-playback-front-ends-after-their-back-ends.patch
 patches/audio/0018-ASoC-qcom-q6apm-dai-raise-pull-mode-watermarks-every-millisecond.patch
+patches/audio/0019-ASoC-qcom-q6apm-dai-allow-1-ms-period-step-for-pull-mode-playback.patch
 patches/input/0001-HACK-pinctrl-qcom-sc8280xp-do-not-map-touchscreen-s-IRQ-to-PDC.patch
 patches/input/0002-Input-touchscreen-add-Himax-HX83121A-SPI-driver.patch
 patches/input/0003-Input-himax-spi-runtime-tunable-coordinate-fuzz.patch

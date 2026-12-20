@@ -1,0 +1,58 @@
+From: Akisaira <akisaira@outlook.com>
+Subject: [PATCH] ASoC: qcom: q6apm-dai: allow 1 ms period step for pull-mode playback
+
+In pull mode (SH_MEM_PULL_MODE) the DSP fetches frames directly from the
+shared ring buffer every millisecond, and watermark events are already
+registered at 1 ms granularity for short rings. The 240-frame (5 ms)
+playback period step prevents user space from configuring 2 ms (96
+frames) or 3 ms (144 frames) periods on pull-mode streams.
+
+Use a 48-frame (1 ms at 48 kHz) period and buffer step for pull-mode
+playback graphs. Write-mode playback keeps the 240-frame step so streams
+that rely on period-by-period DSP queuing are unaffected, and capture
+keeps the 480-frame step. PLAYBACK_MIN_PERIOD_SIZE (128 bytes) and
+BUFFER_BYTES_MIN (256 bytes) already accommodate 48-frame stereo S16_LE
+periods (192 bytes).
+
+Origin: local
+Upstream-Status: Inappropriate [tested only with the SC8280XP ADSP firmware]
+---
+ sound/soc/qcom/qdsp6/q6apm-dai.c | 17 ++++++++++++-----
+ 1 file changed, 12 insertions(+), 5 deletions(-)
+
+diff --git a/sound/soc/qcom/qdsp6/q6apm-dai.c b/sound/soc/qcom/qdsp6/q6apm-dai.c
+index 0d68755476..c8f5666daf 100644
+--- a/sound/soc/qcom/qdsp6/q6apm-dai.c
++++ b/sound/soc/qcom/qdsp6/q6apm-dai.c
+@@ -35,10 +35,13 @@
+ #define CAPTURE_MAX_PERIOD_SIZE		65536
+ #define CAPTURE_MIN_PERIOD_SIZE		6144
+ /*
+- * Period and buffer sizes are multiples of this many frames. The SC8280XP
+- * ADSP plays 5 ms periods without gaps when user space keeps three or more
+- * of them queued; capture keeps the original 10 ms step.
++ * Period and buffer sizes are multiples of this many frames. In pull mode the
++ * DSP reads the shared ring 1 ms at a time, so 1 ms (48 frames at 48 kHz)
++ * periods work without write-mode buffering limits. Write-mode playback keeps
++ * the 5 ms step (three or more periods queued on SC8280XP ADSP), and capture
++ * keeps the original 10 ms step.
+  */
++#define PLAYBACK_PULL_PERIOD_STEP	48
+ #define PLAYBACK_PERIOD_STEP		240
+ #define CAPTURE_PERIOD_STEP		480
+ /* Rings longer than this many milliseconds get one watermark per period. */
+@@ -619,8 +622,12 @@ static int q6apm_dai_open(struct snd_soc_component *component,
+ 	}
+ 
+ 	/* period step to accommodate DSP restrictions */
+-	step = substream->stream == SNDRV_PCM_STREAM_PLAYBACK ?
+-	       PLAYBACK_PERIOD_STEP : CAPTURE_PERIOD_STEP;
++	if (substream->stream == SNDRV_PCM_STREAM_CAPTURE)
++		step = CAPTURE_PERIOD_STEP;
++	else if (q6apm_dai_is_pull_playback(prtd))
++		step = PLAYBACK_PULL_PERIOD_STEP;
++	else
++		step = PLAYBACK_PERIOD_STEP;
+ 	ret = snd_pcm_hw_constraint_step(runtime, 0, SNDRV_PCM_HW_PARAM_PERIOD_SIZE, step);
+ 	if (ret < 0) {
+ 		dev_err(dev, "constraint for period bytes step ret = %d\n", ret);
