@@ -35,7 +35,7 @@ Upstream-Status: Pending
  2 files changed, 25 insertions(+), 8 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/catalog/dpu_8_0_sc8280xp.h b/drivers/gpu/drm/msm/disp/dpu1/catalog/dpu_8_0_sc8280xp.h
-index ae8d775061..0e1abd403e 100644
+index ae8d775061e3..0e1abd403e07 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/catalog/dpu_8_0_sc8280xp.h
 +++ b/drivers/gpu/drm/msm/disp/dpu1/catalog/dpu_8_0_sc8280xp.h
 @@ -66,32 +66,32 @@ static const struct dpu_sspp_cfg sc8280xp_sspp[] = {
@@ -80,7 +80,7 @@ index ae8d775061..0e1abd403e 100644
  		.type = SSPP_TYPE_VIG,
  		.clk_ctrl = DPU_CLK_CTRL_VIG3,
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_catalog.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_catalog.c
-index 168dbbc05f..93b4aa8510 100644
+index 168dbbc05f99..93b4aa851040 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_catalog.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_catalog.c
 @@ -194,6 +194,13 @@ static const u32 rotation_v2_formats[] = {

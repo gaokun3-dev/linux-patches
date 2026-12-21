@@ -29,7 +29,7 @@ Upstream-Status: Submitted [v3, https://patch.msgid.link/20261024051952.2006-1-2
  1 file changed, 8 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/dp/dp_display.c b/drivers/gpu/drm/msm/dp/dp_display.c
-index 7ef9889b86..7fdf068bf7 100644
+index 7ef9889b8669..7fdf068bf7cf 100644
 --- a/drivers/gpu/drm/msm/dp/dp_display.c
 +++ b/drivers/gpu/drm/msm/dp/dp_display.c
 @@ -961,6 +961,7 @@ enum drm_connector_status msm_dp_bridge_detect(struct drm_bridge *bridge,

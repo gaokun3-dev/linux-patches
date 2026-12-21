@@ -17,7 +17,7 @@ Upstream-Status: Backport [msm-next, c354a5ff0cef]
  1 file changed, 3 insertions(+)
 
 diff --git a/drivers/gpu/drm/msm/dp/dp_display.c b/drivers/gpu/drm/msm/dp/dp_display.c
-index f74102fcc0..7775904eac 100644
+index f74102fcc0b1..7775904eac8c 100644
 --- a/drivers/gpu/drm/msm/dp/dp_display.c
 +++ b/drivers/gpu/drm/msm/dp/dp_display.c
 @@ -418,6 +418,9 @@ static int msm_dp_hpd_plug_handle(struct msm_dp_display_private *dp)

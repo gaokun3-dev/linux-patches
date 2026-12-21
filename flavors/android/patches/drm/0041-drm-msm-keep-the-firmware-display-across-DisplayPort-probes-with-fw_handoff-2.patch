@@ -157,7 +157,7 @@ index 4be02e8b4d0b..144f23c42b38 100644
  void msm_dp_aux_reconfig(struct drm_dp_aux *msm_dp_aux);
  
 diff --git a/drivers/gpu/drm/msm/dp/dp_display.c b/drivers/gpu/drm/msm/dp/dp_display.c
-index 6c7a0fe2a102..90d78d27f473 100644
+index 1d8b45a1d15a..768abfa16fe0 100644
 --- a/drivers/gpu/drm/msm/dp/dp_display.c
 +++ b/drivers/gpu/drm/msm/dp/dp_display.c
 @@ -52,6 +52,7 @@ struct msm_dp_display_private {
@@ -168,7 +168,7 @@ index 6c7a0fe2a102..90d78d27f473 100644
  	bool audio_supported;
  
  	struct mutex plugged_lock;
-@@ -1392,10 +1393,10 @@ static int msm_dp_pm_runtime_resume(struct device *dev)
+@@ -1405,10 +1406,10 @@ static int msm_dp_pm_runtime_resume(struct device *dev)
  	struct msm_dp_display_private *dp = dev_get_dp_display_private(dev);
  
  	/*
@@ -182,7 +182,7 @@ index 6c7a0fe2a102..90d78d27f473 100644
  
  	/*
  	 * for eDP, host cotroller, HPD block and PHY are enabled here
-@@ -1411,10 +1412,76 @@ static int msm_dp_pm_runtime_resume(struct device *dev)
+@@ -1424,10 +1425,76 @@ static int msm_dp_pm_runtime_resume(struct device *dev)
  		msm_dp_display_host_phy_init(dp);
  	}
  
@@ -259,7 +259,7 @@ index 6c7a0fe2a102..90d78d27f473 100644
  static const struct dev_pm_ops msm_dp_pm_ops = {
  	SET_RUNTIME_PM_OPS(msm_dp_pm_runtime_suspend, msm_dp_pm_runtime_resume, NULL)
  	SET_SYSTEM_SLEEP_PM_OPS(pm_runtime_force_suspend,
-@@ -1656,6 +1723,7 @@ void msm_dp_bridge_hpd_enable(struct drm_bridge *bridge)
+@@ -1669,6 +1736,7 @@ void msm_dp_bridge_hpd_enable(struct drm_bridge *bridge)
  
  	msm_dp_aux_hpd_enable(dp->aux);
  	msm_dp_aux_hpd_intr_enable(dp->aux);
@@ -267,7 +267,7 @@ index 6c7a0fe2a102..90d78d27f473 100644
  }
  
  void msm_dp_bridge_hpd_disable(struct drm_bridge *bridge)
-@@ -1664,6 +1732,7 @@ void msm_dp_bridge_hpd_disable(struct drm_bridge *bridge)
+@@ -1677,6 +1745,7 @@ void msm_dp_bridge_hpd_disable(struct drm_bridge *bridge)
  	struct msm_dp *msm_dp_display = msm_dp_bridge->msm_dp_display;
  	struct msm_dp_display_private *dp = container_of(msm_dp_display, struct msm_dp_display_private, msm_dp_display);
  

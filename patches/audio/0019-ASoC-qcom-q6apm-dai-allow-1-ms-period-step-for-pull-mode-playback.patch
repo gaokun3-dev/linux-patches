@@ -21,7 +21,7 @@ Upstream-Status: Inappropriate [tested only with the SC8280XP ADSP firmware]
  1 file changed, 12 insertions(+), 5 deletions(-)
 
 diff --git a/sound/soc/qcom/qdsp6/q6apm-dai.c b/sound/soc/qcom/qdsp6/q6apm-dai.c
-index 0d68755476..c8f5666daf 100644
+index 0d687554768f..c8f5666daf68 100644
 --- a/sound/soc/qcom/qdsp6/q6apm-dai.c
 +++ b/sound/soc/qcom/qdsp6/q6apm-dai.c
 @@ -35,10 +35,13 @@

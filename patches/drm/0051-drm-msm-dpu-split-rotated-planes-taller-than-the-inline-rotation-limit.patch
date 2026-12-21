@@ -33,7 +33,7 @@ Upstream-Status: Pending
  1 file changed, 58 insertions(+), 6 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
-index c9db47fdac..f90ef58866 100644
+index c9db47fdacbb..f90ef5886685 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
 @@ -719,9 +719,10 @@ static int dpu_plane_check_inline_rotation(struct dpu_plane *pdpu,
