@@ -126,6 +126,7 @@ patches/drm/0053-drm-msm-dpu-keep-inline-rotated-planes-out-of-multirect.patch
 patches/drm/0054-drm-msm-dpu-limit-the-downscale-of-inline-rotated-planes.patch
 patches/drm/0055-drm-msm-dpu-count-the-downscale-of-rotated-planes-in-the-core-clock.patch
 patches/drm/0056-drm-msm-dpu-enable-inline-rotation-on-sc8280xp.patch
+patches/drm/0057-drm-msm-dpu-allow-scaled-inline-rotation-of-RGB-planes.patch
 patches/iris/0001-media-iris-irq-thread-skips-hw-access-after-power-off.patch
 patches/iris/0002-media-iris-venus-compatible-decoder-capture-g_fmt.patch
 patches/iris/0003-media-iris-flush-all-on-capture-streamoff-except-drc.patch
