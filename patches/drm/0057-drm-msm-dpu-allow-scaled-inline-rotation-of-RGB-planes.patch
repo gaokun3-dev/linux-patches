@@ -1,0 +1,105 @@
+From: Akisaira <akisaira@outlook.com>
+Subject: [PATCH] drm/msm/dpu: allow scaled inline rotation of RGB planes
+
+Inline rotation for RGB planes was previously restricted to 1:1 scaling
+because QSEED4 bilinear scaling had not been verified with the 5/3
+preload used for rotated RGB. Full-screen games that render at a lower
+internal resolution (for example 1728x1080 upscaled to a 1600x2560
+portrait panel) therefore fell back to GPU composition.
+
+On sc8280xp, testing exact 2x downscale against DMA references and 2x
+upscale against a 1-pixel-shifted source confirms that QSEED4 bilinear
+filtering with the default 4/2 preload shifts RGB output by one source
+pixel across scaling ratios, while the 5/3 preload aligns unscaled and
+scaled RGB with zero spatial offset. Keeping the 5/3 preload, scaled
+inline rotation of ABGR8888 UBWC matches CPU-rotated scaled references
+bit for bit without underruns for single-pipe sources (1024x768,
+1280x720, 1728x1080, 1920x1080) and split downscale (2560x1600 to
+800x1280), while unscaled ABGR8888/XBGR8888 UBWC regression remains
+bit-exact, 3840x2160 downscaled to 1600x2560 and 1600x1746 (within the
+11/5 limit) run with zero underruns, and 1600x1745 is rejected.
+
+Remove the RGB scaling rejection in dpu_plane_check_inline_rotation()
+and extend the 2-pixel seam overfetch in dpu_plane_split() to split
+rotated RGB planes that are scaled horizontally on screen (matching
+CPU-rotated scaled references bit for bit for 1920x1200 and 2560x1200),
+skipping overfetch if a half would be shorter than the overfetch or
+exceed rot_maxheight.
+
+Origin: local
+Upstream-Status: Pending
+---
+ drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c | 34 +++++++++++------------
+ 1 file changed, 16 insertions(+), 18 deletions(-)
+
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
+index 40dde0b6cb..29afce43de 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
+@@ -58,8 +58,8 @@
+ #define DPU_QSEED4_ROT_RGB_PRELOAD_H 0x5
+ 
+ /*
+- * Pixels of the other half fetched at the seam of a split YUV plane: one
+- * chroma sample, enough for the bilinear filter.
++ * Pixels of the other half fetched at the seam of a split rotated plane:
++ * one chroma sample for YUV, enough for the bilinear filter on RGB too.
+  */
+ #define DPU_PLANE_SEAM_OVERFETCH 2
+ 
+@@ -485,9 +485,9 @@ static void _dpu_plane_setup_scaler3(struct dpu_hw_sspp *pipe_hw,
+ 		if (pipe_hw->cap->sblk->scaler_blk.version >= 0x3000 &&
+ 		    inline_rotation && !MSM_FORMAT_IS_YUV(fmt)) {
+ 			/*
+-			 * With the default preload, the bilinear filter does
+-			 * not pass an unscaled RGB image through unchanged;
+-			 * 5 pixels and 3 lines do, rotated or not.
++			 * With the default preload (4/2), QSEED4 bilinear shifts
++			 * RGB by one source pixel; keep 5/3 for rotated RGB
++			 * (unscaled and scaled), leaving unrotated RGB unchanged.
+ 			 */
+ 			scale_cfg->preload_x[i] = DPU_QSEED4_ROT_RGB_PRELOAD_H;
+ 			scale_cfg->preload_y[i] = DPU_QSEED4_ROT_RGB_PRELOAD_V;
+@@ -749,17 +749,6 @@ static int dpu_plane_check_inline_rotation(struct dpu_plane *pdpu,
+ 		return -EINVAL;
+ 	}
+ 
+-	/*
+-	 * The scaler settings for rotated RGB are only known to reproduce
+-	 * the image unscaled.
+-	 */
+-	if (!MSM_FORMAT_IS_YUV(fmt) &&
+-	    (drm_rect_width(src) != drm_rect_height(dst) ||
+-	     drm_rect_height(src) != drm_rect_width(dst))) {
+-		DPU_DEBUG_PLANE(pdpu, "scaled inline rotation of RGB unsupported\n");
+-		return -EINVAL;
+-	}
+-
+ 	/*
+ 	 * Without pre-downscale, which this driver does not program, the
+ 	 * inline rotation path downscales the width of the source before
+@@ -1088,13 +1077,22 @@ static int dpu_plane_split(struct drm_plane *plane,
+ 			r_pipe_cfg->dst_rect.x1 = pipe_cfg->dst_rect.x2;
+ 
+ 			/*
+-			 * The scaler of each YUV pipe would otherwise repeat its
++			 * The scaler of each pipe would otherwise repeat its
+ 			 * edge at the seam where the whole plane interpolates
+ 			 * across it. Fetch a little of the other half for the
+ 			 * filter. Only done for rotated planes, where it was
+ 			 * checked.
+ 			 */
+-			if (rot_maxheight && MSM_FORMAT_IS_YUV(fmt)) {
++			if (rot_maxheight &&
++			    (MSM_FORMAT_IS_YUV(fmt) ||
++			     drm_rect_width(&pipe_cfg->src_rect) !=
++			     drm_rect_width(&pipe_cfg->dst_rect) ||
++			     drm_rect_width(&r_pipe_cfg->src_rect) !=
++			     drm_rect_width(&r_pipe_cfg->dst_rect)) &&
++			    drm_rect_width(&pipe_cfg->src_rect) >= DPU_PLANE_SEAM_OVERFETCH &&
++			    drm_rect_width(&r_pipe_cfg->src_rect) >= DPU_PLANE_SEAM_OVERFETCH &&
++			    drm_rect_width(&pipe_cfg->src_rect) + DPU_PLANE_SEAM_OVERFETCH <= rot_maxheight &&
++			    drm_rect_width(&r_pipe_cfg->src_rect) + DPU_PLANE_SEAM_OVERFETCH <= rot_maxheight) {
+ 				pipe_cfg->src_rect.x2 += DPU_PLANE_SEAM_OVERFETCH;
+ 				pipe_cfg->ovf_right = DPU_PLANE_SEAM_OVERFETCH;
+ 				r_pipe_cfg->src_rect.x1 -= DPU_PLANE_SEAM_OVERFETCH;
