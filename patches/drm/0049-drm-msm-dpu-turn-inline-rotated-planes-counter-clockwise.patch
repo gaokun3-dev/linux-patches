@@ -27,7 +27,7 @@ Upstream-Status: Pending
  1 file changed, 15 insertions(+), 5 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
-index 1a471cdf76..8ec54e3d8f 100644
+index 1a471cdf767b..8ec54e3d8fc4 100644
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
 @@ -1500,18 +1500,28 @@ static void dpu_plane_sspp_update_pipe(struct drm_plane *plane,

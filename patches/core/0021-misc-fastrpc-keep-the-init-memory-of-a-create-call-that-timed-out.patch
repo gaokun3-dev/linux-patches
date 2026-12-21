@@ -47,7 +47,7 @@ Upstream-Status: Pending
  1 file changed, 43 insertions(+), 5 deletions(-)
 
 diff --git a/drivers/misc/fastrpc.c b/drivers/misc/fastrpc.c
-index 4216fc5c7d..fde36a7829 100644
+index 4216fc5c7d66..fde36a7829b8 100644
 --- a/drivers/misc/fastrpc.c
 +++ b/drivers/misc/fastrpc.c
 @@ -1465,9 +1465,14 @@ static int fastrpc_wait_for_completion(struct fastrpc_invoke_ctx *ctx,

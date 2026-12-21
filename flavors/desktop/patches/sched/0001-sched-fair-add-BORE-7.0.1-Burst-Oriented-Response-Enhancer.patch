@@ -226,7 +226,7 @@ index d5e7bc2af804..8bec67f213d4 100644
  	}
  	list_del_rcu(&p->thread_node);
 diff --git a/kernel/fork.c b/kernel/fork.c
-index 19c2cf8dd9ee..8a8e4e2d8336 100644
+index c5b19b862063..595a90e398b4 100644
 --- a/kernel/fork.c
 +++ b/kernel/fork.c
 @@ -120,6 +120,10 @@
@@ -862,7 +862,7 @@ index e2cf3b08d4e9..aad22593027a 100644
  
  #ifdef CONFIG_CGROUP_CPUACCT
 diff --git a/kernel/sched/core.c b/kernel/sched/core.c
-index 514c4b529024..c916aff5fb85 100644
+index 4fa1c4b37a67..b21549612c50 100644
 --- a/kernel/sched/core.c
 +++ b/kernel/sched/core.c
 @@ -99,6 +99,10 @@
@@ -888,7 +888,7 @@ index 514c4b529024..c916aff5fb85 100644
  	struct load_weight lw;
  
  	if (task_has_idle_policy(p)) {
-@@ -8970,6 +8978,10 @@ void __init sched_init(void)
+@@ -8975,6 +8983,10 @@ void __init sched_init(void)
  	BUG_ON(!sched_class_above(&ext_sched_class, &idle_sched_class));
  #endif
  

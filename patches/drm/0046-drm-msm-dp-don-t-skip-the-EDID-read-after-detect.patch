@@ -26,7 +26,7 @@ Upstream-Status: Submitted [https://patch.msgid.link/20261209131935.604069-1-she
  1 file changed, 11 insertions(+), 7 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/dp/dp_display.c b/drivers/gpu/drm/msm/dp/dp_display.c
-index 7775904eac..7ef9889b86 100644
+index 7775904eac8c..7ef9889b8669 100644
 --- a/drivers/gpu/drm/msm/dp/dp_display.c
 +++ b/drivers/gpu/drm/msm/dp/dp_display.c
 @@ -418,13 +418,17 @@ static int msm_dp_hpd_plug_handle(struct msm_dp_display_private *dp)

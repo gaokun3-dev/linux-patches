@@ -27,7 +27,7 @@ Upstream-Status: Pending
  1 file changed, 19 insertions(+), 3 deletions(-)
 
 diff --git a/sound/soc/qcom/qdsp6/q6apm-dai.c b/sound/soc/qcom/qdsp6/q6apm-dai.c
-index 94df4f976a..0d68755476 100644
+index 94df4f976a78..0d687554768f 100644
 --- a/sound/soc/qcom/qdsp6/q6apm-dai.c
 +++ b/sound/soc/qcom/qdsp6/q6apm-dai.c
 @@ -41,6 +41,8 @@
