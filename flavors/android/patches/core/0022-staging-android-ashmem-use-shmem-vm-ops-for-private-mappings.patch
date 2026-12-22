@@ -1,0 +1,94 @@
+From: Akisaira <akisaira@outlook.com>
+Subject: [PATCH] staging: android: ashmem: use shmem vm_ops for private
+ mappings
+
+Mapping /dev/ashmem with MAP_PRIVATE faults with SIGBUS (BUS_ADRERR) on
+the first memory access.
+
+For private mappings, ashmem_mmap() calls vma_set_anonymous(vma), which
+leaves vma->vm_ops as NULL, and then attaches the backing shmem file
+with vma_set_file(vma, asma->file). In Linux 7.4, mmap_file() replaces
+a NULL vma->vm_ops with &vma_dummy_vm_ops, whose fault handler is NULL.
+On the first page fault, vma_is_anonymous(vma) is false because
+vma->vm_ops is non-NULL, so do_pte_missing() dispatches to do_fault(),
+which sees !vma->vm_ops->fault on an empty PTE and returns
+VM_FAULT_SIGBUS.
+
+Call shmem_zero_setup(vma) unconditionally for both MAP_SHARED and
+MAP_PRIVATE mappings so private mappings receive &shmem_anon_vm_ops
+before attaching asma->file. Read faults then fetch backing shmem pages
+read-only via shmem_fault() and write faults copy-on-write into private
+anonymous pages, matching memfd/shmem semantics. ashmem_check_mmap()
+already drops VM_MAYWRITE in do_mmap() for read-only ashmem regions on
+private mappings too, so mmap_hook_validate() and mprotect() checks
+continue to hold.
+
+Also, shmem_file_operations now implements .mmap_prepare instead of
+.mmap. Copying *vmfile->f_op and setting vmfile_fops.mmap left both
+hooks populated, causing can_mmap_file() to trigger WARN_ON_ONCE and
+fail with -ENODEV on direct remap attempts such as remap_file_pages().
+Override .mmap_prepare with ashmem_vmfile_mmap_prepare() returning
+-EPERM and clear .mmap so direct remapping of the backing shmem file is
+rejected cleanly with -EPERM before VMA merging.
+
+Origin: local
+Upstream-Status: Inappropriate [ashmem is not upstream]
+---
+ drivers/staging/android/ashmem.c | 28 +++++++++++++---------------
+ 1 file changed, 13 insertions(+), 15 deletions(-)
+
+diff --git a/drivers/staging/android/ashmem.c b/drivers/staging/android/ashmem.c
+index 912398994a97..2e3b8d9f77e1 100644
+--- a/drivers/staging/android/ashmem.c
++++ b/drivers/staging/android/ashmem.c
+@@ -362,7 +362,7 @@ static inline vm_flags_t calc_vm_may_flags(unsigned long prot)
+ 	       _calc_vm_trans(prot, PROT_EXEC,  VM_MAYEXEC);
+ }
+ 
+-static int ashmem_vmfile_mmap(struct file *file, struct vm_area_struct *vma)
++static int ashmem_vmfile_mmap_prepare(struct vm_area_desc *desc)
+ {
+ 	/* do not allow to mmap ashmem backing shmem file directly */
+ 	return -EPERM;
+@@ -432,14 +432,16 @@ static int ashmem_mmap(struct file *file, struct vm_area_struct *vma)
+ 		lockdep_set_class(&inode->i_rwsem, &backing_shmem_inode_class);
+ 		asma->file = vmfile;
+ 		/*
+-		 * override mmap operation of the vmfile so that it can't be
+-		 * remapped which would lead to creation of a new vma with no
+-		 * asma permission checks. Have to override get_unmapped_area
+-		 * as well to prevent VM_BUG_ON check for f_ops modification.
++		 * Override mmap_prepare of the vmfile so that it can't be
++		 * remapped, which would lead to creation of a new VMA with no
++		 * asma permission checks. Clear mmap as well so the two hooks
++		 * are never set together, and override get_unmapped_area to
++		 * prevent VM_BUG_ON check for f_ops modification.
+ 		 */
+-		if (!vmfile_fops.mmap) {
++		if (!vmfile_fops.mmap_prepare) {
+ 			vmfile_fops = *vmfile->f_op;
+-			vmfile_fops.mmap = ashmem_vmfile_mmap;
++			vmfile_fops.mmap = NULL;
++			vmfile_fops.mmap_prepare = ashmem_vmfile_mmap_prepare;
+ 			vmfile_fops.get_unmapped_area =
+ 					ashmem_vmfile_get_unmapped_area;
+ 		}
+@@ -451,14 +453,10 @@ static int ashmem_mmap(struct file *file, struct vm_area_struct *vma)
+ 	 * XXX - Reworked to use shmem_zero_setup() instead of
+ 	 * shmem_set_file while we're in staging. -jstultz
+ 	 */
+-	if (vma->vm_flags & VM_SHARED) {
+-		ret = shmem_zero_setup(vma);
+-		if (ret) {
+-			fput(asma->file);
+-			goto out;
+-		}
+-	} else {
+-		vma_set_anonymous(vma);
++	ret = shmem_zero_setup(vma);
++	if (ret) {
++		fput(asma->file);
++		goto out;
+ 	}
+ 
+ 	vma_set_file(vma, asma->file);
