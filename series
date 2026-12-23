@@ -271,6 +271,7 @@ patches/dts/0006-arm64-dts-sc8280xp-add-cpu-cooling-maps.patch
 patches/dts/0008-arm64-dts-gaokun3-camera-drop-rear-s5k3l6.patch
 patches/dts/0009-arm64-dts-gaokun3-camera-rear-ov13b10-with-board-rails.patch
 patches/dts/0010-arm64-dts-gaokun3-pmic-flash-led-channels-1-4.patch
+patches/dts/0011-arm64-dts-gaokun3-touchscreen-fuzz-0.patch
 patches/dts/0012-arm64-dts-gaokun3-camera-rear-rotation-180-confirmed.patch
 patches/dts/0013-arm64-dts-gaokun3-enable-iris.patch
 patches/dts/0014-arm64-dts-gaokun3-keep-default-cma-below-4g.patch
