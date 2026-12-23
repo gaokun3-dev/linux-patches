@@ -1,0 +1,52 @@
+From: Akisaira <akisaira@outlook.com>
+Subject: [PATCH] arm64: dts: qcom: sc8280xp-huawei-gaokun3: use 0.1 px
+ touchscreen resolution
+
+Increase touchscreen-size-x and touchscreen-size-y from 2560 x 1600 to
+25600 x 16000 so himax-spi enables its 0.1 px subpixel output mode
+(96 units/mm), matching the desktop gaokun3 DTS and removing 1 px integer
+stair-stepping during slow drags (together with touchscreen-fuzz-x/y = <0>
+now shared in the common series).  Update the fuzz comment units from raw
+units to px so they remain accurate at 0.1 px scale.
+
+Origin: local
+Upstream-Status: Pending
+---
+ .../boot/dts/qcom/sc8280xp-huawei-gaokun3.dts   | 17 +++++++----------
+ 1 file changed, 7 insertions(+), 10 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
+index 01868d96dc3d..aab7f3fbb25b 100644
+--- a/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
++++ b/arch/arm64/boot/dts/qcom/sc8280xp-huawei-gaokun3.dts
+@@ -827,23 +827,20 @@ touchscreen@0 {
+ 
+ 		spi-max-frequency = <12000000>;
+ 
+-		touchscreen-size-x = <2560>;
+-		touchscreen-size-y = <1600>;
++		touchscreen-size-x = <25600>;
++		touchscreen-size-y = <16000>;
+ 
+ 		/*
+ 		 * The driver hard-codes a fuzz of 8, a value picked so that libinput
+ 		 * would not turn a resting finger into a swipe.  Android applies its
+-		 * own touch slop (~24 units here) and the driver runs an IIR filter of
+-		 * its own, so on this board that third layer only costs resolution.
++		 * own touch slop (~24 px here) and the driver runs an anchor lock
++		 * and One Euro filter of its own, so on this board that third layer
++		 * only costs resolution (at 0.1 px scale a fuzz of 8 still blanks
++		 * every single-frame slow step under 0.4 px).
+ 		 *
+ 		 * Measured on the hardware: with the finger down, perturbing the real
+ 		 * capacitance frame by the real idle noise (sigma 29.6 counts) moves
+-		 * the weighted centroid by sigma 0.16 units in x and 0.10 in y -- less
+-		 * than half of one output unit, i.e. below the output quantum.  A fuzz
+-		 * of 8 blanks every move under 4 units and damps everything under 16,
+-		 * eight to thirty times the noise it is meant to hide.  In an A/B on
+-		 * slow drags it left 13.7% of in-contact frames reporting no movement
+-		 * at all, against 1.8% with fuzz 0.
++		 * the weighted centroid by sigma 0.16 px in x and 0.10 px in y.
+ 		 */
+ 		touchscreen-fuzz-x = <0>;
+ 		touchscreen-fuzz-y = <0>;
