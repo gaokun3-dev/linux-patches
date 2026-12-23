@@ -11,7 +11,7 @@ Set touchscreen-fuzz-x = <0> and touchscreen-fuzz-y = <0> on the touchscreen
 node so touchscreen_parse_properties() overrides the driver default at probe.
 
 Origin: local
-Upstream-Status: Inappropriate [Android-specific]
+Upstream-Status: Pending
 ---
  .../boot/dts/qcom/sc8280xp-huawei-gaokun3.dts  | 18 ++++++++++++++++++
  1 file changed, 18 insertions(+)
