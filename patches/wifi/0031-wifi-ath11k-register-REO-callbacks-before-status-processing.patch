@@ -1,0 +1,114 @@
+From: vahiru <nekovahiru@gmail.com>
+Subject: [PATCH] wifi: ath11k: register REO callbacks before status processing
+
+The REO status ring can be serviced on another CPU before the sender
+adds its callback to reo_cmd_list. This loses the completion and leaves
+a stale callback for the next use of the same command slot. Allocation
+failure after submission also leaves the caller believing that a command
+already visible to the device was never sent.
+
+Allocate callback storage first and hold reo_cmd_lock from submission
+through insertion. The command and status rings have distinct locks.
+Leave requests without callbacks allocation free, but report failed
+queue updates through the rate-limited warning path. BA and PN updates
+request status without transferring ownership of the queue descriptor.
+
+Origin: local
+Upstream-Status: Pending
+---
+ drivers/net/wireless/ath/ath11k/dp_rx.c |  5 +++
+ drivers/net/wireless/ath/ath11k/dp_tx.c | 53 ++++++++++++-------------
+ 2 files changed, 31 insertions(+), 27 deletions(-)
+
+diff --git a/drivers/net/wireless/ath/ath11k/dp_rx.c b/drivers/net/wireless/ath/ath11k/dp_rx.c
+index 954d20f..4613068 100644
+--- a/drivers/net/wireless/ath/ath11k/dp_rx.c
++++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
+@@ -4410,6 +4410,11 @@ void ath11k_dp_process_reo_status(struct ath11k_base *ab)
+ 			cmd->handler(dp, (void *)&cmd->data,
+ 				     reo_status.uniform_hdr.cmd_status);
+ 			kfree(cmd);
++		} else if (tag == HAL_REO_UPDATE_RX_REO_QUEUE_STATUS &&
++			   reo_status.uniform_hdr.cmd_status != HAL_REO_CMD_SUCCESS) {
++			ath11k_warn(ab, "REO queue update %u failed, status %u\n",
++				    reo_status.uniform_hdr.cmd_num,
++				    reo_status.uniform_hdr.cmd_status);
+ 		}
+ 
+ 		found = false;
+diff --git a/drivers/net/wireless/ath/ath11k/dp_tx.c b/drivers/net/wireless/ath/ath11k/dp_tx.c
+index cac970c..5ff5f68 100644
+--- a/drivers/net/wireless/ath/ath11k/dp_tx.c
++++ b/drivers/net/wireless/ath/ath11k/dp_tx.c
+@@ -770,7 +770,7 @@ int ath11k_dp_tx_send_reo_cmd(struct ath11k_base *ab, struct dp_rx_tid *rx_tid,
+ 					 enum hal_reo_cmd_status))
+ {
+ 	struct ath11k_dp *dp = &ab->dp;
+-	struct dp_reo_cmd *dp_cmd;
++	struct dp_reo_cmd *dp_cmd = NULL;
+ 	struct hal_srng *cmd_ring;
+ 	int cmd_num;
+ 
+@@ -778,37 +778,36 @@ int ath11k_dp_tx_send_reo_cmd(struct ath11k_base *ab, struct dp_rx_tid *rx_tid,
+ 		return -ESHUTDOWN;
+ 
+ 	cmd_ring = &ab->hal.srng_list[dp->reo_cmd_ring.ring_id];
+-	cmd_num = ath11k_hal_reo_cmd_send(ab, cmd_ring, type, cmd);
+-
+-	/* cmd_num should start from 1, during failure return the error code */
+-	if (cmd_num < 0)
+-		return cmd_num;
+-
+-	/* reo cmd ring descriptors has cmd_num starting from 1 */
+-	if (cmd_num == 0)
+-		return -EINVAL;
+-
+-	if (!cb)
+-		return 0;
++	if (cb) {
++		dp_cmd = kzalloc_obj(*dp_cmd, GFP_ATOMIC);
++		if (!dp_cmd)
++			return -ENOMEM;
+ 
+-	/* Can this be optimized so that we keep the pending command list only
+-	 * for tid delete command to free up the resource on the command status
+-	 * indication?
+-	 */
+-	dp_cmd = kzalloc_obj(*dp_cmd, GFP_ATOMIC);
++		memcpy(&dp_cmd->data, rx_tid, sizeof(*rx_tid));
++		dp_cmd->handler = cb;
+ 
+-	if (!dp_cmd)
+-		return -ENOMEM;
++		/* The status ring can complete the command as soon as the
++		 * head pointer is published. Serialize lookup with submission.
++		 */
++		spin_lock_bh(&dp->reo_cmd_lock);
++	}
+ 
+-	memcpy(&dp_cmd->data, rx_tid, sizeof(struct dp_rx_tid));
+-	dp_cmd->cmd_num = cmd_num;
+-	dp_cmd->handler = cb;
++	cmd_num = ath11k_hal_reo_cmd_send(ab, cmd_ring, type, cmd);
++	if (dp_cmd) {
++		if (cmd_num > 0) {
++			dp_cmd->cmd_num = cmd_num;
++			list_add_tail(&dp_cmd->list, &dp->reo_cmd_list);
++		} else {
++			kfree(dp_cmd);
++		}
++		spin_unlock_bh(&dp->reo_cmd_lock);
++	}
+ 
+-	spin_lock_bh(&dp->reo_cmd_lock);
+-	list_add_tail(&dp_cmd->list, &dp->reo_cmd_list);
+-	spin_unlock_bh(&dp->reo_cmd_lock);
++	/* REO command numbers start at one. */
++	if (!cmd_num)
++		return -EINVAL;
+ 
+-	return 0;
++	return cmd_num < 0 ? cmd_num : 0;
+ }
+ 
+ static int
